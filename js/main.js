@@ -8,7 +8,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame} from './game.js?v=brandgear1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=shopphysics1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
@@ -254,7 +254,7 @@ function showClubStats(item,types){
   const stats=clubStats(type,item),row=document.createElement('tr');
   const title=document.createElement('th');title.scope='row';title.textContent=CLUBS[type].name;
   row.append(title);
-  for(const value of type==='putter'?['—',stats.moi,stats.feel]:[stats.distance+' yd','—','—']){
+  for(const value of type==='putter'?['—',stats.moi,stats.feel]:[shopFullPowerDistance(type,item)+' yd','—','—']){
    const cell=document.createElement('td');cell.textContent=value;row.append(cell);
   }
   return row;
@@ -343,7 +343,7 @@ function renderGear(){
     line.className='club-card-stat';
     line.textContent=type==='putter'
      ? (item.blade?'Blade':'Mallet')+' · Feel '+stats.feel+'/100 · MOI '+stats.moi+'/100'
-     : stats.distance+' yds';
+     : shopFullPowerDistance(type,item)+' yds · Full power';
     name.append(line);
    }
    card.append(preview,name,action);

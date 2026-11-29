@@ -25,6 +25,22 @@ function puttRollSpeed(speed,lie,dt){
  return speed*Math.exp(-friction*dt);
 }
 
+const shopDistances=new Map();
+
+export function shopFullPowerDistance(type,item){
+ const key=type+':'+item.id;
+ if(shopDistances.has(key))return shopDistances.get(key);
+ const shot=Object.create(GolfGame.prototype);
+ Object.assign(shot,{
+  club:type, course:'range', aim:0, shotShape:0, wind:0,
+  position:new THREE.Vector3(0,BALL_RADIUS,0),
+  world:{ground:()=>0,lie:()=> 'FAIRWAY',holePosition:new THREE.Vector3(0,0,-1000)},
+ });
+ const distance=shot.travelYards(shot.simulateShot(1,item,false).state);
+ shopDistances.set(key,distance);
+ return distance;
+}
+
 export class GolfGame{
  constructor(renderer,scene,camera){this.renderer=renderer;this.scene=scene;this.camera=camera;this.baseCameraFov=camera.fov;this.world=new World(scene);this.golfer=new Golfer(scene);this.ball=this.makeBall();this.tee=this.makeTee();this.splash=new WaterSplash(scene);this.sandBurst=new SandBurst(scene);this.contactShadow=this.makeContactShadow();this.clock=new THREE.Clock();this.position=new THREE.Vector3();this.vel=new THREE.Vector3();this.swinging=false;this.swingTimer=0;this.ballLaunchDelay=.9;this.charge=0;this.charging=false;this.shots=0;this.scores=[];this.course='royal';this.roundLength=18;this.index=0;this.started=false;this.aim=0;this.club='driver';this.lastIron='iron7';this.shotShape=0;this.flightShape=0;this.impactSpin=0;this.biteTimer=0;this.wind=0;this.modal=false;this.cameraTarget=new THREE.Vector3();this.dragging=false;this.dragStart=0;this.orbit=0;this.coachActor=null;this.onSfx=()=>{};this.shotPreview=this.createShotPreview();const gear=buildBag();this.bag=gear.bag;this.bagHeads=gear.heads;this.setBagFinish=gear.setFinish;scene.add(this.bag);
  this.bagPhase=null;this.listeners();this.enterMenu()}
@@ -83,8 +99,8 @@ export class GolfGame{
  coachAction(action){if(!this.coachActor)return;const oneShot=['drive','chip','putt','tee','pick','clap','cheer','thumb','wave','angry','dance','footwork','freeze'];if(contactTime[action]){const spot=this.world.teePosition.clone();spot.x+=3;spot.y=this.world.ground(spot.x,spot.z)+.10;this.coachActor.alignShot(action,spot,this.shotDirection(),spot.y-.10)}else{this.positionCoach();this.coachActor.club.visible=false}if(oneShot.includes(action))this.coachActor.shot(action);else this.coachActor.animate(action,true)}
  positionCoach(){if(!this.coachActor)return;const p=this.world.teePosition;this.coachActor.root.position.set(p.x+4,this.world.ground(p.x+4,p.z-1),p.z-1);this.coachActor.root.rotation.y=Math.PI-.25;}
  createShotPreview(){const group=new THREE.Group();this.scene.add(group);const mat=new THREE.LineBasicMaterial({color:0x35d4ff,transparent:true,opacity:.9,depthTest:false});const line=new THREE.Line(new THREE.BufferGeometry(),mat);line.renderOrder=50;group.add(line);const marker=new THREE.Mesh(new THREE.RingGeometry(.8,1.07,48),new THREE.MeshBasicMaterial({color:0x50e9ff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.renderOrder=50;group.add(marker);group.visible=false;return{group,line,marker}}
- launchVelocity(power) {
-  const stats=clubStats(this.club,clubChoice(this.equipment,this.club));
+ launchVelocity(power,item=clubChoice(this.equipment,this.club)) {
+  const stats=clubStats(this.club,item);
   const club = CLUBS[this.club], lie = this.world.lie(this.position.x, this.position.z);
   if(WEDGES[this.club]){
    const {horizontal,vertical}=wedgeLaunch(club,power,lie);
@@ -113,22 +129,22 @@ export class GolfGame{
   velocity.y -= (driving ? 6.4 : 9.81) * dt;
   if(!this.world.treeContact?.deflect(position,velocity,dt))position.addScaledVector(velocity,dt);
  }
- simulateShot(power) {
+ simulateShot(power,item,trace=true) {
   const state={
-   position:this.position.clone(),vel:this.launchVelocity(power),flightShape:this.shotShape,
+   position:this.position.clone(),vel:this.launchVelocity(power,item),flightShape:this.shotShape,
    carryYards:null,shotOrigin:this.position,biteTimer:0,impactSpin:CLUBS[this.club].spin??0,
   };
-  const points=[state.position.clone()];
+  const points=trace?[state.position.clone()]:[];
   let carryPoint,carryIndex,outcome;
   for(let step=0;step<2400;step++){
    outcome=this.advanceBall(state,1/120);
-   if(!carryPoint&&state.carryYards!==null){
+   if(trace&&!carryPoint&&state.carryYards!==null){
     carryPoint=state.position.clone();
     carryIndex=points.push(carryPoint);
-   }else if(step%8===0)points.push(state.position.clone());
+   }else if(trace&&step%8===0)points.push(state.position.clone());
    if(outcome==='water'||outcome==='cup'||outcome==='rest')break;
   }
-  points.push(state.position.clone());
+  if(trace)points.push(state.position.clone());
   return {state,points,carryPoint,carryIndex,outcome};
  }
  updateShotPreview() {
