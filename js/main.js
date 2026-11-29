@@ -12,10 +12,10 @@ import {GolfGame} from './game.js?v=brandgear1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout} from './locker.js?v=brandgear1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout} from './locker.js?v=giftbatch1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=phonehud1';
-import {loadPlayerSave,playerSave} from './player-save.js';
+import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
 const $=id=>document.getElementById(id);
 let account;
 try {
@@ -56,6 +56,8 @@ const game=new GolfGame(renderer,scene,camera),sound=new SoundEngine();game.touc
 if(device.touch)bindTouchGolf(game,{swing:$('touchSwing'),left:$('touchAimLeft'),right:$('touchAimRight')});
 game.onSfx=(event,detail)=>sound.play(event,detail);let page='home';
 const activeUser=account;
+const developerRemaining=playerSave().developerUntil-Date.now();
+if(developerRemaining>0)setTimeout(()=>{applyGear();renderGear();},developerRemaining+50);
 const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
 function sizeCanvas() {

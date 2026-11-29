@@ -29,7 +29,7 @@ async function developer(request: Request, input: Record<string, unknown>) {
   return sql.begin(async tx=>{
     const [settings]=await tx`select failures,retry_at from pcc_admin.settings where owner_id=${owner} for update`;
     if(!settings)return reply({message:'Developer mode is unavailable for this account.'},403);
-    const [unlock]=await tx`select expires_at from pcc_admin.unlocks where session_id=${session} and expires_at>now()`;
+    const [unlock]=await tx`select extract(epoch from expires_at)*1000 as expires_at from pcc_admin.unlocks where session_id=${session} and expires_at>now()`;
     if(input.operation==='developer-status')return reply({enabled:!!unlock});
     if(input.operation==='developer-disable'){
       await tx`delete from pcc_admin.unlocks where session_id=${session}`;
@@ -52,9 +52,10 @@ async function developer(request: Request, input: Record<string, unknown>) {
     if(input.operation!=='developer-gift'||!unlock)return reply({message:'Turn on Developer mode first.'},403);
     const username=typeof input.username==='string'?input.username.trim().toLowerCase():'';
     const coins=input.coins;
-    const item=brandedGear.find(entry=>entry.id===input.item);
+    const items=Array.isArray(input.items)?[...new Set(input.items)]:[input.item];
+    const validItems=items.length>0&&items.length<=50&&items.every(id=>brandedGear.some(entry=>entry.id===id));
     if(!/^[a-z0-9_]{3,20}$/.test(username)||typeof input.id!=='string'||!/^[a-f0-9-]{36}$/i.test(input.id)||
-       (input.kind==='coins'?typeof coins!=='number'||!Number.isInteger(coins)||coins<1||coins>100000:input.kind!=='item'||!item)){
+       (input.kind==='coins'?typeof coins!=='number'||!Number.isInteger(coins)||coins<1||coins>100000:input.kind!=='item'||!validItems)){
       return reply({message:'Enter a valid username and gift.'},400);
     }
     const [recipient]=await tx`select id from auth.users where email=${username+'@players.prestige.invalid'}`;
@@ -66,10 +67,9 @@ async function developer(request: Request, input: Record<string, unknown>) {
     const state=save.state;
     const wallet=state.wallet??={credits:0,owned:[],equipped:{},rounds:{}};
     if(input.kind==='coins')wallet.credits+=coins;
-    else if(wallet.owned.includes(item!.id))return reply({message:'That player already owns this item.'},409);
-    else wallet.owned.push(item!.id);
+    else wallet.owned=[...new Set([...wallet.owned,...items])];
     await tx`update public.player_saves set state=${tx.json(state)},revision=revision+1 where user_id=${recipient.id}`;
-    await tx`insert into pcc_admin.gifts(id,sender,recipient,coins,item) values (${input.id},${owner},${recipient.id},${input.kind==='coins'?coins as number:null},${input.kind==='item'?item!.id:null})`;
+    await tx`insert into pcc_admin.gifts(id,sender,recipient,coins,item) values (${input.id},${owner},${recipient.id},${input.kind==='coins'?coins as number:null},${input.kind==='item'?JSON.stringify(items):null})`;
     return reply({message:'Gift sent to @'+username+'.'});
   });
 }
@@ -94,7 +94,11 @@ Deno.serve(async request => {
       if (input.operation === 'load') {
         await sql`insert into public.player_saves (user_id) values (${userId}) on conflict do nothing`;
         const [row] = await sql`select revision, state from public.player_saves where user_id = ${userId}`;
-        return reply(row);
+        const [access]=await sql`select extract(epoch from u.expires_at)*1000 as expires_at
+          from pcc_admin.settings a join pcc_admin.unlocks u on u.expires_at>now()
+          join auth.sessions session on session.id=u.session_id and session.user_id=a.owner_id
+          where a.owner_id=${userId} and session.id=${(await admin.auth.getClaims(token)).data?.claims?.session_id ?? null}`;
+        return reply({...row, developerUntil:access?Number(access.expires_at):0});
       }
       if (!Number.isSafeInteger(input.revision) || input.revision < 0 ||
           !input.state || typeof input.state !== 'object' || Array.isArray(input.state)) {

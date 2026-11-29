@@ -11,11 +11,13 @@ export async function loadPlayerSave() {
   const read = () => playerSaveRequest('load', user.id);
   let current = await read();
   save = {
+    developerUntil: Number(current.developerUntil)||0,
     get state() { return current.state; },
     update(change) {
       const request = pending.then(async () => {
         for (let attempt = 0; attempt < 5; attempt++) {
           current = await read();
+          save.developerUntil = Number(current.developerUntil)||0;
           const state = structuredClone(current.state);
           const result = change(state);
           try {

@@ -1,4 +1,4 @@
-import {playerSave} from './player-save.js';
+import {playerSave} from './player-save.js?v=giftbatch1';
 
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 
@@ -69,18 +69,19 @@ export function clubChoice(loadout,type){
 }
 export function wallet(){
  const cloud = playerSave();
- if (cloud) return normalizeWallet(structuredClone(cloud.state.wallet), slot => cloud.state.slots?.[slot]);
+ if (cloud) return normalizeWallet(structuredClone(cloud.state.wallet), slot => cloud.state.slots?.[slot], Date.now()<cloud.developerUntil);
  const raw=localStorage.getItem(walletKey);
  return normalizeWallet(raw ? JSON.parse(raw) : undefined, slot => localStorage.getItem(walletKey+'-'+slot));
 }
-function normalizeWallet(saved, readSlot){
+function normalizeWallet(saved, readSlot, developer=false){
  const state=saved??{credits:0,owned:[],equipped:{},rounds:{}};
  const legacy=state.owned.includes('white');
  state.owned=[...new Set([...state.owned,'custom',...Object.values(defaults),...(legacy?Object.values(legacyDefaults):[])])];
+ if(developer)state.owned=[...new Set([...state.owned,...brandedGear.map(item=>item.id)])];
  const previousSet=itemById(state.equipped.clubs);
  state.equipped={...defaults,...state.equipped};
  if(previousSet?.slot==='irons')state.equipped.clubs=defaults.clubs;
- for(const slot of Object.keys(gearSections)){
+ for(const slot of new Set([...Object.keys(gearSections),...clubSlots])){
   if(clubSlots.includes(slot)&&slot!=='clubs')delete state.equipped[slot];
   const choice=readSlot(slot);
   if(state.owned.includes(choice)&&itemById(choice)?.slot===slot)state.equipped[slot]=choice;

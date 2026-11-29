@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Outfit:wght@300;400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="./homepage.css?v=password-eye1">
   <link rel="stylesheet" href="./settings.css">
-  <script type="module" src="./js/settings.js?v=developer2"></script>
+  <script type="module" src="./js/settings.js?v=giftbatch1"></script>
   <script type="module" src="./js/password-visibility.js"></script>
 </head>
 <body>
@@ -69,7 +69,11 @@
           <label>Recipient username<input name="username" required pattern="[A-Za-z0-9_]{3,20}"></label>
           <label>Gift<select name="kind"><option value="coins">Coins</option><option value="item">Locker item</option></select></label>
           <label id="giftCoins">Coins<input name="coins" type="number" value="100" min="1" max="100000" required></label>
-          <label id="giftItem" hidden>Item<select name="item" disabled></select></label>
+          <fieldset id="giftItem" hidden disabled>
+            <legend>Items to gift</legend>
+            <div id="giftItems"></div>
+            <button class="button" id="addGiftItem" type="button">＋ Add another item</button>
+          </fieldset>
           <button class="button gold" type="submit">Send gift</button>
         </form>
       </div>
