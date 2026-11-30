@@ -59,6 +59,7 @@ export function landscape(world){
    pose.position.set(x,world.groundHeight(x,z)+(isRock?size*.10:.015),z);
    pose.rotation.set(isRock?v*.34:0,v*6.28,isRock?v*.25:0);
    pose.scale.set(size*(isRock?1.65:1),size*(isRock?.58:1),size);pose.updateMatrix();
+   if(isRock&&size>=.45)world.treeContact.volume(x,pose.position.y,z,size,size*.60,true);
    batch.setMatrixAt(i,pose.matrix);batch.setColorAt(i,shade.setScalar(.68+.32*v));
   });
   batch.receiveShadow=true;world.root.add(batch);
@@ -97,6 +98,7 @@ function plantCacti(world,locations){
    pose.rotation.set(0,angle,tilt,'YXZ');
    pose.scale.set(width*height,length*height,width*height);
    pose.updateMatrix();
+   world.treeContact.volume(pose.position.x,pose.position.y,pose.position.z,(tilt?length:width)*height,(tilt?width:length)*height,true,!tilt);
    const instance=index*pieces.length+piece;
    batch.setMatrixAt(instance,pose.matrix);
    batch.setColorAt(instance,tint.setScalar(.78+.22*Math.sin(angle/2)));
@@ -137,6 +139,7 @@ export function cartPath(world){
  const coastal=world.current==='ocean';
  const vertices=[],indices=[],colors=[],steps=150;
  const tint=new T.Color(coastal?0xb8ad91:world.current==='royal'?0x8e8b78:world.current==='dunes'?0xad865e:0x938e80);
+ const rows=[];
  let previous=false;
  for(let i=0;i<=steps;i++){
   const t=i/steps,z=80-(world.length+26)*t;
@@ -148,6 +151,7 @@ export function cartPath(world){
    const px=x+offset;vertices.push(px,world.groundHeight(px,z)+.048,z);
    colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
   }
+  rows.push({x,clear});
   if(i&&clear&&previous)for(let j=0;j<3;j++){
    const k=(i-1)*4+j;indices.push(k,k+1,k+4,k+1,k+5,k+4);
   }
@@ -156,4 +160,9 @@ export function cartPath(world){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  const path=world.mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
  path.castShadow=false;
+ world.onCartPath=(x,z)=>{
+  const row=(80-z)*steps/(world.length+26),i=Math.floor(row);
+  const a=rows[i],b=rows[i+1];
+  return !!(a?.clear&&b?.clear&&Math.abs(x-T.MathUtils.lerp(a.x,b.x,row-i))<=(coastal?1.03:1.25));
+ };
 }

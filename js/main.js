@@ -8,7 +8,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=shopphysics1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=bounces1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';

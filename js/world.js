@@ -3,8 +3,8 @@ import {pinFlagMaterial} from './pin-flag.js';
 import {protectGreens} from './green-layout.js';
 import {finishes,mow,ridgeBackdrop,plantMargins,terrainFinish,teeBoard} from './course-finish.js?v=dunes1';
 import {waterMaterial,coastalBank,shoreX} from './water.js?v=tour72';
-import {landscape,fairwayCollar,sandFinish,cartPath} from './course-landscape.js?v=dunes1';
-import {TreeContact} from './tree-contact.js';
+import {landscape,fairwayCollar,sandFinish,cartPath} from './course-landscape.js?v=bounces1';
+import {TreeContact} from './tree-contact.js?v=bounces1';
 import {plantTrees,horizon,detailSurface,frameHole,cutBunkers} from './course-detail.js?v=tour72';
 import {extendCourses} from './full-round.js?v=dunes1';
 import * as THREE from 'three';
@@ -108,7 +108,7 @@ export class World{
    object.geometry?.dispose();
    object.material?.dispose();
    if(object.isInstancedMesh)object.dispose();
-  });this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.current=name;this.holeIndex=idx;const c=COURSES[name], h=c.holes[idx],finish=finishes[name]||finishes.royal;this.hole=h;this.windStrength=c.wind;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
+  });this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.onCartPath=null;this.current=name;this.holeIndex=idx;const c=COURSES[name], h=c.holes[idx],finish=finishes[name]||finishes.royal;this.hole=h;this.windStrength=c.wind;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
  const dome=new THREE.Mesh(new THREE.SphereGeometry(820,40,20),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:{dusk:{value:name==='misty'?1:0},horizon:{value:new THREE.Color(c.sky).lerp(new THREE.Color(0xffecc9),.42)},zenith:{value:new THREE.Color(0x518ac0)}},
   vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -185,6 +185,7 @@ export class World{
  this.flag=new THREE.Group();const pole=this.mesh(new THREE.CylinderGeometry(.035,.045,5,8),this.mat(0xf1f1df),this.flag);pole.position.y=2.5;const flagMaterial=pinFlagMaterial(this.waterClock);
  const cloth=this.mesh(new THREE.PlaneGeometry(1.55,.78,14,5),flagMaterial,this.flag);
  cloth.position.set(.79,4.49,0);cloth.castShadow=false;
+ if(name!=='range')this.treeContact.volume(this.holePosition.x,this.holePosition.y+2.5,this.holePosition.z,.04,2.5,true,true);
  this.flag.position.copy(this.holePosition);this.root.add(this.flag);
  plantTrees(this,planting.trees,planting.species);
  if(name==='range')this.rangeTargets();else if(name!=='dunes')frameHole(this);

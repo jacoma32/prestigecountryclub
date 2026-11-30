@@ -9,7 +9,7 @@ import {buildBag} from './golf-bag.js?v=brandgear1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=equipment1';
+import {World,COURSES} from './world.js?v=bounces1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -490,6 +490,7 @@ export class GolfGame{
   if(first)state.carryYards=this.travelYards(state);
   const sand=lie==='BUNKER',green=lie==='GREEN',fairway=lie==='FAIRWAY',club=CLUBS[this.club];
   if(this.club==='putter'){
+   if(lie==='CART PATH'&&state.vel.y<-.6){state.vel.y*= -.65;return;}
    state.vel.y=0;
    if(lie==='GREEN'){
     const {x,z}=state.position;
@@ -502,6 +503,11 @@ export class GolfGame{
    return;
   }
   const descent=Math.max(0,-state.vel.y);
+  if(lie==='CART PATH'&&descent>.6){
+   state.vel.x*=.90;state.vel.z*=.90;state.vel.y=descent*.65;
+   if(state===this)this.onSfx('land');
+   return;
+  }
   if(descent>(fairway?.85:1.7)){
    if(state===this)this.onSfx('land');
    const turfRetention=club.stop??(this.club==='driver'?.64:.75);
@@ -515,7 +521,7 @@ export class GolfGame{
   // Catch shallow arrivals too, without applying the impact loss on every roll step.
   const shallowRetention=WEDGES[this.club]?.stop??.78;
   const skid=first?(sand?.24:green?shallowRetention:1):1;
-  const friction=sand?10:green?2.04:fairway?2.8:lie==='FRINGE'?3.65:5.5;
+  const friction=sand?10:green?2.04:fairway?2.8:lie==='CART PATH'?1.55:lie==='FRINGE'?3.65:5.5;
   const bite=club.isIron&&state.biteTimer>0?state.impactSpin/1700:0;
   state.biteTimer=Math.max(0,state.biteTimer-dt);
   const drag=skid*Math.exp(-(friction+bite)*dt);
@@ -525,8 +531,9 @@ export class GolfGame{
   const {position,vel}=state;
   const airborne=state.carryYards===null||vel.y!==0||position.y>this.world.ground(position.x,position.z)+BALL_RADIUS+.015;
   this.advanceFlight(position,vel,dt,airborne,state.flightShape);
-  const ground=this.world.ground(position.x,position.z)+BALL_RADIUS;
-  const lie=this.world.lie(position.x,position.z);
+  const path=this.world.onCartPath?.(position.x,position.z);
+  const ground=this.world.ground(position.x,position.z)+BALL_RADIUS+(path?.048:0);
+  const lie=path?'CART PATH':this.world.lie(position.x,position.z);
   if(lie==='WATER'&&position.y<=ground+.015){position.y=ground;return 'water'}
   if(position.y<=ground||(!airborne&&position.y-ground<.06)){
    position.y=ground;this.groundContact(state,lie,dt);
