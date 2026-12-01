@@ -82,6 +82,7 @@ export class Match {
  update(dt){
   const g=this.game;
   if(!this.ready||this.result)return;
+  if(g.cartTrip){g.cartTrip.update(dt);return;}
   if(!g.spectating){
    g.update(dt);
    this.strokes[this.turn]=g.shots;this.renderScores();
@@ -198,9 +199,15 @@ export class Match {
   for(const id of this.order)this.totals[id]+=this.card[id];
   this.hole++;this.sequence=0;this.card={};this.result=false;this.turn=this.order[0];
   this.strokes=Object.fromEntries(this.order.map(id=>[id,0]));
-  this.playTurn(true);
+  this.game.travelToNextTee(()=>{
+   const frame=this.frame;
+   this.playTurn(true);
+   if(this.game.spectating&&frame){this.frame=frame;this.snap=true;}
+  });
+  this.frame=null;
  }
  stop(){
+  this.game.cancelCartTrip();
   clearTimeout(this.timer);this.ready=false;this.game.spectating=false;this.game.setCameraFov(this.game.baseCameraFov);this.game.ball.material.color.setHex(this.ballColor);
   const gear=this.game.equipment;
   if(gear){

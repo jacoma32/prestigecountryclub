@@ -2,13 +2,13 @@ import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=brandgear1';
 import {gearImage} from './gear-preview.js?v=brandgear1';
 import {setBallFinish} from './golf-ball.js?v=brands1';
-import {Match} from './match.js?v=brandgear1';
+import {Match} from './match.js?v=carttrip1';
 import {Clubhouse} from './clubhouse.js?v=party4';
 import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=bounces1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=carttrip1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
@@ -519,7 +519,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelt
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
   sunOffset.set(settings[0],settings[1],settings[2]);sun.color.setHex(settings[3]);sun.intensity=settings[4];
  }
- holeMap.update(game,page==='playing'&&gameplayPreferences.minimap);
+ holeMap.update(game,page==='playing'&&!game.cartTrip&&gameplayPreferences.minimap);
  if(game.world.puttGrid)game.world.puttGrid.visible=gameplayPreferences.puttingGrid&&page==='playing'&&game.started&&(game.spectating
   ? match?.frame?.putting===true
   : game.club==='putter'&&!game.swinging&&!game.bagPhase&&!game.modal);

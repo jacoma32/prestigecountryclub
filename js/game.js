@@ -1,3 +1,4 @@
+import {CartTrip} from './cart-trip.js';
 import {clubChoice} from './locker.js?v=brandgear1';
 import {CLUBS,clubStats} from './club-stats.js';
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';
@@ -179,7 +180,7 @@ export class GolfGame{
   const carry = Math.round(Math.hypot(point.x-this.position.x,point.z-this.position.z)*1.75);
   $('shotPreviewText').textContent = CLUBS[this.club].name + (WEDGES[this.club]?' '+WEDGES[this.club].degrees+'°':'') + ' · ' + carry + (putting?' YDS ROLL · ':' YDS CARRY · ') + SHAPES[this.shotShape+2] + ' · ' + Math.round(this.aim) + '° AIM';
  }
- enterMenu(){this.charging=false;this.dragging=false;this.placing=false;this.tee.visible=false;this.clearBag();this.started=false;this.previewMode=false;this.shotPreview.group.visible=false;this.world.create('royal',0);this.ball.visible=false;this.golfer.setVisible(false);this.coachActor?.setVisible(false);this.camera.position.set(39,37,110);this.camera.lookAt(-4,3,-45)}
+ enterMenu(){this.cancelCartTrip();this.charging=false;this.dragging=false;this.placing=false;this.tee.visible=false;this.clearBag();this.started=false;this.previewMode=false;this.shotPreview.group.visible=false;this.world.create('royal',0);this.ball.visible=false;this.golfer.setVisible(false);this.coachActor?.setVisible(false);this.camera.position.set(39,37,110);this.camera.lookAt(-4,3,-45)}
  enterPreview(){this.golfer.stanceGround=null;this.previewMode=true;this.golfer.club.visible=false;this.golfer.setVisible(true);this.golfer.root.position.set(0,this.world.ground(0,67),67);this.golfer.root.rotation.set(0,0,0);this.menuCamera(1);this.golfer.animate('idle',true)}
  async begin(course='royal',tutorial=false,length=18,checkpoint=null){await this.golferReady;this.tutorial=tutorial;this.course=course;this.roundLength=Math.min(length===9?9:18,COURSES[course].holes.length);this.roundId=checkpoint?.id||crypto.randomUUID();this.scores=checkpoint?[...checkpoint.scores]:[];if(tutorial)await this.loadCoach();this.startHole(this.scores.length);if(tutorial){this.coachActor?.setVisible(true);this.positionCoach()}}
  resetBallToTee() {
@@ -461,7 +462,23 @@ export class GolfGame{
    this.lastShotFactors.push(`Wind pushed ${this.wind>0?'right':'left'} on the map`);
   }
   this.cameraShotLine=this.shotDirection();this.shotOrigin=this.position.clone();this.carryYards=null;this.vel.copy(this.launchVelocity(p));this.flightShape=this.shotShape;this.shotShape=0;this.impactSpin=CLUBS[this.club].isIron?CLUBS[this.club].spin:0;this.biteTimer=0;this.ballLaunchDelay=contactTime[this.shotName()];this.golfer.shot(this.shotName());this.notify(p>.74&&p<.88?'PURE STRIKE':'SHOT IN PLAY');this.refresh()}
- update(dt){dt=Math.min(dt,.04);this.world.waterClock.value+=dt;this.splash.update(dt);this.sandBurst?.update(dt);this.golfer.update(dt);this.updatePlacement();
+ travelToNextTee(next){
+  if(this.cartTrip)return;
+  this.modal=true;
+  $('roundModal').classList.add('hidden');
+  this.cartTrip=new CartTrip(this,next,$('cartTrip'));
+ }
+ cancelCartTrip(){
+  this.cartTrip?.dispose();
+  this.cartTrip=null;
+ }
+ finishCartTrip(){
+  if(!this.cartTrip)return;
+  const {next}=this.cartTrip;
+  this.cancelCartTrip();
+  next();
+ }
+ update(dt){if(this.cartTrip){this.cartTrip.update(dt);return}dt=Math.min(dt,.04);this.world.waterClock.value+=dt;this.splash.update(dt);this.sandBurst?.update(dt);this.golfer.update(dt);this.updatePlacement();
   if(this.waterWait>0){
    this.waterWait=Math.max(0,this.waterWait-dt);this.moveCamera(dt);
    if(!this.waterWait){
@@ -625,11 +642,13 @@ export class GolfGame{
   }).join('');
  }
  finishHole(){if(this.modal||!this.started||this.course==='range'||this.scores.length!==this.index||this.shots<1)return;this.onSfx('cup');this.shotPreview.group.visible=false;this.swinging=false;this.charging=false;this.modal=true;this.scores.push(this.shots);const par=this.world.hole.par,d=this.shots-par;let title=d===-3?'ALBATROSS':d===-2?'EAGLE':d===-1?'BIRDIE':d===0?'PAR':d===1?'BOGEY':d===2?'DOUBLE BOGEY':`${d>0?'+':''}${d}`;if(this.shots===1)title='HOLE IN ONE';$('roundEyebrow').textContent='HOLE COMPLETE';$('roundTitle').textContent=title;$('roundDescription').textContent=`${this.shots} STROKES · PAR ${par} · ${COURSES[this.course].name}`;this.onHoleComplete?.(this.roundId,this.index,this.shots);this.renderScorecard();$('nextHole').textContent=this.index===this.roundLength-1?'VIEW FINAL SCORE →':'NEXT HOLE →';$('roundModal').classList.remove('hidden');if(d<0)this.golfer.shot('cheer')}
- next(){if(this.index+1<this.roundLength){this.startHole(this.index+1);return}const total=this.scores.reduce((a,b)=>a+b,0),par=COURSES[this.course].holes.slice(0,this.roundLength).reduce((a,b)=>a+b.par,0),diff=total-par;$('roundEyebrow').textContent='ROUND COMPLETE';$('roundTitle').textContent=diff===0?'EVEN PAR':diff>0?`+${diff}`:String(diff);$('roundDescription').textContent=`${total} TOTAL STROKES · ${this.roundLength} HOLES · ${COURSES[this.course].name}`;this.renderScorecard();$('nextHole').textContent='PLAY AGAIN ↻';this.index=this.roundLength;const key='prestiege-records';try{const records=JSON.parse(localStorage.getItem(key)||'[]');records.push({course:this.course,total,par,holes:this.roundLength,date:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(records.slice(-50)))}catch{}}
+ next(){if(this.cartTrip)return;if(this.index+1<this.roundLength){this.travelToNextTee(()=>this.startHole(this.index+1));return}const total=this.scores.reduce((a,b)=>a+b,0),par=COURSES[this.course].holes.slice(0,this.roundLength).reduce((a,b)=>a+b.par,0),diff=total-par;$('roundEyebrow').textContent='ROUND COMPLETE';$('roundTitle').textContent=diff===0?'EVEN PAR':diff>0?`+${diff}`:String(diff);$('roundDescription').textContent=`${total} TOTAL STROKES · ${this.roundLength} HOLES · ${COURSES[this.course].name}`;this.renderScorecard();$('nextHole').textContent='PLAY AGAIN ↻';this.index=this.roundLength;const key='prestiege-records';try{const records=JSON.parse(localStorage.getItem(key)||'[]');records.push({course:this.course,total,par,holes:this.roundLength,date:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(records.slice(-50)))}catch{}}
  actionNext(){if(this.index===this.roundLength){this.begin(this.course,false,this.roundLength);return}this.next()}
  listeners(){
   let keyboardCharging=false;
+  $('skipCartTrip').addEventListener('click',()=>this.finishCartTrip());
   window.addEventListener('keydown',event=>{
+   if(this.cartTrip&&event.code==='Space'){event.preventDefault();if(!event.repeat)this.finishCartTrip();return;}
    if(!this.started||this.spectating||this.modal||event.defaultPrevented||event.target.closest?.('input,select,textarea,dialog,#touchSwing')||$('tutorialOverlay')?.matches(':not(.hidden)'))return;
    if(['Space','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
    if(event.code==='Space'&&!event.repeat)keyboardCharging=this.startCharge();
