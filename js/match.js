@@ -203,7 +203,7 @@ export class Match {
    const frame=this.frame;
    this.playTurn(true);
    if(this.game.spectating&&frame){this.frame=frame;this.snap=true;}
-  });
+  },this.hole);
   this.frame=null;
  }
  stop(){
