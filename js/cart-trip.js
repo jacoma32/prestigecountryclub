@@ -8,9 +8,13 @@ function buildCart(){
   mesh.position.set(x,y,z);cart.add(mesh);return mesh;
  };
  box(1.28,.28,2.05,0,.43,0,0x244638);
+ box(1.18,.08,1.2,0,.34,.36,0x252c29);
+ box(1.22,.16,.17,0,.48,1.04,0x333a37);
+ for(const x of [-.44,.44])box(.19,.10,.035,x,.62,1.04,0xffeed0);
+ box(.065,.49,.065,-.26,.88,.40,0x343936);
  box(1.24,.09,1.79,0,1.65,.17,0xeee3c8);
  box(1.12,.14,.50,0,.76,-.18,0xbba989);
- box(1.12,.39,.10,0,.93,-.42,0xbba989);
+ box(1.12,.39,.10,0,.93,-.46,0xbba989);
  box(.86,.10,.52,0,.62,-.77,0x232825);
  box(1.18,.24,.55,0,.64,.67,0x244638);
  const steering=new THREE.Group();
@@ -25,8 +29,11 @@ function buildCart(){
  for(const x of [-.56,.56]){
   for(const z of [-.62,.81])box(.045,1.14,.045,x,1.1,z,0x333a37);
   for(const z of [-.68,.68]){
+   const axle=new THREE.Group();axle.position.set(x*1.13,.22,z);cart.add(axle);
+   if(z>0)(cart.userData.frontWheels??=[]).push(axle);
    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,16),new THREE.MeshStandardMaterial({color:0x181b19}));
-   wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.13,.22,z);cart.add(wheel);
+   wheel.rotation.z=Math.PI/2;axle.add(wheel);
+   (cart.userData.rollingWheels??=[]).push(wheel);
   }
  }
  return cart;
@@ -38,6 +45,7 @@ export class CartTrip {
   const {golfer,world,scene,bag}=game;
   this.cart=buildCart();
   this.origin=golfer.root.position.clone();
+  this.hips=[...(golfer.basePose?.keys()??[])].find(bone=>/hips$|pelvis$/i.test(bone.name));
   const direction=new THREE.Vector3(0,0,-1);
   this.direction=direction;
   const side=world.current==='ocean'?-1:1;
@@ -62,6 +70,8 @@ export class CartTrip {
   golfer.setVisible(true);golfer.club.visible=false;golfer.animate('walk',true);
   game.ball.visible=false;game.tee.visible=false;game.shotPreview.group.visible=false;
   game.contactShadow.visible=false;game.coachActor?.setVisible(false);
+  this.fade=document.getElementById('cartTripFade');
+  this.fade.hidden=false;
   overlay.hidden=false;overlay.querySelector('button').focus();
  }
  makeRoute(start,length){
@@ -100,6 +110,14 @@ export class CartTrip {
    bone.quaternion.slerp(target,weight);
   }
  }
+ carryBag(spot){
+  const {golfer,bag}=this.game;
+  const offset=new THREE.Vector3(-.36,0,.03).applyAxisAngle(new THREE.Vector3(0,1,0),golfer.root.rotation.y);
+  this.place(bag,spot.clone().add(offset),.32);
+  bag.rotation.set(0,golfer.root.rotation.y,-.12);
+  golfer.root.updateMatrixWorld(true);
+  reachForClub(golfer.palm,bag.localToWorld(new THREE.Vector3(0,.64,.18)),.95);
+ }
  place(object,point,lift=0){
   object.position.copy(point);
   object.position.y=this.game.world.ground(point.x,point.z)+lift;
@@ -109,6 +127,7 @@ export class CartTrip {
   const {game,cart,age,heading,direction,side}=this;
   const {golfer,bag,camera}=game;
   const status=this.overlay.querySelector('p');
+  this.fade.style.opacity=String(Math.max(0,1-Math.abs(age-7.1)/.26));
   game.world.waterClock.value+=dt;
   const phase=age<.8?0:age<1.3?1:age<4.0?2:age<4.95?3:age<5.6?4:age<7.1?5:age<8.85?6:age<9.9?7:8;
   if(phase!==this.phase){
@@ -127,8 +146,10 @@ export class CartTrip {
    bag.rotation.z=-.23*lift;
   }else if(phase===2){
    const spot=this.bagSpot.clone().addScaledVector(side,-.38).lerp(this.boardSpot,(age-1.3)/2.7);
-   this.place(golfer.root,spot);golfer.root.rotation.y=heading;
-   this.place(bag,spot.clone().addScaledVector(side,.42),.48);
+   this.place(golfer.root,spot);
+   const walk=this.boardSpot.clone().sub(this.bagSpot);
+   golfer.root.rotation.y=Math.atan2(walk.x,walk.z);
+   this.carryBag(spot);
   }else if(phase===3){
    const t=THREE.MathUtils.smoothstep(age,4.0,4.95);
    const rack=this.cartSpot.clone().addScaledVector(direction,-.83);
@@ -144,11 +165,13 @@ export class CartTrip {
    const unload=cart.localToWorld(new THREE.Vector3(-.9,0,-.7));
    if(phase===7){
     const t=THREE.MathUtils.smoothstep(age,8.85,9.9);
-    const seat=cart.localToWorld(new THREE.Vector3(-.26,-.12,-.18));
+    const seat=cart.localToWorld(new THREE.Vector3(-.26,.86,-.18));
     this.place(golfer.root,unload);
-    golfer.root.position.lerp(seat,1-t);
     golfer.root.rotation.y=cart.rotation.y;
     this.poseSeat(1-t);
+    golfer.root.updateMatrixWorld(true);
+    const hips=this.hips?.getWorldPosition(new THREE.Vector3())??golfer.root.position.clone().add(new THREE.Vector3(0,.92,0));
+    golfer.root.position.addScaledVector(seat.sub(hips),1-t);
     this.strap.visible=t<.45;
     this.place(bag,rack.lerp(unload,THREE.MathUtils.smoothstep(t,.43,1)),.60-.12*t);
     golfer.root.updateMatrixWorld(true);
@@ -158,7 +181,7 @@ export class CartTrip {
     const spot=unload.lerp(tee,THREE.MathUtils.smoothstep(age,9.9,12.1));
     this.place(golfer.root,spot);
     golfer.root.rotation.y=Math.atan2(tee.x-unload.x,tee.z-unload.z);
-    this.place(bag,spot.clone().addScaledVector(side,.42),.48);
+    this.carryBag(spot);
    }
   }else{
    const sit=THREE.MathUtils.smoothstep(age,4.95,5.6);
@@ -176,14 +199,22 @@ export class CartTrip {
    const point=this.route.getPointAt(t),forward=this.route.getTangentAt(t);
    this.place(cart,point);
    cart.rotation.y=Math.atan2(forward.x,forward.z);
-   const seat=cart.localToWorld(new THREE.Vector3(-.26,-.12,-.18));
+   const seat=cart.localToWorld(new THREE.Vector3(-.26,.86,-.18));
    const standing=this.cartSpot.clone().addScaledVector(side,-.85).addScaledVector(direction,-.45);standing.y=game.world.ground(standing.x,standing.z);
-   if(sit===1)golfer.root.position.copy(seat);
-   else golfer.root.position.copy(standing).lerp(seat,sit);
+   golfer.root.position.copy(standing);
    golfer.root.rotation.y=cart.rotation.y;
    this.poseSeat(sit);
+   golfer.root.updateMatrixWorld(true);
+   const hips=this.hips?.getWorldPosition(new THREE.Vector3())??standing.clone().add(new THREE.Vector3(0,.92,0));
+   golfer.root.position.addScaledVector(seat.sub(hips),sit);
    const wheel=cart.userData.steering;
-   wheel.rotation.z=Math.atan2(forward.x,-forward.z)*1.45;
+   const ahead=this.route.getTangentAt(Math.min(1,t+.045));
+   const steer=THREE.MathUtils.clamp(Math.atan2(forward.z*ahead.x-forward.x*ahead.z,forward.dot(ahead))*4,-.66,.66);
+   wheel.rotation.z=steer*1.8;
+   for(const axle of cart.userData.frontWheels)axle.rotation.y=steer;
+   const traveled=this.previousCartPoint?.distanceTo(point)??0;
+   if(traveled<2)for(const tire of cart.userData.rollingWheels)tire.rotateY(traveled/.22);
+   this.previousCartPoint=point;
    golfer.root.updateMatrixWorld(true);
    reachForClub(golfer.palm,wheel.localToWorld(new THREE.Vector3(.13,.06,0)),sit);
    this.place(bag,cart.position.clone().addScaledVector(forward,-.83),.60);
@@ -199,6 +230,7 @@ export class CartTrip {
  }
  dispose(){
   this.overlay.hidden=true;
+  this.fade.hidden=true;
   this.game.bag.position.copy(this.bagPosition);
   this.game.bag.rotation.copy(this.bagRotation);
   this.game.bag.visible=false;

@@ -1,4 +1,4 @@
-import {CartTrip} from './cart-trip.js?v=cart-route2';
+import {CartTrip} from './cart-trip.js?v=cart-polish1';
 import {clubChoice} from './locker.js?v=brandgear1';
 import {CLUBS,clubStats} from './club-stats.js';
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';
