@@ -157,7 +157,7 @@ export class GolfGame{
   const fullPowerKey=[this.club,clubChoice(this.equipment,this.club)?.id,this.aim,this.shotShape,this.wind,this.position.x,this.position.y,this.position.z].join(',');
   const key=fullPowerKey+','+power;
   if(this.previewKey===key&&this.previewHole===this.world.hole)return;
-  const {state,points,carryPoint,carryIndex,outcome}=this.simulateShot(power);
+  const {state,points,carryIndex,outcome}=this.simulateShot(power);
   if(this.fullPowerKey!==fullPowerKey||this.fullPowerHole!==this.world.hole){
    const full=power===1?{state,outcome}:this.simulateShot(1);
    const length=Math.hypot(full.state.position.x-this.position.x,full.state.position.z-this.position.z);
@@ -165,19 +165,20 @@ export class GolfGame{
    $('clubDistance').textContent=distance+' · FULL POWER'+(full.outcome==='water'?' · WATER':full.outcome==='cup'?' · CUP':'');
    this.fullPowerKey=fullPowerKey;this.fullPowerHole=this.world.hole;
   }
-  this.predictedPath=points;
-  const distance=this.travelYards(state);
-  const shape=putting?'PUTT':SHAPES[this.shotShape+2];
-  const finish=outcome==='water'?' · WATER':outcome==='cup'?' · CUP':'';
-  this.predictedResult=shape+' · '+(putting?Math.round(Math.hypot(state.position.x-this.position.x,state.position.z-this.position.z)*5.25)+' FT':distance+' YD')+finish;
-  this.previewKey=key;this.previewHole=this.world.hole;
-  const point=!putting&&carryPoint?carryPoint:points.at(-1);
   const displayedPoints=!putting&&carryIndex?points.slice(0,carryIndex):points;
+  const point=displayedPoints.at(-1);
+  this.predictedPath=displayedPoints;
+  const yards=Math.hypot(point.x-this.position.x,point.z-this.position.z)*1.75;
+  const shape=putting?'PUTT':SHAPES[this.shotShape+2];
+  const finishAtMarker=point.distanceToSquared(state.position)<1e-8;
+  const finish=finishAtMarker&&outcome==='water'?' · WATER':finishAtMarker&&outcome==='cup'?' · CUP':'';
+  this.predictedResult=shape+' · '+(putting?Math.round(yards*3)+' FT':Math.round(yards)+' YD')+finish;
+  this.previewKey=key;this.previewHole=this.world.hole;
   line.geometry.dispose();
   line.geometry = new THREE.BufferGeometry().setFromPoints(displayedPoints);
   marker.position.copy(point);
   marker.position.y += .07;
-  const carry = Math.round(Math.hypot(point.x-this.position.x,point.z-this.position.z)*1.75);
+  const carry = Math.round(yards);
   $('shotPreviewText').textContent = CLUBS[this.club].name + (WEDGES[this.club]?' '+WEDGES[this.club].degrees+'°':'') + ' · ' + carry + (putting?' YDS ROLL · ':' YDS CARRY · ') + SHAPES[this.shotShape+2] + ' · ' + Math.round(this.aim) + '° AIM';
  }
  enterMenu(){this.cancelCartTrip();this.charging=false;this.dragging=false;this.placing=false;this.tee.visible=false;this.clearBag();this.started=false;this.previewMode=false;this.shotPreview.group.visible=false;this.world.create('royal',0);this.ball.visible=false;this.golfer.setVisible(false);this.coachActor?.setVisible(false);this.camera.position.set(39,37,110);this.camera.lookAt(-4,3,-45)}
