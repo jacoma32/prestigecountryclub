@@ -195,7 +195,48 @@ export class World{
   const marker=this.mesh(new THREE.SphereGeometry(.16,14,8),this.mat(0xeee9d9));
   marker.position.set(x,this.groundHeight(x,70)+.15,70);marker.scale.y=.7;
  }
+ this.nextTee=null;
+ if(name!=='range'&&c.holes[idx+1])this.showNeighborTee(c.holes[idx+1],idx+2,c.fairway);
  if(name==='royal')this.clubhouse();return this;
+ }
+ showNeighborTee(hole,number,color){
+  const side=this.current==='ocean'?-1:1;
+  const tee=new THREE.Vector3(this.green.x+side*(this.green.rx+6),0,this.green.z-this.green.rz-13);
+  tee.y=this.groundHeight(tee.x,tee.z)+.08;
+  this.nextTee=tee;
+  // Show the opening stretch using the upcoming hole's centerline and widths.
+  const vertices=[],indices=[],route=hole.route;
+  let segment=0;
+  for(let distance=0;distance<=Math.min(56,route.at(-1)[0]);distance+=2){
+   while(segment+2<route.length&&route[segment+1][0]<distance)segment++;
+   const a=route[segment],b=route[segment+1];
+   const t=(distance-a[0])/(b[0]-a[0]);
+   const center=tee.x+THREE.MathUtils.lerp(a[1],b[1],t);
+   const width=THREE.MathUtils.lerp(a[2],b[2],t);
+   const z=tee.z-distance;
+   for(let lane=0;lane<=8;lane++){
+    const x=center+(lane/4-1)*width;
+    const i=vertices.length/3;
+    vertices.push(x,this.groundHeight(x,z)+.065,z);
+    if(distance&&lane)indices.push(i-10,i-9,i,i-10,i,i-1);
+   }
+  }
+  const fair=new THREE.BufferGeometry();
+  fair.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  fair.setIndex(indices);fair.computeVertexNormals();this.mesh(fair,this.mat(color)).castShadow=false;
+  this.surfaceEllipse(tee.x,tee.z,8,6,this.mat(0x6da461),.095);
+  for(const dx of [-2.2,2.2]){
+   const marker=this.mesh(new THREE.SphereGeometry(.16,14,8),this.mat(0xeee9d9));
+   marker.position.set(tee.x+dx,this.groundHeight(tee.x+dx,tee.z)+.22,tee.z);
+   marker.scale.y=.7;
+  }
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#17392e';ctx.fillRect(0,0,256,96);
+  ctx.fillStyle='#ffe4a3';ctx.textAlign='center';ctx.font='bold 40px sans-serif';ctx.fillText('HOLE '+number,128,62);
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  const sign=this.mesh(new THREE.BoxGeometry(2.4,.9,.12),new THREE.MeshBasicMaterial({map}));
+  const x=tee.x-side*4,z=tee.z+3;
+  sign.position.set(x,this.groundHeight(x,z)+.9,z);sign.userData.targetMap=map;
  }
  rangeTargets(){
   for(const [yards,x,color] of [[50,-6,0xe7bd63],[100,7,0xd98566],[150,0,0x8bbacd],[200,-9,0xc691af],[250,8,0xe5d999]]){
