@@ -129,6 +129,13 @@ export class Match {
  }
  receive(m){
   if(!this.ready){(this.pending??=[]).push(m);return}
+  if(this.travelMessages){
+   if(m.hole!==this.hole)return;
+   // Shots can arrive while a spectator is still watching the cart ride.
+   const last=this.travelMessages.at(-1);
+   if(m.kind==='frame'&&last?.kind==='frame'&&m.sequence===last.sequence&&m.turn===last.turn)this.travelMessages.pop();
+   this.travelMessages.push(m);return;
+  }
   if(m.hole!==this.hole||m.turn!==this.turn||m.sequence!==this.sequence)return;
   if(m.kind==='next'&&this.room.role==='guest'&&this.result){this.advance();return}
   if(this.room.id===this.turn||this.result)return;
@@ -199,14 +206,23 @@ export class Match {
   for(const id of this.order)this.totals[id]+=this.card[id];
   this.hole++;this.sequence=0;this.card={};this.result=false;this.turn=this.order[0];
   this.strokes=Object.fromEntries(this.order.map(id=>[id,0]));
-  this.game.travelToNextTee(()=>{
-   const frame=this.frame;
+  const g=this.game;
+  this.lobby.hideMembers();
+  if(g.spectating){
+   g.golfer.root.position.copy(g.world.holePosition);
+   if(g.equipment)g.setBagFinish(itemById(g.equipment.bag),g.equipment);
+   this.watchedBag=null;
+  }
+  this.frame=null;this.travelMessages=[];
+  g.travelToNextTee(()=>{
+   const messages=this.travelMessages;
+   this.travelMessages=null;
    this.playTurn(true);
-   if(this.game.spectating&&frame){this.frame=frame;this.snap=true;}
+   for(const message of messages)this.receive(message);
   },this.hole);
-  this.frame=null;
  }
  stop(){
+  this.travelMessages=null;
   this.game.cancelCartTrip();
   clearTimeout(this.timer);this.ready=false;this.game.spectating=false;this.game.setCameraFov(this.game.baseCameraFov);this.game.ball.material.color.setHex(this.ballColor);
   const gear=this.game.equipment;
