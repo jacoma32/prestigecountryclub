@@ -111,17 +111,16 @@ export class CartTrip {
   scene.add(this.cart);
   this.strap=new THREE.Mesh(new THREE.BoxGeometry(.38,.055,.045),new THREE.MeshStandardMaterial({color:0x242423}));
   this.strap.position.set(0,1.07,-.94);this.strap.visible=false;this.cart.add(this.strap);
-  this.departLength=34;
-  this.arriveLength=26;
-  this.route=this.makeRoute(this.cartSpot,this.departLength);
+  this.destination=world.nextTee??new THREE.Vector3(green.x+side*(green.rx+6),0,green.z-green.rz-13);
+  const stop=this.destination.clone().addScaledVector(this.side,8.8);
+  stop.z+=2;
+  this.route=this.makeRoute(this.cartSpot,stop);
   const planarDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  this.durations=[Math.max(.8,planarDistance(this.origin,this.pickupSpot)/2.1),.95,
-   Math.max(.9,planarDistance(this.pickupSpot,this.boardSpot)/1.95),1.15,1,
-   this.departLength/6.5,this.arriveLength/6.5,1.25,3.8];
+  this.durations=[Math.max(.8,planarDistance(this.origin,this.pickupSpot)/2.1),.8,
+   Math.max(.9,planarDistance(this.pickupSpot,this.boardSpot)/1.95),1,.85,
+   Math.max(2.4,this.route.getLength()/5.8),1.1,3.4];
   this.phaseEnds=[];
   for(const duration of this.durations)this.phaseEnds.push((this.phaseEnds.at(-1)||0)+duration);
-  this.departEnd=this.route.getPointAt(1);
-  this.departEnd.y=world.ground(this.departEnd.x,this.departEnd.z);
   this.bagPosition=bag.position.clone();
   this.bagRotation=bag.rotation.clone();
   this.place(bag,this.bagSpot);bag.rotation.set(0,this.heading,0);bag.visible=true;
@@ -133,10 +132,10 @@ export class CartTrip {
   this.fade.hidden=true;
   overlay.hidden=false;overlay.querySelector('button').focus();
  }
- makeRoute(start,length){
+ makeRoute(start,stop){
   const points=Array.from({length:25},(_,i)=>{
    const t=i/24;
-   return start.clone().addScaledVector(this.direction,length*t).addScaledVector(this.side,(1-Math.cos(2*Math.PI*t))*1.15);
+   return new THREE.Vector3(THREE.MathUtils.lerp(start.x,stop.x,t*t*(3-2*t)),0,THREE.MathUtils.lerp(start.z,stop.z,t));
   });
   const vertices=[],indices=[];
   // Keep pavement visible behind the parked cart and ahead of its final stop.
@@ -199,10 +198,10 @@ export class CartTrip {
    this.phaseStartYaw=golfer.root.rotation.y;
    this.phaseBagPosition=bag.position.clone();
    this.phase=phase;
-   const motion=phase===0||phase===2||phase===8?'walk':'idle';
+   const motion=phase===0||phase===2||phase===7?'walk':'idle';
    if(motion!==this.motion)golfer.animate(motion,true);
    this.motion=motion;
-   status.textContent=['Walking off the green to the bag','Picking up the bag','Walking to the cart','Strapping the bag in','Sitting in the cart','Driving to the next hole','Arriving at the next tee','Unloading the bag','Walking to the tee box'][phase];
+   status.textContent=['Walking off the green to the bag','Picking up the bag','Walking to the cart','Strapping the bag in','Sitting in the cart','Driving to the next hole','Unloading the bag','Walking to the tee box'][phase];
   }
   golfer.update(dt);
   if(phase===0){
@@ -233,10 +232,10 @@ export class CartTrip {
    golfer.root.updateMatrixWorld(true);
    reachForClub(golfer.palm,target,Math.sin(Math.PI*t)*.9);
    this.strap.visible=t>.72;
-  }else if(phase>=7){
+  }else if(phase>=6){
    const rack=cart.localToWorld(new THREE.Vector3(0,0,-.83));
    const unload=cart.localToWorld(new THREE.Vector3(-.9,0,-.7));
-   if(phase===7){
+   if(phase===6){
     const t=ease;
     const seat=cart.localToWorld(new THREE.Vector3(-.26,.86,-.18));
     this.place(golfer.root,unload);
@@ -251,7 +250,7 @@ export class CartTrip {
     reachForClub(golfer.palm,bag.position.clone().add(new THREE.Vector3(0,.5,0)),Math.sin(Math.PI*t));
     this.steerHands(1-THREE.MathUtils.smoothstep(t,0,.32));
    }else{
-    const tee=game.world.teePosition;
+    const tee=this.destination;
     const spot=unload.clone().lerp(tee,ease);
     this.place(golfer.root,spot);
     golfer.root.rotation.y=this.blendYaw(Math.atan2(tee.x-unload.x,tee.z-unload.z),THREE.MathUtils.smoothstep(u,0,.15));
@@ -259,27 +258,7 @@ export class CartTrip {
    }
   }else{
    const sit=(phase===4?ease:1);
-   if(phase===6&&!this.arriving){
-    this.arriving=true;
-    this.clearPath();
-    game.world.create(game.course,this.nextIndex);
-    game.ball.visible=false;game.tee.visible=false;
-    const tee=game.world.teePosition;
-    const exit=new THREE.Vector3(tee.x+side.x*8.8,0,tee.z+2.2);
-    const start=exit.clone().addScaledVector(direction,-this.arriveLength);
-    this.route=this.makeRoute(start,this.arriveLength);
-    // Each hole uses its own coordinates. Move the tracking camera by the
-    // same origin offset so the driver stays in frame across the boundary.
-    start.y=game.world.ground(start.x,start.z);
-    const offset=start.sub(this.departEnd);
-    camera.position.add(offset);
-    this.focus?.add(offset);
-    this.previousCartPoint=null;
-   }
-   const drive=phase===4?0:u;
-   // Match speed across the course change. Brake only at the new tee.
-   const slope=9*this.durations[phase]/this.route.getLength();
-   const t=drive*drive*(3-2*drive)+(phase===6?slope*drive*(1-drive)*(1-drive):-slope*drive*drive*(1-drive));
+   const t=phase===4?0:ease;
    const point=this.route.getPointAt(t),forward=this.route.getTangentAt(t);
    this.place(cart,point);
    cart.rotation.y=Math.atan2(forward.x,forward.z);
@@ -306,14 +285,17 @@ export class CartTrip {
 
   }
   const subject=golfer.root.position.clone().add(new THREE.Vector3(0,1,0));
-  if(phase>=4&&phase<=7){
+  if(phase>=4&&phase<=6){
    const seat=this.cart.localToWorld(new THREE.Vector3(-.26,1.12,-.12));
-   subject.lerp(seat,phase===4?ease:phase===7?1-ease:1);
+   subject.lerp(seat,phase===4?ease:phase===6?1-ease:1);
   }
+  // Keep the tee and road ahead in the opening view while tracking the golfer.
+  const lookAhead=phase<4?.22:phase===4?.22*(1-ease):0;
+  subject.lerp(this.destination,lookAhead);
   if(!this.focus)this.focus=subject.clone();
   const focus=this.focus.lerp(subject,1-Math.exp(-dt*9));
   const eye=focus.clone().addScaledVector(side,-4.2).addScaledVector(direction,-3.0);
-  eye.y+=1.9;
+  eye.y+=1.9+lookAhead*12;
   camera.position.lerp(eye,1-Math.exp(-dt*7));
   camera.lookAt(focus);
   if(this.age>=this.phaseEnds[last])game.finishCartTrip();
