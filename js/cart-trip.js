@@ -92,10 +92,17 @@ export class CartTrip {
   this.direction=direction;
   const side=world.current==='ocean'?-1:1;
   this.side=new THREE.Vector3(side,0,0);
-  this.bagSpot=this.origin.clone().addScaledVector(this.side,1.3);
+  // Leave the bag on dry ground beyond the collar, between the cup and cart.
+  const green=world.green;
+  this.bagSpot=new THREE.Vector3(green.x+side*(green.rx*1.2+1),0,green.z);
+  for(let offset=0;offset<16;offset+=.5){
+   this.bagSpot.x=green.x+side*(green.rx*1.2+1+offset);
+   if(!['WATER','BUNKER','GREEN','FRINGE'].includes(world.lie(this.bagSpot.x,this.bagSpot.z)))break;
+  }
+  this.pickupSpot=this.bagSpot.clone().addScaledVector(this.side,-.38);
   const greenEdge=world.green.x+side*(world.green.rx*1.2+4);
   const fairwayEdge=world.fairwayX(world.holePosition.z)+side*(world.station(world.holePosition.z,2)+5);
-  const edge=side*Math.max(side*greenEdge,side*fairwayEdge);
+  const edge=side*Math.max(side*greenEdge,side*fairwayEdge,side*this.bagSpot.x+3);
   this.cartSpot=new THREE.Vector3(edge,0,world.holePosition.z-4);
   this.boardSpot=this.cartSpot.clone().addScaledVector(this.side,-.85);
   this.heading=Math.atan2(direction.x,direction.z);
@@ -104,16 +111,26 @@ export class CartTrip {
   scene.add(this.cart);
   this.strap=new THREE.Mesh(new THREE.BoxGeometry(.38,.055,.045),new THREE.MeshStandardMaterial({color:0x242423}));
   this.strap.position.set(0,1.07,-.94);this.strap.visible=false;this.cart.add(this.strap);
-  this.route=this.makeRoute(this.cartSpot,16);
+  this.departLength=34;
+  this.arriveLength=26;
+  this.route=this.makeRoute(this.cartSpot,this.departLength);
+  const planarDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  this.durations=[Math.max(.8,planarDistance(this.origin,this.pickupSpot)/2.1),.95,
+   Math.max(.9,planarDistance(this.pickupSpot,this.boardSpot)/1.95),1.15,1,
+   this.departLength/6.5,this.arriveLength/6.5,1.25,3.8];
+  this.phaseEnds=[];
+  for(const duration of this.durations)this.phaseEnds.push((this.phaseEnds.at(-1)||0)+duration);
+  this.departEnd=this.route.getPointAt(1);
+  this.departEnd.y=world.ground(this.departEnd.x,this.departEnd.z);
   this.bagPosition=bag.position.clone();
   this.bagRotation=bag.rotation.clone();
   this.place(bag,this.bagSpot);bag.rotation.set(0,this.heading,0);bag.visible=true;
   golfer.stanceGround=null;
-  golfer.setVisible(true);golfer.club.visible=false;golfer.animate('walk',true);
+  golfer.setVisible(true);golfer.club.visible=false;golfer.animate('walk',true);this.motion='walk';
   game.ball.visible=false;game.tee.visible=false;game.shotPreview.group.visible=false;
   game.contactShadow.visible=false;game.coachActor?.setVisible(false);
   this.fade=document.getElementById('cartTripFade');
-  this.fade.hidden=false;
+  this.fade.hidden=true;
   overlay.hidden=false;overlay.querySelector('button').focus();
  }
  makeRoute(start,length){
@@ -122,7 +139,10 @@ export class CartTrip {
    return start.clone().addScaledVector(this.direction,length*t).addScaledVector(this.side,(1-Math.cos(2*Math.PI*t))*1.15);
   });
   const vertices=[],indices=[];
-  for(const [i,point] of points.entries()){
+  // Keep pavement visible behind the parked cart and ahead of its final stop.
+  const pavement=[start.clone().addScaledVector(this.direction,-10),...points,
+   points.at(-1).clone().addScaledVector(this.direction,12)];
+  for(const [i,point] of pavement.entries()){
    for(const width of [-.92,.92]){
     const edge=point.clone().addScaledVector(this.side,width);
     vertices.push(edge.x,this.game.world.ground(edge.x,edge.z)+.035,edge.z);
@@ -165,12 +185,15 @@ export class CartTrip {
  }
  update(dt){
   this.age+=dt;
-  const {game,cart,age,heading,direction,side}=this;
+  const {game,cart,direction,side}=this;
   const {golfer,bag,camera}=game;
   const status=this.overlay.querySelector('p');
-  this.fade.style.opacity=String(Math.max(0,1-Math.abs(age-7.1)/.26));
   game.world.waterClock.value+=dt;
-  const phase=age<.8?0:age<1.3?1:age<4.0?2:age<4.95?3:age<5.6?4:age<7.1?5:age<8.85?6:age<9.9?7:8;
+  const last=this.durations.length-1;
+  const nextPhase=this.phaseEnds.findIndex(end=>this.age<end);
+  const phase=nextPhase<0?last:nextPhase;
+  const u=THREE.MathUtils.clamp((this.age-(this.phaseEnds[phase-1]||0))/this.durations[phase],0,1);
+  const ease=THREE.MathUtils.smoothstep(u,0,1);
   if(phase!==this.phase){
    this.phaseStartPosition=golfer.root.position.clone();
    this.phaseStartYaw=golfer.root.rotation.y;
@@ -179,25 +202,29 @@ export class CartTrip {
    const motion=phase===0||phase===2||phase===8?'walk':'idle';
    if(motion!==this.motion)golfer.animate(motion,true);
    this.motion=motion;
-   status.textContent=['Walking to the bag','Picking up the bag','Walking to the cart','Strapping the bag in','Sitting in the cart','Driving to the next hole','Arriving at the next tee','Unloading the bag','Walking to the tee box'][phase];
+   status.textContent=['Walking off the green to the bag','Picking up the bag','Walking to the cart','Strapping the bag in','Sitting in the cart','Driving to the next hole','Arriving at the next tee','Unloading the bag','Walking to the tee box'][phase];
   }
   golfer.update(dt);
   if(phase===0){
-   const spot=this.origin.clone().lerp(this.bagSpot,Math.min(1,age/.8)).addScaledVector(side,-.38*age/.8);
+   const spot=this.origin.clone().lerp(this.pickupSpot,u-Math.sin(2*Math.PI*u)*.055);
    this.place(golfer.root,spot);
-   golfer.root.rotation.y=this.blendYaw(Math.atan2(side.x,side.z),THREE.MathUtils.smoothstep(age,0,.3));
+   const walk=this.pickupSpot.clone().sub(this.origin);
+   golfer.root.rotation.y=this.blendYaw(Math.atan2(walk.x,walk.z),THREE.MathUtils.smoothstep(u,0,.2));
   }else if(phase===1){
-   const lift=THREE.MathUtils.smoothstep(age,.8,1.3);
-   this.place(bag,this.bagSpot,.48*lift);
-   bag.rotation.z=-.23*lift;
+   this.place(golfer.root,this.pickupSpot);
+   golfer.root.rotation.y=this.blendYaw(Math.atan2(side.x,side.z),ease);
+   this.place(bag,this.bagSpot,.32*THREE.MathUtils.smoothstep(u,.4,1));
+   bag.rotation.z=-.12*ease;
+   golfer.root.updateMatrixWorld(true);
+   reachForClub(golfer.palm,bag.localToWorld(new THREE.Vector3(0,.64,.18)),THREE.MathUtils.smoothstep(u,0,.45));
   }else if(phase===2){
-   const spot=this.bagSpot.clone().addScaledVector(side,-.38).lerp(this.boardSpot,(age-1.3)/2.7);
+   const spot=this.pickupSpot.clone().lerp(this.boardSpot,u-Math.sin(2*Math.PI*u)*.055);
    this.place(golfer.root,spot);
-   const walk=this.boardSpot.clone().sub(this.bagSpot);
-   golfer.root.rotation.y=this.blendYaw(Math.atan2(walk.x,walk.z),THREE.MathUtils.smoothstep(age,1.3,1.64));
-   this.carryBag(spot,THREE.MathUtils.smoothstep(age,1.3,1.65));
+   const walk=this.boardSpot.clone().sub(this.pickupSpot);
+   golfer.root.rotation.y=this.blendYaw(Math.atan2(walk.x,walk.z),THREE.MathUtils.smoothstep(u,0,.3));
+   this.carryBag(spot,THREE.MathUtils.smoothstep(u,0,.3));
   }else if(phase===3){
-   const t=THREE.MathUtils.smoothstep(age,4.0,4.95);
+   const t=ease;
    const rack=this.cartSpot.clone().addScaledVector(direction,-.83);
    this.place(golfer.root,this.boardSpot.clone().lerp(rack.clone().addScaledVector(side,-.72),t));
    rack.y=game.world.ground(rack.x,rack.z)+.60;
@@ -210,7 +237,7 @@ export class CartTrip {
    const rack=cart.localToWorld(new THREE.Vector3(0,0,-.83));
    const unload=cart.localToWorld(new THREE.Vector3(-.9,0,-.7));
    if(phase===7){
-    const t=THREE.MathUtils.smoothstep(age,8.85,9.9);
+    const t=ease;
     const seat=cart.localToWorld(new THREE.Vector3(-.26,.86,-.18));
     this.place(golfer.root,unload);
     golfer.root.rotation.y=cart.rotation.y;
@@ -225,27 +252,34 @@ export class CartTrip {
     this.steerHands(1-THREE.MathUtils.smoothstep(t,0,.32));
    }else{
     const tee=game.world.teePosition;
-    const spot=unload.clone().lerp(tee,THREE.MathUtils.smoothstep(age,9.9,12.1));
+    const spot=unload.clone().lerp(tee,ease);
     this.place(golfer.root,spot);
-    golfer.root.rotation.y=this.blendYaw(Math.atan2(tee.x-unload.x,tee.z-unload.z),THREE.MathUtils.smoothstep(age,9.9,10.28));
-    this.carryBag(spot,THREE.MathUtils.smoothstep(age,9.9,10.25));
+    golfer.root.rotation.y=this.blendYaw(Math.atan2(tee.x-unload.x,tee.z-unload.z),THREE.MathUtils.smoothstep(u,0,.15));
+    this.carryBag(spot,THREE.MathUtils.smoothstep(u,0,.15));
    }
   }else{
-   const sit=THREE.MathUtils.smoothstep(age,4.95,5.6);
+   const sit=(phase===4?ease:1);
    if(phase===6&&!this.arriving){
     this.arriving=true;
     this.clearPath();
     game.world.create(game.course,this.nextIndex);
     game.ball.visible=false;game.tee.visible=false;
     const tee=game.world.teePosition;
-    const exit=new THREE.Vector3(tee.x+side.x*(Math.max(9,game.world.station(tee.z,2))+4),0,tee.z+3);
-    const start=exit.clone().addScaledVector(direction,-12);
-    this.route=this.makeRoute(start,12);
+    const exit=new THREE.Vector3(tee.x+side.x*8.8,0,tee.z+2.2);
+    const start=exit.clone().addScaledVector(direction,-this.arriveLength);
+    this.route=this.makeRoute(start,this.arriveLength);
+    // Each hole uses its own coordinates. Move the tracking camera by the
+    // same origin offset so the driver stays in frame across the boundary.
+    start.y=game.world.ground(start.x,start.z);
+    const offset=start.sub(this.departEnd);
+    camera.position.add(offset);
+    this.focus?.add(offset);
+    this.previousCartPoint=null;
    }
-   const u=THREE.MathUtils.clamp(phase===6?(age-7.1)/1.75:(age-5.6)/1.5,0,1);
-   // Match speed across the hidden course change. Brake only at the new tee.
-   const slope=9*(phase===6?1.75:1.5)/this.route.getLength();
-   const t=u*u*(3-2*u)+(phase===6?slope*u*(1-u)*(1-u):-slope*u*u*(1-u));
+   const drive=phase===4?0:u;
+   // Match speed across the course change. Brake only at the new tee.
+   const slope=9*this.durations[phase]/this.route.getLength();
+   const t=drive*drive*(3-2*drive)+(phase===6?slope*drive*(1-drive)*(1-drive):-slope*drive*drive*(1-drive));
    const point=this.route.getPointAt(t),forward=this.route.getTangentAt(t);
    this.place(cart,point);
    cart.rotation.y=Math.atan2(forward.x,forward.z);
@@ -274,16 +308,15 @@ export class CartTrip {
   const subject=golfer.root.position.clone().add(new THREE.Vector3(0,1,0));
   if(phase>=4&&phase<=7){
    const seat=this.cart.localToWorld(new THREE.Vector3(-.26,1.12,-.12));
-   subject.lerp(seat,phase===4?THREE.MathUtils.smoothstep(age,4.95,5.6):phase===7?1-THREE.MathUtils.smoothstep(age,8.85,9.9):1);
+   subject.lerp(seat,phase===4?ease:phase===7?1-ease:1);
   }
-  const cut=phase===6&&age-dt<7.1;
-  if(!this.focus||cut)this.focus=subject.clone();
+  if(!this.focus)this.focus=subject.clone();
   const focus=this.focus.lerp(subject,1-Math.exp(-dt*9));
   const eye=focus.clone().addScaledVector(side,-4.2).addScaledVector(direction,-3.0);
   eye.y+=1.9;
-  camera.position.lerp(eye,cut?1:1-Math.exp(-dt*7));
+  camera.position.lerp(eye,1-Math.exp(-dt*7));
   camera.lookAt(focus);
-  if(age>=12.1)game.finishCartTrip();
+  if(this.age>=this.phaseEnds[last])game.finishCartTrip();
  }
  blendYaw(target,t){
   const delta=target-this.phaseStartYaw;
@@ -302,4 +335,5 @@ export class CartTrip {
   this.cart.traverse(object=>{object.geometry?.dispose();object.material?.dispose();});
  }
 }
+
 
