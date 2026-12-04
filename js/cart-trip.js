@@ -31,8 +31,23 @@ function buildCart(){
   for(const z of [-.68,.68]){
    const axle=new THREE.Group();axle.position.set(x*1.13,.22,z);cart.add(axle);
    if(z>0)(cart.userData.frontWheels??=[]).push(axle);
-   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,16),new THREE.MeshStandardMaterial({color:0x181b19}));
-   wheel.rotation.z=Math.PI/2;axle.add(wheel);
+   const wheel=new THREE.Group();wheel.rotation.z=-Math.sign(x)*Math.PI/2;axle.add(wheel);
+   const rubber=new THREE.MeshStandardMaterial({color:0x252825,roughness:.95});
+   const alloy=new THREE.MeshStandardMaterial({color:0xa7adaa,metalness:.55,roughness:.35});
+   const profile=[[.118,-.077],[.165,-.091],[.201,-.080],[.218,-.052],[.221,-.024],[.216,-.021],[.216,-.016],[.221,-.013],[.221,.013],[.216,.016],[.216,.021],[.221,.024],[.218,.052],[.201,.080],[.165,.091],[.118,.077],[.118,-.077]];
+   const tire=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),48),rubber);
+   wheel.add(tire);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.119,.012,8,40),alloy);
+   rim.rotation.x=Math.PI/2;rim.position.y=.076;wheel.add(rim);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.046,.054,.045,20),alloy);
+   hub.position.y=.073;wheel.add(hub);
+   for(let i=0;i<6;i++){
+    const angle=i*Math.PI/3;
+    const spoke=new THREE.Mesh(new THREE.BoxGeometry(.025,.021,.089),alloy);
+    spoke.rotation.y=angle;
+    spoke.position.set(.079*Math.sin(angle),.073,.079*Math.cos(angle));wheel.add(spoke);
+   }
+   wheel.userData.rollSign=Math.sign(x);
    (cart.userData.rollingWheels??=[]).push(wheel);
   }
  }
@@ -109,8 +124,13 @@ export class CartTrip {
   this.cart.rotation.y=this.heading;
   this.place(this.cart,this.cartSpot);
   scene.add(this.cart);
-  this.strap=new THREE.Mesh(new THREE.BoxGeometry(.38,.055,.045),new THREE.MeshStandardMaterial({color:0x242423}));
-  this.strap.position.set(0,1.07,-.94);this.strap.visible=false;this.cart.add(this.strap);
+  // Draw the webbing around the actual bag so it follows the rack on bends.
+  const belt=new THREE.CylinderGeometry(.236,.236,.055,48,1,true,Math.PI);
+  this.strap=new THREE.Mesh(belt,new THREE.MeshStandardMaterial({color:0x493d2c,roughness:.95,side:THREE.DoubleSide}));
+  this.strap.position.y=.59;this.strap.scale.z=.82;bag.add(this.strap);
+  this.buckle=new THREE.Mesh(new THREE.BoxGeometry(.067,.068,.022),new THREE.MeshStandardMaterial({color:0xc7c3b5,metalness:.6,roughness:.35}));
+  this.buckle.position.set(0,.59,-.195);bag.add(this.buckle);
+  this.setStrap(0);
   this.destination=world.nextTee??new THREE.Vector3(green.x+side*(green.rx+6),0,green.z-green.rz-13);
   const stop=this.destination.clone().addScaledVector(this.side,8.8);
   stop.z+=2;
@@ -156,6 +176,11 @@ export class CartTrip {
  }
  clearPath(){
   this.path.removeFromParent();this.path.geometry.dispose();this.path.material.dispose();
+ }
+ setStrap(amount){
+  this.strap.visible=amount>0;
+  this.strap.geometry.setDrawRange(0,6*Math.round(48*amount));
+  this.buckle.visible=amount>=.99;
  }
  poseSeat(weight){
   for(const [bone,target] of this.seatPose)bone.quaternion.slerp(target,weight);
@@ -203,6 +228,7 @@ export class CartTrip {
    this.motion=motion;
    status.textContent=['Walking off the green to the bag','Picking up the bag','Walking to the cart','Strapping the bag in','Sitting in the cart','Driving to the next hole','Unloading the bag','Walking to the tee box'][phase];
   }
+  bag.userData.foldStand?.(phase===0?0:phase===1?ease:1);
   golfer.update(dt);
   if(phase===0){
    const spot=this.origin.clone().lerp(this.pickupSpot,u-Math.sin(2*Math.PI*u)*.055);
@@ -231,7 +257,7 @@ export class CartTrip {
    const target=bag.position.clone().add(new THREE.Vector3(0,.5,0));
    golfer.root.updateMatrixWorld(true);
    reachForClub(golfer.palm,target,Math.sin(Math.PI*t)*.9);
-   this.strap.visible=t>.72;
+   this.setStrap(THREE.MathUtils.smoothstep(t,.52,.98));
   }else if(phase>=6){
    const rack=cart.localToWorld(new THREE.Vector3(0,0,-.83));
    const unload=cart.localToWorld(new THREE.Vector3(-.9,0,-.7));
@@ -244,7 +270,7 @@ export class CartTrip {
     golfer.root.updateMatrixWorld(true);
     const hips=this.hips?.getWorldPosition(new THREE.Vector3())??golfer.root.position.clone().add(new THREE.Vector3(0,.92,0));
     golfer.root.position.addScaledVector(seat.sub(hips),1-t);
-    this.strap.visible=t<.45;
+    this.setStrap(1-THREE.MathUtils.smoothstep(t,.15,.43));
     this.place(bag,rack.lerp(unload,THREE.MathUtils.smoothstep(t,.43,1)),.60-.12*t);
     golfer.root.updateMatrixWorld(true);
     reachForClub(golfer.palm,bag.position.clone().add(new THREE.Vector3(0,.5,0)),Math.sin(Math.PI*t));
@@ -257,6 +283,7 @@ export class CartTrip {
     this.carryBag(spot,THREE.MathUtils.smoothstep(u,0,.15));
    }
   }else{
+   this.setStrap(1);
    const sit=(phase===4?ease:1);
    const t=phase===4?0:ease;
    const point=this.route.getPointAt(t),forward=this.route.getTangentAt(t);
@@ -276,7 +303,7 @@ export class CartTrip {
    wheel.rotation.z=steer*1.8;
    for(const axle of cart.userData.frontWheels)axle.rotation.y=steer;
    const traveled=this.previousCartPoint?.distanceTo(point)??0;
-   if(traveled<2)for(const tire of cart.userData.rollingWheels)tire.rotateY(traveled/.22);
+   if(traveled<2)for(const tire of cart.userData.rollingWheels)tire.rotateY(tire.userData.rollSign*traveled/.22);
    this.previousCartPoint=point;
    golfer.root.updateMatrixWorld(true);
    this.steerHands(sit);
@@ -305,6 +332,10 @@ export class CartTrip {
   return this.phaseStartYaw+Math.atan2(Math.sin(delta),Math.cos(delta))*t;
  }
  dispose(){
+  for(const part of [this.strap,this.buckle]){
+   part.removeFromParent();part.geometry.dispose();part.material.dispose();
+  }
+  this.game.bag.userData.foldStand?.(0);
   this.leftGrip?.socket.removeFromParent();
   this.overlay.hidden=true;
   this.fade.hidden=true;
