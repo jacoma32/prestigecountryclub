@@ -57,11 +57,20 @@ export function buildBag(){
  const legs=[];
  for(const side of [-1,1]){
   const socket=new T.Vector3(side*.12,.70,-.14),foot=new T.Vector3(side*.25,.025,-.43);
-  const axis=socket.clone().sub(foot),middle=foot.clone().lerp(socket,.5);
-  const leg=mesh(new T.CylinderGeometry(.010,.012,axis.length(),12),steel,...middle.toArray());
-  leg.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
-  legs.push(leg,mesh(new T.SphereGeometry(.027,12,8),trim,...foot.toArray()));
+  const axis=socket.clone().sub(foot);
+  const hinge=new T.Group();hinge.position.copy(socket);bag.add(hinge);
+  const leg=mesh(new T.CylinderGeometry(.010,.012,axis.length(),12),steel,0,-axis.length()/2,0);
+  const shoe=mesh(new T.SphereGeometry(.027,12,8),trim,0,-axis.length(),0);
+  hinge.add(leg,shoe);
+  const down=new T.Vector3(0,-1,0);
+  const open=new T.Quaternion().setFromUnitVectors(down,foot.clone().sub(socket).normalize());
+  const folded=new T.Quaternion().setFromUnitVectors(down,new T.Vector3(side*.04,-1,-.025).normalize());
+  hinge.quaternion.copy(open);legs.push(hinge);
+  hinge.userData.open=open;hinge.userData.folded=folded;
  }
+ bag.userData.foldStand=amount=>{
+  for(const hinge of legs)hinge.quaternion.slerpQuaternions(hinge.userData.open,hinge.userData.folded,amount);
+ };
  label.visible=false;legs.forEach(leg=>{leg.visible=false});
  bag.visible=false;return {bag,heads,setFinish(item,clubs){
   leather.color.set(item.color);trim.color.set(item.trim);
