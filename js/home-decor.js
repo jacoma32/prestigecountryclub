@@ -4,7 +4,7 @@ export function setupDecor(town,save,page,refresh){
  const home=town.areas.home,base=[...home.blocks],placed=[],dialog=document.getElementById('decorDialog'),body=document.getElementById('decorBody');
  const at=id=>town.area.id===id&&page()==='home';
  const stock=()=>save.state.furniture||{};
- const area=[-5.9,5.9,-4.8,4.65],reserved=[[-1.05,1.05,2.5,5],[-.72,.72,-4.85,-3.45],[3.8,5.5,2.38,3.55],[2.48,3.55,-1.26,-.52],[1.34,1.96,-2.33,-1.67],[4.04,4.66,-2.33,-1.67]];
+ const area=[-5.9,5.9,-4.8,4.65],reserved=[[-1.05,1.05,2.5,5],[-.72,.72,-4.85,-3.45],[2.48,3.55,-1.26,-.52],[1.34,1.96,-2.33,-1.67],[4.04,4.66,-2.33,-1.67]];
  function obstacles(all,skip){
   const x=town.location.x,z=town.location.z;
   const shapes=[...base,...reserved,[x-.33,x+.33,z-.33,z+.33]];
@@ -19,6 +19,10 @@ export function setupDecor(town,save,page,refresh){
   }
  }
  function node(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+ function productPicture(item){
+  const image=node('img');image.src='./assets/furniture/'+item.id+'.webp';
+  image.width=360;image.height=220;image.alt=item.name;image.className='furniture-picture';return image;
+ }
  let busy=false;
  function shop(selected){
   if(!at('furniture'))return;
@@ -26,7 +30,7 @@ export function setupDecor(town,save,page,refresh){
   body.append(node('p','Purchases go into home storage. Balance: '+(save.state.wallet?.credits||0)+' coins.'));
   const status=node('p');status.setAttribute('role','status');body.append(status);
   for(const item of selected?[byId(selected)]:furnishings){
-   const b=node('button',item.name+' · '+item.price+' coins');body.append(b);
+   const b=node('button',item.name+' · '+item.price+' coins');b.prepend(productPicture(item));body.append(b);
    b.onclick=async()=>{
     if(busy||!at('furniture'))return;busy=true;b.disabled=true;const id=crypto.randomUUID();
     try{await save.update(s=>{if((s.wallet?.credits||0)<item.price)throw Error('You need '+item.price+' coins.');s.furniture??={};if(s.furniture[id])return;s.wallet.credits-=item.price;s.furniture[id]={type:item.id,spot:null}});refresh();if(!dialog.open||!at('furniture'))return;shop(selected);body.prepend(node('p',item.name+' is in home storage.'))}catch(e){status.textContent=e.message}finally{busy=false;b.disabled=false}
@@ -40,7 +44,8 @@ export function setupDecor(town,save,page,refresh){
   if(!ids.length){body.append(node('p','Visit Prestige Home near the museum to buy furniture.'));return}
   const sel=node('select');sel.setAttribute('aria-label','Owned furniture');
   for(const id of ids){const entry=stock()[id];sel.add(new Option(byId(entry.type).name+' · '+(entry.spot?'In room':'Stored'),id))}
-  sel.value=initial||ids[0];body.append(sel,node('p','Tap the floor plan or focus it and use the arrow keys. The door is at the bottom. Gray areas are occupied or reserved for access.'));
+  const preview=node('div');preview.className='placement-picture';
+  sel.value=initial||ids[0];body.append(sel,preview,node('p','Tap the floor plan or focus it and use the arrow keys. The door is at the bottom. Gray areas are occupied or reserved for access.'));
   const canvas=node('canvas');canvas.tabIndex=0;canvas.width=520;canvas.height=440;canvas.setAttribute('aria-label','Choose a furniture position on the floor plan');body.append(canvas);
   const note=node('p'),rotate=node('button','Rotate 90°'),place=node('button','Place here'),store=node('button','Put in storage');body.append(rotate,place,store,note);note.setAttribute('role','status');
   let x,z,q;const cx=n=>260+n*40,cz=n=>220+n*40;
@@ -54,7 +59,7 @@ export function setupDecor(town,save,page,refresh){
    g.fillStyle='#433c32';g.fillText('Door',260,429);place.disabled=!ok||busy;store.disabled=!all[sel.value].spot||busy;note.textContent=ok?'Ready to place.':'Choose an open spot or rotate the piece.';
   }
   function pick(){
-   const all=stock(),entry=all[sel.value];[x,z,q]=entry.spot||[0,0,0];
+   const all=stock(),entry=all[sel.value];preview.replaceChildren(productPicture(byId(entry.type)));[x,z,q]=entry.spot||[0,0,0];
    if(!entry.spot&&!valid(all)){outer:for(let j=-8;j<=8;j++)for(let i=-10;i<=10;i++){x=i*.5;z=j*.5;if(valid(all))break outer}}
    draw();
   }

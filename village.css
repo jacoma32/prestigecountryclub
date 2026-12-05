@@ -106,3 +106,8 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #decorDialog button,#decorDialog select{font:inherit;padding:.65rem;border-radius:5px;background:#f1e5cc;color:#20372c;border:1px solid #b29c75;cursor:pointer}
 #decorDialog button:disabled{opacity:.5;cursor:default}
 #decorBody canvas{width:100%;max-width:520px;cursor:crosshair;border-radius:4px}
+
+.furniture-picture{display:block;width:100%;height:auto;border-radius:4px}
+#decorBody button .furniture-picture{margin-bottom:.45rem}
+.placement-picture{grid-column:1/-1;display:flex;justify-content:center;background:#ece5d8;border-radius:5px}
+.placement-picture img{width:auto;max-width:100%;height:clamp(75px,15dvh,138px);object-fit:contain}

@@ -1,3 +1,4 @@
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {furnishings,furnitureModel,footprint} from './furniture.js';
 import {frameStyles,framedPrint} from './frame-studio.js';
 import {postcard} from './market-visuals.js?v=phone1';
@@ -268,7 +269,47 @@ export function buildTown(town){
  exterior('furniture','Prestige Home',-112,-7,17,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){area.vehicleBlocks.push([x-.12,x+.12,9.88,10.12]);column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
- sign('← GOLF MUSEUM     TOWN SQUARE →',-53,2.4,7,5.5);column(-53,1.18,6.9,.09,2.36,wood);
+ // Each face uses the reader's direction of travel for its arrows.
+ const north=[0,-1],east=[1,0],south=[0,1],west=[-1,0];
+ function guidepost(x,z,yaw,street,routes){
+  const width=4.7,height=.65+routes.length*.48;
+  column(x,1.63,z,.10,3.26,wood);
+  area.vehicleBlocks.push([x-.15,x+.15,z-.15,z+.15]);
+  const backing=box(x,3.15,z,width+.07,height+.07,.15,brass);
+  backing.rotation.y=yaw;
+  for(const angle of [yaw,yaw+Math.PI]){
+   const c=document.createElement('canvas');c.width=768;c.height=Math.round(height*768/width);
+   const g=c.getContext('2d');g.fillStyle='#16392f';g.fillRect(0,0,c.width,c.height);
+   g.fillStyle='#e5c47e';g.font='bold 54px Georgia';g.fillText(street,24,65,720);
+   g.fillRect(24,84,720,2);g.font='bold 47px sans-serif';g.fillStyle='#fff6df';
+   routes.forEach(([label,[dx,dz]],i)=>{
+    const right=dx*Math.cos(angle)-dz*Math.sin(angle),forward=-dx*Math.sin(angle)-dz*Math.cos(angle);
+    const n=(Math.round(Math.atan2(right,forward)/(Math.PI/4))+8)%8;
+    const y=151+i*78;g.fillText(['↑','↗','→','↘','↓','↙','←','↖'][n],23,y);g.fillText(label,104,y,635);
+   });
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   const face=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map}));
+   face.rotation.y=angle;face.position.set(x+.083*Math.sin(angle),3.15,z+.083*Math.cos(angle));group.add(face);
+  }
+ }
+ const cross=Math.PI/2;
+ const exits=[['Museum & Prestige Home',west],['Market & Prestige Frames',east],['Clubhouse',north],['Pro Shop & Lakeside Walk',south]];
+ for(const [x,z,a] of [[-36,26,cross],[36,26,cross],[8,-18,0],[-8,54,0]])guidepost(x,z,a,'Founders Circle · Exits',exits);
+ guidepost(-61,9,cross,'Heritage Lane',[['Museum & Prestige Home',west],['Your Home & Town Square',east]]);
+ guidepost(-121,26,cross,'Heritage Lane',[['Prestige Home & Museum',east],['West Boundary Road',west]]);
+ guidepost(52,26,cross,'Market Street',[['Village Market & Frames',east],['Town Square',west]]);
+ guidepost(121,9,cross,'Market Street',[['Frames, Market & Square',west],['East Shore Drive',east]]);
+ guidepost(8,-40,0,'Clubhouse Approach',[['Clubhouse · Champions Way',east],['Town Square',south],['North Ridge Road',north]]);
+ guidepost(44,-40,cross,'Champions Way',[['Clubhouse',east],['Town Square via Approach',west]]);
+ guidepost(-8,89,0,'Garden Avenue',[['Pro Shop · Fairway Drive',west],['Lakeside Walk',east],['Town Square',north]]);
+ guidepost(-41,90,cross,'Fairway Drive',[['Pro Shop entrance',north],['Garden Avenue & Lake',east]]);
+ guidepost(72,90,cross,'Fairway Drive',[['Lakeside Walk',north],['Pro Shop',west]]);
+ guidepost(-123,-65,.25*Math.PI,'North Ridge Road',[['Clubhouse Approach',east],['West Boundary Road',south]]);
+ guidepost(122,-65,-.25*Math.PI,'North Ridge Road',[['Clubhouse Approach',west],['East Shore Drive',south]]);
+ guidepost(-122,89,-.25*Math.PI,'West Boundary Road',[['Museum via Heritage Lane',north],['Pro Shop via Fairway Drive',east]]);
+ guidepost(122,89,.25*Math.PI,'East Shore Drive',[['Market Street',north],['Lake & Pro Shop',west]]);
+ guidepost(-123,9,cross,'West Boundary Road',[['Heritage Lane & Museum',east],['Fairway Drive',south]]);
+ guidepost(123,-41,0,'East Shore Drive',[['Clubhouse · Champions Way',west],['Market Street',south]]);
  const crown=new T.IcosahedronGeometry(1,2);
  for(let i=0;i<88;i++){
   const x=random()*170-84,z=i%2===0?87+random()*5:-28-random()*15,h=3+random()*2;
@@ -284,7 +325,7 @@ export function buildTown(town){
   }
  }
  // Place a continuous earth berm at the same perimeter used by movement.
- const [west,east,north,south]=area.bounds;
+ const [westEdge,eastEdge,northEdge,southEdge]=area.bounds;
  function bank(x1,z1,x2,z2,nx,nz){
   const pts=[],idx=[],segments=Math.ceil(Math.hypot(x2-x1,z2-z1)/6);
   for(let i=0;i<=segments;i++){
@@ -297,8 +338,8 @@ export function buildTown(town){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(idx);geo.computeVertexNormals();
   mesh(geo,'#70855d',0,0,0).material.side=T.DoubleSide;
  }
- bank(west-15,north,east+15,north,0,-1);bank(east+15,south,west-15,south,0,1);
- bank(west,south+15,west,north-15,-1,0);bank(east,north-15,east,south+15,1,0);
+ bank(westEdge-15,northEdge,eastEdge+15,northEdge,0,-1);bank(eastEdge+15,southEdge,westEdge-15,southEdge,0,1);
+ bank(westEdge,southEdge+15,westEdge,northEdge-15,-1,0);bank(eastEdge,northEdge-15,eastEdge,southEdge+15,1,0);
  for(const [x,z,name] of [[-9.7,10.22,'Sam'],[8.3,10.22,'Pat'],[10.7,25.22,'Leslie'],[73.3,87.22,'Jules'],[-9.7,18.12,'Chris'],[9.7,18.12,'Jo'],[54.7,83.12,'Robin']]){
   area.people.push({x,z,name,seated:true});
  }
@@ -347,8 +388,7 @@ export function buildTown(town){
  for(let i=0;i<5;i++)mesh(new T.SphereGeometry(.11,12,8),[linen,'#c3da89','#f5c255','#c3d9ef','#dba090'][i],9+i*.4,1.33,16);
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
- sign('PRO SHOP     •     CLUBHOUSE    →',-39,1.9,2.9,4.4);
- column(-39,.87,2.85,.08,1.75,wood);
+ guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
  const outdoors=area;
  function interior(id,label,w,d,floor){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);
@@ -411,8 +451,10 @@ export function buildTown(town){
  box(-4.7,.36,2,2.8,.64,1.8,wood,true);
  box(-4.7,.74,2,2.78,.22,1.78,linen);box(-5.6,.91,2,.66,.15,1.42,'#f4ebdb');
  box(-4.25,.88,2,1.72,.12,1.78,'#526e65');
- box(4.7,1.13,2,1.4,2.26,.7,'oak',true);sign('MEMBER PROFILE',4.7,2.59,2.4,2);
- point(4.7,2.75,'customize your golfer',()=>town.action('golfer'));
+ // Mount the full-length mirror flush against the east wall, facing into the room.
+ box(6.34,1.43,2,.11,2.57,1.55,'oak');
+ const mirror=new Reflector(new T.PlaneGeometry(1.41,2.43),{color:0xf7f7f5,clipBias:.003,textureWidth:512,textureHeight:512,multisample:0});
+ mirror.position.set(6.275,1.43,2);mirror.rotation.y=-Math.PI/2;mirror.userData.dynamic=true;group.add(mirror);
  point(3,-1,'change settings',()=>town.action('settings'));
  interior('shop','Pro Shop',24,22,'oak');
  counter(-4,-3,'PRO SHOP','shop the catalog',()=>town.action('store'));
