@@ -1,5 +1,6 @@
 import {playerSave} from './player-save.js?v=giftbatch1';
 
+import {equipmentTypes} from './club-stats.js';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 
 // The clubhouse supports one local member per browser, including guest play before registration.
@@ -10,6 +11,9 @@ const legacyDefaults={shirt:'custom',ball:'white',hat:'club-cap',bag:'club-bag',
 const defaults=Object.fromEntries(brandedGear.filter(item=>item.price===0).map(item=>[item.slot,item.id]));
 export const catalog=[
  ...brandedGear,
+ {id:'pcc-village-cap',slot:'hat',brand:'PCC',name:'Members Crest Cap',price:75,color:'#214534'},
+ {id:'pcc-village-polo',slot:'shirt',brand:'PCC',name:'Founders Stripe Polo',price:125,color:'#e5ddc7',pattern:'pinstripe'},
+ {id:'pcc-village-bag',slot:'bag',brand:'PCC',name:'Clubhouse Stand Bag',price:190,color:'#234738',trim:'#bd9a58',stand:true},
  {id:'custom',slot:'shirt',name:'Creator polo',price:0,color:null},
  {id:'white',slot:'ball',name:'Classic white',price:0,color:'#f9f9f3'},
  {id:'links',slot:'shirt',name:'Links pinstripe',price:70,pattern:'pinstripe'},
@@ -77,7 +81,7 @@ function normalizeWallet(saved, readSlot, developer=false){
  const state=saved??{credits:0,owned:[],equipped:{},rounds:{}};
  const legacy=state.owned.includes('white');
  state.owned=[...new Set([...state.owned,'custom',...Object.values(defaults),...(legacy?Object.values(legacyDefaults):[])])];
- if(developer)state.owned=[...new Set([...state.owned,...brandedGear.map(item=>item.id)])];
+ if(developer)state.owned=[...new Set([...state.owned,...catalog.map(item=>item.id)])];
  const previousSet=itemById(state.equipped.clubs);
  state.equipped={...defaults,...state.equipped};
  if(previousSet?.slot==='irons')state.equipped.clubs=defaults.clubs;
@@ -147,4 +151,23 @@ export function unequip(slot){
   if(slot==='irons'&&itemById(save.wallet?.equipped?.clubs)?.slot==='irons')delete save.wallet.equipped.clubs;
  });
  localStorage.removeItem(walletKey+'-'+slot);
+}
+
+
+export function fittingStats(type){
+ return type==='putter'?['pace','forgiveness']:['speed','wind control'];
+}
+export function fitClub(id,type,stat){
+ const item=itemById(id);
+ if(!item||!equipmentTypes(item).includes(type)||!fittingStats(type).includes(stat))throw Error('Choose a club and stat.');
+ return update(state=>{
+  if(!state.owned.includes(id))throw Error('Choose a club you own.');
+  const fittings=state.fittings??={};
+  const record=fittings[id]??={};
+  const club=record[type]??={};
+  if(club[stat])throw Error('This stat has already been fitted.');
+  if(state.credits<200)throw Error('A fitting costs 200 coins.');
+  state.credits-=200;
+  club[stat]=5;
+ });
 }

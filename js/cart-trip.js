@@ -1,7 +1,7 @@
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import * as THREE from 'three';
 
-function buildCart(){
+export function buildCart(){
  const cart=new THREE.Group();
  const box=(w,h,d,x,y,z,color)=>{
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
@@ -64,7 +64,7 @@ function aimJoint(joint, end, target){
  joint.quaternion.copy(joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
 }
 
-function holdWheel(grip,wheel,side,weight){
+export function holdWheel(grip,wheel,side,weight){
  if(!grip?.arm || weight<=0)return;
  const [elbow,shoulder]=grip.arm;
  const target=wheel.localToWorld(new THREE.Vector3(side*.15*Math.cos(.28),.15*Math.sin(.28),0));
@@ -348,5 +348,6 @@ export class CartTrip {
   this.cart.traverse(object=>{object.geometry?.dispose();object.material?.dispose();});
  }
 }
+
 
 

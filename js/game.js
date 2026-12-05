@@ -29,7 +29,7 @@ function puttRollSpeed(speed,lie,dt){
 const shopDistances=new Map();
 
 export function shopFullPowerDistance(type,item){
- const key=type+':'+item.id;
+ const key=type+':'+item.id+':'+JSON.stringify(item.fitting||{});
  if(shopDistances.has(key))return shopDistances.get(key);
  const shot=Object.create(GolfGame.prototype);
  Object.assign(shot,{
@@ -102,6 +102,9 @@ export class GolfGame{
  createShotPreview(){const group=new THREE.Group();this.scene.add(group);const mat=new THREE.LineBasicMaterial({color:0x35d4ff,transparent:true,opacity:.9,depthTest:false});const line=new THREE.Line(new THREE.BufferGeometry(),mat);line.renderOrder=50;group.add(line);const marker=new THREE.Mesh(new THREE.RingGeometry(.8,1.07,48),new THREE.MeshBasicMaterial({color:0x50e9ff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.renderOrder=50;group.add(marker);group.visible=false;return{group,line,marker}}
  launchVelocity(power,item=clubChoice(this.equipment,this.club)) {
   const stats=clubStats(this.club,item);
+  const fit=this.equipment?.fittings?.[item?.id]?.[this.club]??item?.fitting??{};
+  stats.speedScale*=1+(fit.speed||0)/100;
+  stats.moi+=fit.forgiveness||0;
   const club = CLUBS[this.club], lie = this.world.lie(this.position.x, this.position.z);
   if(WEDGES[this.club]){
    const {horizontal,vertical}=wedgeLaunch(club,power,lie);
@@ -114,7 +117,7 @@ export class GolfGame{
   const velocity = this.shotDirection().multiplyScalar(speed * Math.sqrt(1 - club.loft ** 2));
   if (this.club === 'putter') {
    const stability=1+(stats.moi-55)*.0015*(1-power);
-   velocity.multiplyScalar(stability*.8*(1+.5*THREE.MathUtils.smoothstep(power,.25,1)));
+   velocity.multiplyScalar((1+(fit.pace||0)/100)*stability*.8*(1+.5*THREE.MathUtils.smoothstep(power,.25,1)));
   }
   velocity.y = this.club === 'putter' ? 0 : speed * club.loft;
   return this.club==='putter'?velocity:velocity.multiplyScalar(stats.speedScale);
@@ -126,7 +129,7 @@ export class GolfGame{
    velocity.x *= drag;
    velocity.z *= drag;
   }
-  if (airborne&&this.club!=='putter'){velocity.x+=this.wind*.18*dt;const lateral=curveAcceleration(shape,velocity);velocity.x+=lateral.x*dt;velocity.z+=lateral.z*dt;}
+  if (airborne&&this.club!=='putter'){velocity.x+=this.wind*.18*dt*(1-(this.equipment?.windFit?.[this.club]||0)/100);const lateral=curveAcceleration(shape,velocity);velocity.x+=lateral.x*dt;velocity.z+=lateral.z*dt;}
   velocity.y -= (driving ? 6.4 : 9.81) * dt;
   if(!this.world.treeContact?.deflect(position,velocity,dt))position.addScaledVector(velocity,dt);
  }
@@ -680,3 +683,4 @@ export class GolfGame{
   window.addEventListener('pointercancel',stopDrag);
  }
 }
+
