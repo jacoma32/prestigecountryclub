@@ -493,7 +493,7 @@ export function buildTown(town){
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
  interior('market','Village Market',16,14,'oak');
- counter(0,-4.3,'HARPER · CHECKOUT','shop with Harper',()=>town.action('market:food'));
+ counter(0,-4.3,'HARPER · CHECKOUT','shop with Harper',()=>town.action('market:checkout'));
  const departments=[
   [-5.6,-3,'PICNIC COUNTER','food'],[5.6,-3,'POSTCARDS','card'],[-4,1.5,'COLORED TEES','tee'],
   [4,1.5,'BALL MARKERS','marker'],[-5,4.5,'GOLF TOWELS','towel']

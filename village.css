@@ -57,3 +57,6 @@ body:not(.touch-golf) .touch-shot-controls,body:not(.touch-golf) #townPad{displa
 .market-tabs{display:flex;flex-wrap:wrap;gap:.35rem}.market-tabs button{background:#264536;color:#fff4d7;border:1px solid #aa9868;padding:.4rem}.market-tabs button:disabled{background:#ead8a7;color:#22372b}.market-item{text-align:left;padding:.6rem}.market-item:disabled{opacity:.7}
 #picnicBag{position:absolute;z-index:6;top:max(145px,24vh);left:3vw}
 #markBall[hidden],#picnicBag[hidden]{display:none!important}
+#villageBody .market-item{display:flex;align-items:center;gap:.8rem;min-height:64px}
+.market-item img{width:clamp(76px,24vw,118px);height:auto;flex:none;border-radius:3px}
+.market-item:disabled img{opacity:1}

@@ -1,4 +1,4 @@
-import {marketItem,marketStock,marketChange} from './market-catalog.js';
+import {marketItem,marketStock,marketChange} from './market-catalog.js?v=aisles2';
 import {customItem} from './club-design.js?v=shirt300';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
