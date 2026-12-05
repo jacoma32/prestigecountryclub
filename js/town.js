@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
-import {fitPalm} from './club-grip.js?v=curl2';
+import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js';
+import {buildTown} from './town-scene.js?v=square2';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -18,7 +18,7 @@ export class Town {
   this.sun=sun;this.scene.add(sun,sun.target);
   const outside=buildTown(this);this.car=buildCart();this.car.scale.setScalar(1.2);this.car.position.set(-42,.07,5.7);this.car.rotation.y=Math.PI/2;
   outside.group.add(this.car);this.location=v(0,0,2.4);this.heading=0;this.area=this.areas.home;
-  this.area.group.visible=true;this.npcs=[];this.speed=0;
+  this.area.group.visible=true;this.npcs=[];this.speed=0;this.time=0;
   const blocked=()=>!this.active||document.querySelector('dialog[open]');
   window.addEventListener('keydown',e=>{
    if(blocked()||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -34,8 +34,8 @@ export class Town {
   }
  }
  populate(){
-  if(!this.actor.model||!this.actor.actions.has('idle')||this.model===this.actor.model)return;
-  this.model=this.actor.model;
+  if(!this.actor.model||!this.actor.actions.has('idle')||(this.model===this.actor.model&&this.hasPutt===this.actor.actions.has('putt')))return;
+  this.model=this.actor.model;this.hasPutt=this.actor.actions.has('putt');
   this.leftGrip?.socket.removeFromParent();
   const bones=[...this.actor.basePose.keys()];
   this.hips=bones.find(b=>/hips$|pelvis$/i.test(b.name));
@@ -47,17 +47,46 @@ export class Town {
    const root=cloneRig(this.actor.model),bronze=p.statue?new T.MeshStandardMaterial({color:0x806343,roughness:.39,metalness:.68}):null;
    // Preserve the fitted rig and clothing. Club attachments use their actor's hand socket.
    const attached=root.getObjectByName(this.clubName);
-   if(attached)attached.visible=!!p.statue;
-   root.position.set(p.x,(p.y||0)+this.actor.restHeight,p.z);root.scale.copy(this.actor.model.scale);
-   if(bronze)root.traverse(o=>{if(o.isMesh)o.material=bronze});
+   if(attached)attached.visible=!!p.statue&&!p.putting;
+   if(p.putting){
+    const hand=root.getObjectByProperty('isBone',true)&&[...this.actor.basePose.keys()].find(b=>/RightHand$/.test(b.name));
+    const wrist=hand&&root.getObjectByName(hand.name);
+    if(wrist){
+     const grip=new T.Group();wrist.add(grip);
+     const shaft=new T.Mesh(new T.CylinderGeometry(.013,.014,.88,10),bronze);shaft.position.y=-.44;grip.add(shaft);
+     const head=new T.Mesh(new T.BoxGeometry(.19,.055,.085),bronze);head.position.set(.045,-.88,0);grip.add(head);
+     p.putter=grip;
+    }
+   }
+   if(!bronze){
+    const palettes=[['#813f41','#c0ac8c','#514237'],['#396178','#dccfac','#e9dbbf'],['#d4aa6b','#394c48','#584839'],['#68577a','#a9a194','#41505a'],['#3b7469','#524749','#d7c7a9']];
+    const colors=palettes[[...p.name].reduce((n,c)=>n+c.charCodeAt(0),0)%palettes.length];
+    root.traverse(o=>{
+     if(!o.isSkinnedMesh)return;
+     if(o.userData.fitted){
+      o.material=o.material.slice();
+      for(const [i,color] of [[1,colors[0]],[2,colors[1]],[7,colors[2]]]){
+       const m=o.material[i].clone();m.color.set(color);o.material[i]=m;
+      }
+     }else if(o.visible){const m=(Array.isArray(o.material)?o.material[0]:o.material).clone();m.color.set(colors[0]);o.material=m}
+    });
+   }
+   root.position.set(p.x,(p.y||0)+this.actor.restHeight,p.z);root.scale.copy(this.actor.model.scale).multiplyScalar(p.scale||1);root.position.y=(p.y||0)+this.actor.restHeight*(p.scale||1);
+   if(bronze)root.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(()=>bronze):bronze});
    a.group.add(root);
    const mixer=new T.AnimationMixer(root);
-   const clip=(this.actor.actions.get(p.statue?'drive':'idle')||this.actor.actions.get('idle'))?.getClip();
-   if(clip){const act=mixer.clipAction(clip);act.play();if(p.statue){mixer.setTime(clip.duration*.74);act.paused=true}}
+   const clip=(this.actor.actions.get(p.putting?'putt':p.statue?'drive':'idle')||this.actor.actions.get('idle'))?.getClip();
+   if(clip){const act=mixer.clipAction(clip);act.play();if(p.statue){mixer.setTime(clip.duration*(p.putting?.42:.74));act.paused=true}}
+   if(p.putter){
+    root.updateMatrixWorld(true);const scale=p.putter.parent.getWorldScale(v()).x;
+    p.putter.scale.setScalar(p.scale/scale);p.putter.quaternion.copy(p.putter.parent.getWorldQuaternion(new T.Quaternion()).invert());
+    p.putter.rotateX(-.18);
+   }
    this.npcs.push({root,mixer,area:a});
   }
  }
  enter(){
+  if(this.openLocker){this.openLocker.rotation.y=0;this.openLocker=null}
   this.active=true;this.keys.clear();this.scene.add(this.actor.root);this.actor.root.visible=true;this.actor.club.visible=false;
   this.actor.stanceGround=null;this.motion='';this.snap=true;
   this.clubName=this.actor.club.name||'TownHeldClub';this.actor.club.name=this.clubName;
@@ -69,26 +98,88 @@ export class Town {
   this.area.group.visible=false;this.area=area;area.group.visible=true;
   this.location.set(x,0,z);this.heading=yaw;this.snap=true;this.keys.clear();
  }
- enterDoor(id,x,z){this.door={x,z};const a=this.areas[id];this.moveTo(a,0,a.bounds[3]-2,Math.PI)}
- exitDoor(){
-  const d=this.door||{x:-45,z:2.5};this.moveTo(this.areas.outside,d.x,d.z,0);
+ motionTo(end,seconds,finish,pose){
+  this.transition={start:this.location.clone(),end,age:0,seconds,finish,pose};
+  this.speed=0;this.keys.clear();
+ }
+ crossDoor(id){
+  const entering=id!=='outside',room=entering?this.areas[id]:this.area;
+  const outside=this.areas.outside[room.id+'Door'];
+  const from=entering?outside:room.door,to=entering?room.door:outside;
+  const dir=entering?-1:1;
+  // Align both doorways before crossing so the destination is visible through the opening.
+  const next=entering?room:this.areas.outside;
+  next.group.position.set(from.x-to.x,0,from.z-to.z);
+  next.group.visible=true;
+  to.hinge.rotation.y=1.45;
+  this.heading=entering?Math.PI:0;
+  const animate=(u,door,opening)=>{
+   const open=opening?T.MathUtils.smoothstep(u,0,.67):1-T.MathUtils.smoothstep(u,.23,1);
+   door.hinge.rotation.y=1.45*open;
+   const reach=opening?Math.sin(Math.PI*Math.min(1,u/.8)):0;
+   if(reach&&this.actor.palm)reachForClub(this.actor.palm,door.hinge.localToWorld(v(1.48,1.08,.13)),reach);
+  };
+  this.motionTo(v(from.x,0,from.z),.82,()=>{
+   from.hinge.rotation.y=0;
+   // The two coordinate systems meet at the threshold. Preserve camera offset and walking phase.
+   const offset=v(to.x-from.x,0,to.z-from.z);
+   this.area.group.visible=false;this.area=next;this.area.group.position.set(0,0,0);
+   this.area.group.visible=true;this.location.add(offset);this.camera.position.add(offset);this.target.add(offset);
+   to.hinge.rotation.y=1.45;
+   this.motionTo(v(to.x,0,to.z+dir*2.1),.85,()=>{to.hinge.rotation.y=0},u=>animate(u,to,false));
+  },u=>animate(u,from,true));
  }
  speak(name,line){
   this.keys.clear();$('villageTitle').textContent=name;$('villageBody').replaceChildren(document.createTextNode(line));$('villageDialog').showModal();
  }
- interact(){if(this.active&&this.near&&!document.querySelector('dialog[open]')){this.keys.clear();this.near.run()}}
+ interact(){
+  if(!this.active||!this.near||this.transition||document.querySelector('dialog[open]'))return;
+  const p=this.near;
+  this.keys.clear();
+  if(p.door||p.vehicle||this.seat){p.run();return}
+  const dx=p.x-this.location.x,dz=p.z-this.location.z,dist=Math.hypot(dx,dz);
+  this.heading=Math.atan2(dx,dz);
+  const u=dist>.78?1-.78/dist:0;
+  const end=this.location.clone().add(v(dx*u,0,dz*u));
+  // Approach only as far as the furniture permits.
+  for(let i=1;i<=12;i++){
+   const test=this.location.clone().lerp(end,i/12);
+   if(!this.clear(test.x,test.z,.32)){end.lerp(this.location,1-(i-1)/12);break}
+  }
+  this.motionTo(end,Math.max(.33,this.location.distanceTo(end)/2.6),p.run);
+ }
+ board(){
+  const car=this.car,side=car.localToWorld(v(-1.1,0,-.18));side.y=0;
+  this.heading=Math.atan2(side.x-this.location.x,side.z-this.location.z);
+  this.motionTo(side,Math.max(.38,this.location.distanceTo(side)/2.8),()=>{
+   this.heading=car.rotation.y;const seat=car.localToWorld(v(-.26,0,-.18));seat.y=0;
+   this.motionTo(seat,.58,()=>{this.driving=true},u=>{this.boardWeight=u});
+  });
+ }
  park(){
-  for(const dx of [-1.7,1.7]){const p=v(dx,0,0).applyAxisAngle(v(0,1,0),this.heading).add(this.car.position);
-   if(this.clear(p.x,p.z,.36)){this.location.copy(p);this.driving=false;this.speed=0;this.actor.root.visible=true;return}
+  for(const dx of [-1.35,1.35]){
+   const end=this.car.localToWorld(v(dx,0,-.18));end.y=0;
+   if(!this.clear(end.x,end.z,.36))continue;
+   this.driving=false;this.location.copy(this.car.localToWorld(v(-.26,0,-.18)));this.location.y=0;
+   this.motionTo(end,.65,()=>{},u=>{this.boardWeight=1-u});return;
   }
  }
  clear(x,z,r){
-  const [l,h,t,b]=this.area.bounds;
+  const [l,h,t,b]=this.area.bounds,pond=this.area.lake;
+  if(pond&&((x-pond.x)/(pond.rx+r))**2+((z-pond.z)/(pond.rz+r))**2<1)return false;
   return x>=l+r&&x<=h-r&&z>=t+r&&z<=b-r&&!this.area.blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);
  }
  step(renderer,dt){
   this.populate();
-  const a=this.area,actor=this.actor,blocked=!!document.querySelector('dialog[open]');
+  const actor=this.actor,transition=this.transition,blocked=!!document.querySelector('dialog[open]')||!!transition;
+  this.time+=dt;this.boardWeight=0;
+  let progress=0;
+  if(transition){
+   transition.age+=dt;progress=Math.min(1,transition.age/transition.seconds);
+   this.location.lerpVectors(transition.start,transition.end,T.MathUtils.smoothstep(progress,0,1));
+  }
+  const a=this.area;
+  if(a.id==='outside')for(const [i,jet] of this.jets.entries())jet.drop.position.copy(jet.path.getPoint((this.time*.8+i/12)%1));
   if(blocked)this.keys.clear();
   const held=dir=>Object.keys(keys).some(k=>keys[k]===dir&&this.keys.has(k));
   const gas=Number(held('forward'))-Number(held('back')),turn=Number(held('left'))-Number(held('right'));
@@ -100,21 +191,22 @@ export class Town {
   const dx=Math.sin(this.heading)*this.speed*dt,dz=Math.cos(this.heading)*this.speed*dt,r=this.driving?1.12:.32;
   if(this.clear(pos.x+dx,pos.z,r))pos.x+=dx;
   if(this.clear(pos.x,pos.z+dz,r))pos.z+=dz;
-  const mode=!this.driving&&Math.abs(this.speed)>.2?'walk':'idle';
+  const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?'walk':'idle';
   if(mode!==this.motion){actor.animate(mode,true);this.motion=mode}
   actor.update(dt);actor.root.rotation.y=this.heading;actor.club.visible=false;actor.root.position.set(pos.x,0,pos.z);
-  if(this.driving||this.seat){
+  transition?.pose?.(progress);
+  if(this.driving||this.seat||this.boardWeight){
    if(this.driving){this.car.rotation.y=this.heading;
    for(const tire of this.car.userData.rollingWheels)tire.rotateY(tire.userData.rollSign*this.speed*dt/.264);
    for(const axle of this.car.userData.frontWheels)axle.rotation.y=turn*.32;
    this.car.userData.steering.rotation.z=turn*.55;}
    for(const [bone,rest] of actor.basePose){
     const name=bone.name.toLowerCase(),bend=/upleg|thigh/.test(name)?-1.42:/leftleg|rightleg|calf|shin/.test(name)?1.55:/leftarm|rightarm/.test(name)?-.7:0;
-    if(bend){bone.quaternion.copy(rest);bone.rotateX(bend)}
+    if(bend){const pose=rest.clone().multiply(new T.Quaternion().setFromAxisAngle(v(1,0,0),bend));bone.quaternion.slerp(pose,this.boardWeight||1)}
    }
-   const seat=this.driving?this.car.localToWorld(v(-.26,.86,-.18)):this.seat.clone();
+   const seat=this.driving||this.boardWeight?this.car.localToWorld(v(-.26,.86,-.18)):this.seat.clone();
    const hips=this.hips;
-   if(hips)actor.root.position.add(seat.sub(hips.getWorldPosition(v())));
+   if(hips)actor.root.position.addScaledVector(seat.sub(hips.getWorldPosition(v())),this.boardWeight||1);
    if(this.driving&&actor.palm?.arm){
     const side=actor.root.worldToLocal(actor.palm.arm[1].getWorldPosition(v())).x>0?1:-1;
     holdWheel(actor.palm,this.car.userData.steering,side,1);
@@ -133,8 +225,8 @@ export class Town {
   this.camera.position.lerp(eye,k);this.target.lerp(target,k);this.camera.lookAt(this.target);this.snap=false;
   this.camera.aspect=renderer.domElement.clientWidth/Math.max(1,renderer.domElement.clientHeight);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.sun.target.position.copy(pos);this.sun.position.copy(pos).add(v(-17,31,19));
-  const car={x:this.car.position.x,z:this.car.position.z,y:1.72,action:this.driving?'park and get out':'drive the cart',run:()=>{
-   if(this.driving)this.park();else{this.driving=true;this.speed=0;this.heading=this.car.rotation.y}
+  const car={x:this.car.position.x,z:this.car.position.z,y:1.72,vehicle:true,action:this.driving?'park and get out':'drive the cart',run:()=>{
+   if(this.driving)this.park();else this.board()
   }};
   const stand={x:pos.x,z:pos.z,y:1.6,action:'stand up',run:()=>{this.seat=null}};
   const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
@@ -148,5 +240,6 @@ export class Town {
   }
   $('townPlace').textContent=a.label;
   renderer.render(this.scene,this.camera);
+  if(transition&&progress===1){this.transition=null;transition.finish()}
  }
 }
