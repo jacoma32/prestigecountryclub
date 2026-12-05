@@ -111,3 +111,15 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #decorBody button .furniture-picture{margin-bottom:.45rem}
 .placement-picture{grid-column:1/-1;display:flex;justify-content:center;background:#ece5d8;border-radius:5px}
 .placement-picture img{width:auto;max-width:100%;height:clamp(75px,15dvh,138px);object-fit:contain}
+
+#realtyDialog{background:#f4efe5;color:#1c342b;border:1px solid #b89e68;border-radius:10px;padding:1.2rem;width:min(47rem,94vw);box-sizing:border-box;max-height:85dvh;overflow:auto}
+#realtyDialog::backdrop{background:#0b211cbb}
+#realtyDialog header,#realtyTabs{display:flex;align-items:center;gap:.55rem}
+#realtyDialog header{justify-content:space-between}#realtyTitle{font:600 2.1rem 'Cormorant Garamond',serif;margin:0 0 .55rem}
+#realtyDialog button{border:1px solid #849285;border-radius:4px;color:#17372c;background:#fffaf0;padding:.5rem .7rem;cursor:pointer;font:inherit}
+#realtyTabs [aria-pressed=true],#realtyBody button{background:#254a3e;color:white}
+#realtyDialog button:disabled{opacity:.62;cursor:default}
+#realtyBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:.75rem}
+#realtyBody article{display:flex;flex-direction:column;padding:.6rem;border:1px solid #c9bdab;border-radius:6px}
+#realtyBody canvas{width:100%;height:auto}#realtyBody h3{margin:.55rem 0 0;font:600 1.35rem 'Cormorant Garamond',serif}
+#realtyBody p{margin:.4rem 0 .9rem}#realtyBody button{margin-top:auto}#realtyNotice:empty{display:none}

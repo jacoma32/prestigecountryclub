@@ -1,3 +1,4 @@
+import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {furnishings,furnitureModel,footprint} from './furniture.js';
 import {frameStyles,framedPrint} from './frame-studio.js';
@@ -122,6 +123,14 @@ export function buildTown(town){
  }
  function exterior(id,label,x,z,w,d,street=18){
   const front=z+d/2;
+  if(id==='home'){
+   town.homeShell=new T.Group();town.homeShell.position.set(x,0,z);group.add(town.homeShell);
+   area.blocks.push([x-w/2,x+w/2,z-d/2,front-.2]);
+   box(x,.025,(front+street-6)/2,3,.05,Math.abs(street-6-front),'#b7aa92');
+   const entry=door(x,front+.16);area.homeDoor=entry;
+   point(x,front+1.8,'enter Home',()=>town.crossDoor('home')).door=true;
+   return;
+  }
   box(x,2,z-d/2,w,4,.2,'brick');for(const side of [-1,1]){
    box(x+side*w/2,2,z,.2,4,d,'brick');
    box(x+side*(w/4+.48),2,front,(w-1.92)/2,4,.2,id==='home'?'#c4c4ad':'brick');
@@ -265,6 +274,7 @@ export function buildTown(town){
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
+ exterior('realty','Prestige Realty',81,-8,13,10);
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
@@ -297,8 +307,8 @@ export function buildTown(town){
  for(const [x,z,a] of [[-36,26,cross],[36,26,cross],[8,-18,0],[-8,54,0]])guidepost(x,z,a,'Founders Circle · Exits',exits);
  guidepost(-61,9,cross,'Heritage Lane',[['Museum & Prestige Home',west],['Your Home & Town Square',east]]);
  guidepost(-121,26,cross,'Heritage Lane',[['Prestige Home & Museum',east],['West Boundary Road',west]]);
- guidepost(52,26,cross,'Market Street',[['Village Market & Frames',east],['Town Square',west]]);
- guidepost(121,9,cross,'Market Street',[['Frames, Market & Square',west],['East Shore Drive',east]]);
+ guidepost(52,26,cross,'Market Street',[['Market, Realty & Frames',east],['Town Square',west]]);
+ guidepost(121,9,cross,'Market Street',[['Frames, Realty & Market',west],['East Shore Drive',east]]);
  guidepost(8,-40,0,'Clubhouse Approach',[['Clubhouse · Champions Way',east],['Town Square',south],['North Ridge Road',north]]);
  guidepost(44,-40,cross,'Champions Way',[['Clubhouse',east],['Town Square via Approach',west]]);
  guidepost(-8,89,0,'Garden Avenue',[['Pro Shop · Fairway Drive',west],['Lakeside Walk',east],['Town Square',north]]);
@@ -438,6 +448,8 @@ export function buildTown(town){
  collection(10);sign('DOWNSTAIRS',0,1.8,8.3,2.8);
  point(0,7.7,'return to the museum staircase',()=>town.moveTo(town.areas.museum,15,3.7,0));
  interior('home','Your home',13,11,'oak');
+ town.parquet=new T.Mesh(new T.PlaneGeometry(12.85,10.85),new T.MeshStandardMaterial({map:parquetTexture(),roughness:.78}));
+ town.parquet.rotation.x=-Math.PI/2;town.parquet.position.y=.003;town.parquet.receiveShadow=true;town.parquet.visible=false;town.parquet.userData.dynamic=true;group.add(town.parquet);
  for(const side of [-1,1])box(side*3.68,1.8,5.5,5.58,3.6,.15,stone);
  box(0,3.15,5.5,1.85,.9,.15,stone);
  couch(-3,-2);table(3,-2);
@@ -543,6 +555,23 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
+ interior('realty','Prestige Realty',17,14,'oak');
+ counter(0,-3.65,'PRESTIGE REALTY','browse homes and renovations',()=>town.action('realty'));
+ area.people.push({x:0,z:-4.85,name:'Reese'});
+ for(const [i,home] of homes.entries()){
+  const x=[-5,0,5][i],z=i===1?2.2:-.3;
+  box(x,.84,z,2.5,.12,2.3,'oak',true);
+  for(const side of [-1,1])for(const end of [-1,1])box(x+side,.39,z+end*.88,.12,.78,.12,wood);
+  const model=houseModel(home.id,'linen');model.scale.setScalar(.16);model.position.set(x,.91,z);group.add(model);
+  sign(home.name,x,.76,z+1.17,1.9);point(x,z+1.65,'browse model homes',()=>town.action('realty'));
+  const px=(i-1)*4.1;box(px,2.48,-6.68,3.38,1.96,.15,wood);
+  const picture=new T.CanvasTexture(listingPicture(home.id,'linen'));picture.colorSpace=T.SRGBColorSpace;
+  const print=new T.Mesh(new T.PlaneGeometry(3.17,1.74),new T.MeshBasicMaterial({map:picture}));print.position.set(px,2.48,-6.58);group.add(print);
+ }
+ sign('PAINT STUDIO',-6,2.25,-3,2.6);
+ point(-5.8,-3,'browse paint colours',()=>town.action('realty:Paint'));
+ sign('RENOVATIONS',6,2.25,-3,2.6);
+ point(5.8,-3,'browse renovations',()=>town.action('realty:Renovations'));
  interior('furniture','Prestige Home',20,17,'oak');
  counter(0,-6,'PRESTIGE HOME','browse all furniture',()=>town.action('furniture'));
  area.people.push({x:0,z:-7.1,name:'Ellis'});

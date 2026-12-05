@@ -1,5 +1,6 @@
+import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=villagesigns1';
-import {setupPhone} from './club-phone.js?v=furniture1';
+import {setupPhone} from './club-phone.js?v=realty1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
@@ -9,7 +10,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=villagesigns1';
+import {Town} from './town.js?v=realty1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -99,6 +100,7 @@ const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel)
 let boutique=false,ballsOnly=false;
 const town=new Town(game.golfer,action=>{
  if(action==='furniture'||action.startsWith('furniture:'))return decor.shop(action.split(':')[1]);
+ if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
  if(action.startsWith('market:')){openMarket(town,action.slice(7),()=>{renderGear();applyGear()});return}
@@ -123,6 +125,7 @@ const town=new Town(game.golfer,action=>{
  if(boutique)Object.assign(gearView.store,{slot:'shirt',brand:'',clubType:''});
  showPage(boutique?'store':action);
 });
+const realty=setupRealty(town,playerSave(),()=>renderGear());
 const decor=setupDecor(town,playerSave(),()=>page,()=>renderGear());
 const phone=setupPhone({town,game,renderer,page:()=>page,save:playerSave(),username:account.username,refresh:()=>{renderGear();applyGear()}});
 function sizeCanvas() {
