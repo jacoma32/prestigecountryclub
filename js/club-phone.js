@@ -96,9 +96,57 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(!['frames','home'].includes(town.area.id)||page()!=='home')return;
   const hanging=atHome();show();screen=hanging?'walls':'framer';clear(hanging?'Your walls':'Prestige Frames');
   if(hanging){
-   ui.text('Choose a wall space and a framed piece.');const slot=ui.select([['0','Left'],['1','Center'],['2','Right']]);
-   const available=Object.entries(frames());const select=ui.select([['','Leave empty'],...available.map(([id,f])=>[id,f.title])]);slot.onchange=()=>{select.value=save.state.walls?.[slot.value]||''};slot.onchange();
-   ui.button('Save wall display',async()=>{if(!atHome())return;const index=slot.value,id=select.value;await save.update(s=>{s.walls??={};if(id&&!s.frames?.[id]&&id!=='card:'+s.wallet?.market?.selected?.card)throw Error('Frame this piece first.');s.walls[index]=id});await updateWalls();notice.textContent='Wall display saved.'});return;
+   const tag=version,available=frames(),images=new Map();
+   ui.text('Choose a wall space, then tap a framed piece to preview it.');
+   const slots=element('div');slots.className='wall-layout';
+   const large=element('div');large.className='wall-art-preview';
+   const grid=element('div');grid.className='frame-browser wall-library';
+   const positions=['Left','Center','Right'];
+   let index=0,choice=wallKey(0),saving=false;
+   function picture(key){
+    const src=images.get(key);
+    if(!src)return document.createTextNode(key?'Picture unavailable':'Empty');
+    const img=document.createElement('img');img.src=src;img.alt=available[key]?.title||'Framed picture';return img;
+   }
+   function render(){
+    slots.replaceChildren();positions.forEach((name,i)=>{
+     const b=document.createElement('button');b.type='button';b.disabled=saving;b.setAttribute('aria-pressed',String(i===index));
+     const art=document.createElement('span');art.append(picture(i===index?choice:wallKey(i)));
+     b.append(art,name);b.onclick=()=>{index=i;choice=wallKey(i);notice.textContent='';render()};slots.append(b);
+    });
+    large.replaceChildren(picture(choice));large.setAttribute('aria-label',positions[index]+' wall preview');
+    for(const b of grid.children){b.disabled=saving||!!b.dataset.missing;b.setAttribute('aria-pressed',String(b.dataset.key===choice))}
+    confirm.disabled=saving||choice===wallKey(index);
+   }
+   const confirm=ui.button('Save wall display',async()=>{
+    if(saving||!atHome())return;
+    const key=choice,slot=index;saving=true;render();
+    try{
+     await save.update(s=>{if(key&&!s.frames?.[key]&&key!=='card:'+s.wallet?.market?.selected?.card)throw Error('Frame this piece first.');(s.walls??={})[slot]=key});
+     await updateWalls();if(tag===version)notice.textContent=positions[slot]+' wall saved.';
+    }finally{saving=false;if(tag===version)render()}
+   });
+   function tile(key,title){
+    const b=document.createElement('button');b.type='button';b.dataset.key=key;b.title=title;b.setAttribute('aria-label',title);
+    if(key&&!images.has(key))b.dataset.missing='true';
+    b.append(key?picture(key):document.createTextNode('Leave empty'));
+    b.onclick=()=>{choice=key;notice.textContent='';render()};grid.append(b);
+   }
+   tile('','Leave empty');render();
+   for(const [key,frame] of Object.entries(available)){
+    let tex;
+    try{
+     tex=await frameTexture(key,frame);
+     if(tag!==version)return;
+     if(tex){
+      const thumb=document.createElement('canvas');thumb.width=600;thumb.height=400;
+      thumb.getContext('2d').drawImage(tex.image,0,0,600,400);images.set(key,thumb.toDataURL('image/jpeg',.9));
+     }
+    }catch{if(tag!==version)return}finally{tex?.dispose()}
+    tile(key,frame.title);render();
+   }
+   if(!Object.keys(available).length)ui.text('Bring a photo or postcard to Prestige Frames to start your wall.');
+   return;
   }
   const tag=version,photos=await media.all();if(tag!==version)return;
   const sources=photos.filter(p=>p.kind==='photo').sort((a,b)=>b.date.localeCompare(a.date)).map(p=>({id:'photo:'+p.id,title:'Photo · '+date(p.date),url:url(p.blob)}));
@@ -107,15 +155,22 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   }
   framingDesk({ui,sources,save,atDesk:()=>screen==='framer'&&dialog.open&&page()==='home'&&town.area.id==='frames',refresh});
  }
- async function updateWalls(){
-  const revision=++wallVersion;
-  for(const [i,panel] of town.wallPanels.entries()){
-   const legacy=save.state.wallet?.market?.selected?.card;
-   const key=save.state.walls?.[i]??(i===1&&legacy?'card:'+legacy:null);const frame=save.state.frames?.[key],source=frame?.source||key;let tex=null;
+ function wallKey(i){
+  const legacy=save.state.wallet?.market?.selected?.card;
+  return save.state.walls?.[i]??(i===1&&legacy?'card:'+legacy:'');
+ }
+ async function frameTexture(key,frame){
+  const source=frame?.source||key;let tex=null;
    if(source?.startsWith('card:')){const item=marketItem(source.slice(5));if(item)tex=postcard(item)}
    if(source?.startsWith('photo:')){const pic=await media.get(source.slice(6));if(pic){const u=URL.createObjectURL(pic.blob);try{tex=await new T.TextureLoader().loadAsync(u);tex.colorSpace=T.SRGBColorSpace}finally{URL.revokeObjectURL(u)}}}
    const style=frameStyles.find(s=>s.id===frame?.style);
    if(tex&&style){const composed=new T.CanvasTexture(framedPrint(tex.image,style));composed.colorSpace=T.SRGBColorSpace;tex.dispose();tex=composed}
+  return tex;
+ }
+ async function updateWalls(){
+  const revision=++wallVersion;
+  for(const [i,panel] of town.wallPanels.entries()){
+   const key=wallKey(i),tex=await frameTexture(key,save.state.frames?.[key]);
    if(revision!==wallVersion){tex?.dispose();return}
    panel.material.map?.dispose();panel.material.map=tex;panel.material.needsUpdate=true;panel.visible=!!tex;
   }

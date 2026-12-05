@@ -1,4 +1,4 @@
-import {setupPhone} from './club-phone.js?v=framedesk1';
+import {setupPhone} from './club-phone.js?v=wallpreview1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';

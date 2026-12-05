@@ -88,3 +88,9 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 .frame-options{display:grid;gap:.4rem}.frame-swatches{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .frame-browser button[aria-pressed=true],.frame-swatches button[aria-pressed=true]{outline:2px solid #366246;outline-offset:-2px;background:#cfddca}
 .frame-preview canvas{display:block;width:100%;height:auto}
+
+.wall-layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#ded5c3;padding:8px;border-radius:8px}
+.wall-layout button{min-width:0;font-size:12px}.wall-layout button span{display:grid;place-items:center;aspect-ratio:3/2;margin-bottom:4px}
+.wall-layout img,.wall-art-preview img{display:block;width:100%;height:auto}
+.wall-art-preview{display:grid;place-items:center;min-height:82px;background:#ddd4c2;padding:12px;border-radius:6px}
+.wall-layout button[aria-pressed=true]{outline:2px solid #366246}.wall-library{max-height:24dvh}
