@@ -119,7 +119,7 @@ function update(change){
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
 }
-export function award(round,hole,shots,finishedCourse){
+export function award(round,hole,shots,finishedCourse,scorecard){
  if(!Number.isInteger(shots)||shots<1||!Number.isInteger(hole)||hole<0||hole>17||!round)throw Error('Invalid hole result');
  return update(state=>{
   if(finishedCourse&&marketItem(finishedCourse)?.slot==='card'){
@@ -130,6 +130,7 @@ export function award(round,hole,shots,finishedCourse){
   if(state.rounds[round]&bit)return 0;
   const credits=[100,50,35][shots-1]??20;
   state.rounds[round]=(state.rounds[round]||0)|bit;
+  if(scorecard){state.scorebook??={};state.scorebook[round]=scorecard}
   state.credits+=credits;
   return credits;
  });
@@ -196,3 +197,23 @@ export function saveDesign(id){
   state.credits-=item.price;state.owned.push(id);return true;
  });
 }
+
+export const deliveryFee=5;
+export const phoneGear=catalog.filter(i=>i.brand&&i.brand!=='PCC'&&i.brand!=='Member Studio'&&!/-(yellow|pink)$/.test(i.id)&&i.price>0);
+export function buyPhone(){return update(w=>{
+ if(w.phone)return false;
+ if(w.credits<5000)throw Error('The phone costs 5,000 coins.');
+ w.credits-=5000;w.phone=true;return true;
+})}
+export function deliverItem(store,id){return update(w=>{
+ if(!w.phone)throw Error('Buy a phone at the market first.');
+ if(store==='market'){
+  if(w.credits<deliveryFee)throw Error('Delivery costs 5 coins.');
+  w.credits-=deliveryFee;marketChange(w,id,'buy');
+ }else{
+  const item=phoneGear.find(i=>i.id===id);
+  if(!item||w.owned.includes(id))throw Error('This item is unavailable.');
+  if(w.credits<item.price+deliveryFee)throw Error('You need '+(item.price+deliveryFee)+' coins including delivery.');
+  w.credits-=item.price+deliveryFee;w.owned.push(id);
+ }
+})}

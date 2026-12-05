@@ -1,13 +1,14 @@
+import {setupPhone} from './club-phone.js';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
-import {updateControls} from './round-controls.js';
+import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
 import {updatePuttGuide} from './putt-guide.js';
-import {openMarket} from './market.js?v=greenwalk1';
-import {syncMarketGear} from './market-visuals.js?v=foodpowers1';
+import {openMarket} from './market.js?v=phone1';
+import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=aisles2';
+import {Town} from './town.js?v=phone1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -22,7 +23,7 @@ import {GolfGame,shopFullPowerDistance} from './game.js?v=landmarks1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=greenwalk1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=greenwalk1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=phone1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -96,6 +97,8 @@ const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
 let boutique=false,ballsOnly=false;
 const town=new Town(game.golfer,action=>{
+ if(action==='phone')return phone.buy();
+ if(action==='frames')return phone.frameShop();
  if(action.startsWith('market:')){openMarket(town,action.slice(7),()=>{renderGear();applyGear()});return}
  if(action==='studio'){openStudio(town,()=>{applyGear();renderGear()});return}
  if(action==='practice'){if(room.room)endOnline();start('practice').then(()=>{if(game.started&&game.course==='practice')placePracticeBall(game)});return}
@@ -118,6 +121,7 @@ const town=new Town(game.golfer,action=>{
  if(boutique)Object.assign(gearView.store,{slot:'shirt',brand:'',clubType:''});
  showPage(boutique?'store':action);
 });
+const phone=setupPhone({town,game,renderer,page:()=>page,save:playerSave(),username:account.username,refresh:()=>{renderGear();applyGear()}});
 function sizeCanvas() {
  const box = renderer.domElement.parentElement.getBoundingClientRect();
  if (!box.width || !box.height) return;
@@ -485,6 +489,8 @@ game.onShotSettled=()=>{
 };
 game.onHoleComplete=async(round,hole,shots)=>{
  const completedCourse=!game.tutorial&&hole===game.roundLength-1&&[9,18].includes(game.roundLength)?game.course:null;
+ const finished=hole===game.roundLength-1&&[9,18].includes(game.roundLength)&&game.scores.length===game.roundLength;
+ const scorecard=finished?{id:round,date:new Date().toISOString(),course:game.course,scores:[...game.scores]}:null;
  const session=match;if(session)queueMicrotask(()=>{if(match===session)session.holed(shots)});
  if(!session){
   const scores=game.scores.slice();
@@ -494,7 +500,7 @@ game.onHoleComplete=async(round,hole,shots)=>{
  }
  const sameHole=()=>game.roundId===round&&game.index===hole&&game.modal;
  try{
-  const coins=await award(round,hole,shots,completedCourse);
+  const coins=await award(round,hole,shots,completedCourse,scorecard);
   renderGear();
   if(coins&&sameHole())$('roundDescription').append(' · +'+coins+' COINS');
  }catch{if(sameHole())$('roundDescription').append(' · Coins could not be saved on this browser.')}
@@ -643,7 +649,7 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);phone.tick();const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
@@ -670,6 +676,6 @@ function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();
   ? match?.frame?.putting===true
   : (game.ballMarked||game.club==='putter')&&!game.swinging&&!game.bagPhase&&!game.modal);
  const lightTarget=game.spectating?game.ball.position:game.position;
- sun.target.position.copy(lightTarget);sun.position.copy(lightTarget).add(sunOffset);renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');loop();
+ sun.target.position.copy(lightTarget);sun.position.copy(lightTarget).add(sunOffset);renderer.render(scene,camera);phone.afterRender()}window.addEventListener('resize',sizeCanvas);showPage('home');loop();
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();

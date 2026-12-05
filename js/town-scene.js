@@ -260,6 +260,7 @@ export function buildTown(town){
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
+ exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){area.vehicleBlocks.push([x-.12,x+.12,9.88,10.12]);column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
  sign('← GOLF MUSEUM     TOWN SQUARE →',-53,2.4,7,5.5);column(-53,1.18,6.9,.09,2.36,wood);
@@ -395,10 +396,13 @@ export function buildTown(town){
  for(const side of [-1,1])box(side*3.68,1.8,5.5,5.58,3.6,.15,stone);
  box(0,3.15,5.5,1.85,.9,.15,stone);
  couch(-3,-2);table(3,-2);
- box(0,1.70,-5.17,2.02,1.38,.10,wood);box(0,1.70,-5.10,1.89,1.25,.025,'#d0bf9a');
- town.postcardPanel=new T.Mesh(new T.PlaneGeometry(1.78,1.10),new T.MeshBasicMaterial({color:0xffffff}));
- town.postcardPanel.position.set(0,1.70,-5.07);town.postcardPanel.userData.dynamic=true;town.postcardPanel.visible=false;group.add(town.postcardPanel);
- sign('COURSE POSTCARDS',0,2.58,-5.06,2);point(0,-4.3,'display a course postcard',()=>town.action('market:home'));
+ town.wallPanels=[];
+ for(const x of [-3,0,3]){
+  box(x,1.80,-5.04,2.12,1.52,.13,'oak');box(x,1.80,-4.96,1.96,1.37,.035,linen);
+  const panel=new T.Mesh(new T.PlaneGeometry(1.83,1.22),new T.MeshBasicMaterial({color:0xffffff}));
+  panel.position.set(x,1.80,-4.93);panel.userData.dynamic=true;panel.visible=false;group.add(panel);town.wallPanels.push(panel);
+ }
+ point(0,-4,'hang framed artwork',()=>town.action('frames'));
  box(-4.7,.36,2,2.8,.64,1.8,wood,true);
  box(-4.7,.74,2,2.78,.22,1.78,linen);box(-5.6,.91,2,.66,.15,1.42,'#f4ebdb');
  box(-4.25,.88,2,1.72,.12,1.78,'#526e65');
@@ -492,8 +496,14 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
+ interior('frames','Prestige Frames',13,10,'oak');
+ counter(0,-2.4,'PRESTIGE FRAMES','frame a photo or postcard',()=>town.action('frames'));
+ area.people.push({x:0,z:-3.55,name:'Morgan'});
+ for(const x of [-4.4,-2.2,0,2.2,4.4]){box(x,2.12,-4.7,1.66,1.45,.12,wood);box(x,2.12,-4.61,1.45,1.23,.05,linen);box(x,2.12,-4.55,1.23,.98,.045,x<0?'#718c77':'#879eaa')}
  interior('market','Village Market',16,14,'oak');
  counter(0,-4.3,'HARPER · CHECKOUT','shop with Harper',()=>town.action('market:checkout'));
+ box(5.5,.64,4.65,1.55,1.28,.94,wood,true);box(5.5,1.32,4.65,.43,.08,.72,'#252e31');
+ sign('PRESTIGE PHONE',5.5,1.97,4.49,2.35);point(5.5,5.45,'buy a Prestige Phone',()=>town.action('phone'));
  const departments=[
   [-5.6,-3,'PICNIC COUNTER','food'],[5.6,-3,'POSTCARDS','card'],[-4,1.5,'COLORED TEES','tee'],
   [4,1.5,'BALL MARKERS','marker'],[-5,4.5,'GOLF TOWELS','towel']

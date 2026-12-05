@@ -53,8 +53,4 @@ export function syncMarketGear(game,town,selected){
    game.marketMarker=new T.Mesh(new T.CircleGeometry(.075,32),new T.MeshBasicMaterial({map,depthTest:false}));game.marketMarker.renderOrder=53;game.marketMarker.rotation.x=-Math.PI/2;game.marketMarker.visible=false;game.scene.add(game.marketMarker);
   }
  }
- if(town.cardId!==selected.card){
-  town.cardId=selected.card;const panel=town.postcardPanel,item=marketItem(selected.card);
-  panel.material.map?.dispose();panel.material.map=item?postcard(item):null;panel.material.needsUpdate=true;panel.visible=!!item;
- }
 }
