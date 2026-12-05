@@ -1,3 +1,6 @@
+import {frameStyles,framedPrint} from './frame-studio.js';
+import {postcard} from './market-visuals.js?v=phone1';
+import {marketItem} from './market-catalog.js?v=greenwalk1';
 import {addRangeDecor} from './range-decor.js';
 import {exhibits,makeReplica,inspectReplica} from './museum.js';
 import * as T from 'three';
@@ -499,7 +502,34 @@ export function buildTown(town){
  interior('frames','Prestige Frames',13,10,'oak');
  counter(0,-2.4,'PRESTIGE FRAMES','frame a photo or postcard',()=>town.action('frames'));
  area.people.push({x:0,z:-3.55,name:'Morgan'});
- for(const x of [-4.4,-2.2,0,2.2,4.4]){box(x,2.12,-4.7,1.66,1.45,.12,wood);box(x,2.12,-4.61,1.45,1.23,.05,linen);box(x,2.12,-4.55,1.23,.98,.045,x<0?'#718c77':'#879eaa')}
+ // Five finished course prints above the counter, plus sample rails and a mat-cutting bench.
+ const prints=['royal','ocean','summit','misty','dunes'];
+ prints.forEach((id,i)=>{
+  const x=(i-2)*2.16,style=frameStyles[i*2+1],tex=postcard(marketItem(id));
+  const art=new T.CanvasTexture(framedPrint(tex.image,style));art.colorSpace=T.SRGBColorSpace;tex.dispose();
+  const piece=new T.Mesh(new T.PlaneGeometry(1.87,1.25),new T.MeshBasicMaterial({map:art}));
+  piece.position.set(x,2.4,-4.67);group.add(piece);
+ });
+ for(let i=0;i<10;i++){
+  const z=-2.7+(i%5)*1.17,y=1.36+Math.floor(i/5)*1.05,s=frameStyles[i];
+  box(-6.28,y,z,.10,.64,.12,s.color);box(-6.28,y+.263,z+.25,.10,.12,.61,s.color);
+  box(-6.21,y+.26,z+.25,.025,.032,.60,s.edge);
+ }
+ box(4.85,.48,-.7,1.7,.94,4.2,wood,true);box(4.85,1,-.7,1.86,.12,4.35,'oak');
+ box(4.85,1.08,-.88,1.32,.05,1.75,'#44685d');
+ for(let j=0;j<8;j++)box(4.28+j*.16,1.109,-.88,.009,.005,1.65,'#94ad98');
+ for(let j=0;j<10;j++)box(4.85,1.109,-1.6+j*.16,1.24,.006,.009,'#94ad98');
+ box(4.9,1.14,-1.16,.13,.04,1.4,'#bfbbb0').rotation.y=.22;
+ for(let i=0;i<4;i++)box(4.83+i*.04,1.09+i*.035,.76,.94,.03,.63,i%2?linen:'#c8b392');
+ for(let i=0;i<6;i++)column(5.1+(i%2)*.24,1.5,-2.32+Math.floor(i/2)*.2,.085,.86,i%2?linen:'#b99d75');
+ for(const x of [-4.8,-3.5]){
+  box(x,.48,2.6,.9,.92,1.22,'oak',true);
+  for(let k=0;k<4;k++){
+   const z=2.25+k*.17,h=1.3+.12*k,c=frameStyles[k+(x<-4?0:5)].color;
+   for(const dx of [-.34,.34])box(x+dx,h,z,.072,.7,.062,c);
+   for(const dy of [-.32,.32])box(x,h+dy,z,.74,.073,.062,c);
+  }
+ }
  interior('market','Village Market',16,14,'oak');
  counter(0,-4.3,'HARPER · CHECKOUT','shop with Harper',()=>town.action('market:checkout'));
  box(5.5,.64,4.65,1.55,1.28,.94,wood,true);box(5.5,1.32,4.65,.43,.08,.72,'#252e31');

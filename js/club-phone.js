@@ -1,3 +1,4 @@
+import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
 import {phoneGear,deliveryFee,deliverItem,buyPhone} from './locker.js?v=phone1';
 import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
@@ -99,19 +100,22 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
    const available=Object.entries(frames());const select=ui.select([['','Leave empty'],...available.map(([id,f])=>[id,f.title])]);slot.onchange=()=>{select.value=save.state.walls?.[slot.value]||''};slot.onchange();
    ui.button('Save wall display',async()=>{if(!atHome())return;const index=slot.value,id=select.value;await save.update(s=>{s.walls??={};if(id&&!s.frames?.[id]&&id!=='card:'+s.wallet?.market?.selected?.card)throw Error('Frame this piece first.');s.walls[index]=id});await updateWalls();notice.textContent='Wall display saved.'});return;
   }
-  ui.text('Choose a photo or owned postcard for a complimentary oak frame. Hang it at home.');
   const tag=version,photos=await media.all();if(tag!==version)return;
-  const sources=[...marketGoods.filter(i=>i.slot==='card'&&save.state.wallet?.market?.counts?.[i.id]).map(i=>['card:'+i.id,i.name]),...photos.filter(i=>i.kind==='photo').map(i=>['photo:'+i.id,'Photo · '+date(i.date)])].filter(([id])=>!frames()[id]);
-  if(!sources.length){ui.text('Bring an unframed photo or postcard.');return}
-  const select=ui.select(sources);ui.button('Frame selection',async()=>{if(town.area.id!=='frames')return;const id=select.value,title=select.selectedOptions[0].textContent;await save.update(s=>{s.frames??={};s.frames[id]={title}});await frameShop();notice.textContent='Framed and ready to hang at home.'});
+  const sources=photos.filter(p=>p.kind==='photo').sort((a,b)=>b.date.localeCompare(a.date)).map(p=>({id:'photo:'+p.id,title:'Photo · '+date(p.date),url:url(p.blob)}));
+  for(const item of marketGoods.filter(i=>i.slot==='card'&&save.state.wallet?.market?.counts?.[i.id])){
+   const tex=postcard(item);sources.push({id:'card:'+item.id,title:item.name,url:tex.image.toDataURL()});tex.dispose();
+  }
+  framingDesk({ui,sources,save,atDesk:()=>screen==='framer'&&dialog.open&&page()==='home'&&town.area.id==='frames',refresh});
  }
  async function updateWalls(){
   const revision=++wallVersion;
   for(const [i,panel] of town.wallPanels.entries()){
    const legacy=save.state.wallet?.market?.selected?.card;
-   const source=save.state.walls?.[i]??(i===1&&legacy?'card:'+legacy:null);let tex=null;
+   const key=save.state.walls?.[i]??(i===1&&legacy?'card:'+legacy:null);const frame=save.state.frames?.[key],source=frame?.source||key;let tex=null;
    if(source?.startsWith('card:')){const item=marketItem(source.slice(5));if(item)tex=postcard(item)}
    if(source?.startsWith('photo:')){const pic=await media.get(source.slice(6));if(pic){const u=URL.createObjectURL(pic.blob);try{tex=await new T.TextureLoader().loadAsync(u);tex.colorSpace=T.SRGBColorSpace}finally{URL.revokeObjectURL(u)}}}
+   const style=frameStyles.find(s=>s.id===frame?.style);
+   if(tex&&style){const composed=new T.CanvasTexture(framedPrint(tex.image,style));composed.colorSpace=T.SRGBColorSpace;tex.dispose();tex=composed}
    if(revision!==wallVersion){tex?.dispose();return}
    panel.material.map?.dispose();panel.material.map=tex;panel.material.needsUpdate=true;panel.visible=!!tex;
   }

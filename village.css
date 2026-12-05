@@ -83,3 +83,8 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #phoneOpen[hidden],#stopFilm[hidden],#homeFrames[hidden],#deviceToast[hidden]{display:none!important}
 .touch-golf #phoneOpen{bottom:5.2rem}.touch-golf #stopFilm{bottom:8.4rem}
 #routeHint:not([hidden]){position:fixed;bottom:8.8rem;left:1rem;z-index:45;color:#fff4d9;background:#163f32}
+.frame-browser{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:clamp(105px,25dvh,210px);overflow-y:auto;padding:4px;background:#e2dfd3;border-radius:8px}
+.frame-browser button{padding:3px}.frame-browser img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.frame-options{display:grid;gap:.4rem}.frame-swatches{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.frame-browser button[aria-pressed=true],.frame-swatches button[aria-pressed=true]{outline:2px solid #366246;outline-offset:-2px;background:#cfddca}
+.frame-preview canvas{display:block;width:100%;height:auto}
