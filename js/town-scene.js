@@ -95,6 +95,12 @@ export function buildTown(town){
   area.blocks.push([x-1.2,x+1.2,z-.19,z+.48]);
   point(x,z+.98,'sit on the bench',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,z+.22)});
  }
+ // Paint lies flush with the asphalt and never contributes a collision box or a shadow.
+ function roadPaint(x,z,width,length,yaw,color,y=.048){
+  const paint=mesh(new T.PlaneGeometry(width,length),color,x,y,z);
+  paint.rotation.order='YXZ';paint.rotation.x=-Math.PI/2;paint.rotation.y=yaw;
+  paint.userData.roadPaint=true;
+ }
  function road(x1,z1,x2,z2){
   (area.roads??=[]).push([Math.min(x1,x2)-6,Math.max(x1,x2)+6,Math.min(z1,z2)-6,Math.max(z1,z2)+6]);
   const across=z1===z2,n=across?x2-x1:z2-z1,cx=(x1+x2)/2,cz=(z1+z2)/2;
@@ -102,7 +108,7 @@ export function buildTown(town){
   for(let d=2;d<n-2;d+=7){
    const x=across?x1+d:x1,z=across?z1:z1+d;
    if(across?[-93,2,93].some(j=>Math.abs(j-x)<7):[12,78].some(j=>Math.abs(j-z)<7))continue;
-   for(const offset of [-.14,.14])box(x+(across?0:offset),.052,z+(across?offset:0),across?3:.08,.009,across?.08:3,'#d5bf7f');
+   for(const offset of [-.14,.14])roadPaint(x+(across?0:offset),z+(across?offset:0),across?3:.08,across?.08:3,0,'#d5bf7f');
   }
  }
  function ellipse(x,z,rx,rz,inner,color,height){
@@ -181,8 +187,7 @@ export function buildTown(town){
  ellipse(0,squareZ,18.5,18.5,0,'#c8bc9f',.059);
  for(let k=0;k<36;k++){
   const a=k*Math.PI/18;
-  const dash=box(25*Math.cos(a),.061,squareZ+25*Math.sin(a),.12,.012,2.2,linen);
-  dash.rotation.y=-a;
+  roadPaint(25*Math.cos(a),squareZ+25*Math.sin(a),.12,2.2,-a,'#ecdfbf',.058);
  }
  for(const sign of [-1,1]){
   for(let n=-4.8;n<=4.8;n+=1.35){
@@ -491,12 +496,13 @@ export function buildTown(town){
    object.updateMatrix();
    const geometry=object.geometry.index?object.geometry.toNonIndexed():object.geometry.clone();
    geometry.applyMatrix4(object.matrix);
+   if(object.userData.roadPaint)object.material.userData.roadPaint=true;
    if(!batches.has(object.material))batches.set(object.material,[]);
    batches.get(object.material).push(geometry);object.removeFromParent();
   }
   for(const [material,parts] of batches){
    const merged=mergeGeometries(parts);
-   const mesh=new T.Mesh(merged,material);mesh.castShadow=true;mesh.receiveShadow=true;a.group.add(mesh);
+   const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.roadPaint;mesh.receiveShadow=true;a.group.add(mesh);
    for(const geometry of parts)geometry.dispose();
   }
  }

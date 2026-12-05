@@ -147,6 +147,7 @@ import('./member-auth.js?v=developer1').then(async ({auth,developerRequest})=>{
   };
   off.onclick=()=>run(off,async()=>{await developerRequest('disable');show(false);status.textContent='Developer mode is off.';});
   panel.hidden=false;
+  if(location.hash==='#developerSettings')panel.scrollIntoView({block:'start'});
   let pendingGift;
   gift.onsubmit=event=>{
     event.preventDefault();

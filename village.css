@@ -15,7 +15,13 @@
 #townPad{display:none;bottom:1rem;left:1rem;grid-template-columns:repeat(3,39px);gap:3px}
 #townPad button{touch-action:none;color:white;background:#152b23db;border:1px solid #bcad80;border-radius:6px;height:36px}
 #townPad button:first-child{grid-column:2}#townPad button:nth-child(2){grid-column:1}
-@media(pointer:coarse){#townPad{display:grid}#townHelp{display:none}}
+#lobbyStage[data-touch="true"] #townPad{display:grid;inset:auto auto max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));grid-template-columns:repeat(3,clamp(40px,6vmin,54px))}
+#lobbyStage[data-touch="true"] #townPad button{height:clamp(40px,6vmin,54px);user-select:none;-webkit-touch-callout:none}
+#lobbyStage[data-touch="true"] #townPad button:last-child{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));padding:0 14px}
+#townPad button:active{background:#477050}
+#lobbyStage[data-touch="true"] #townHelp,body.is-playing #quickDeveloper,#quickDeveloper[hidden]{display:none!important}
+#quickDeveloper{text-decoration:none}
+#lobbyStage[data-touch="true"] #villagePrompt{min-height:42px;touch-action:manipulation}
 
 
 #practiceDialog{color:#fff6db;background:#19372b;border:1px solid #b9a576;padding:1rem;max-width:min(340px,94vw);max-height:92dvh;overflow:auto}

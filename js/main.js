@@ -1,6 +1,6 @@
 import {memberFinish} from './club-design.js?v=gallery1';
-import {openStudio,placePracticeBall} from './village-services.js?v=gallery1';
-import {Town} from './town.js?v=exhibits1';
+import {openStudio,placePracticeBall} from './village-services.js?v=villagecontrols1';
+import {Town} from './town.js?v=villagecontrols1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -42,6 +42,7 @@ if (!account) {
 }
 const { auth } = await import('./member-auth.js?v=username1');
 auth.onAuthStateChange((_event, session) => {
+ $('quickDeveloper').hidden=session?.user?.email!=='bogeyboy@players.prestige.invalid';
  if (!session?.user?.user_metadata?.username) returnToSignIn();
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
@@ -59,6 +60,7 @@ const game=new GolfGame(renderer,scene,camera),sound=new SoundEngine();game.touc
 if(device.touch)bindTouchGolf(game,{swing:$('touchSwing'),left:$('touchAimLeft'),right:$('touchAimRight')});
 game.onSfx=(event,detail)=>sound.play(event,detail);let page='home';
 const activeUser=account;
+$('lobbyStage').dataset.touch=String(device.touch);
 const developerRemaining=playerSave().developerUntil-Date.now();
 if(developerRemaining>0)setTimeout(()=>{applyGear();renderGear();},developerRemaining+50);
 const preview = document.querySelector('#golfer .preview');
@@ -584,7 +586,7 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);const dt=Math.min(game.clock.getDelta(),.05);if(page==='home'){town.step(renderer,dt);return}if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];

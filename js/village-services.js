@@ -36,7 +36,7 @@ export function openStudio(town,refresh){
  const status=document.createElement('p');const save=button('Buy shirt · 100 coins',async()=>{
   const id=['studio',slot.value,color.value.slice(1),pattern.value,shape.value].join('-');
   if(!customItem(id))return;save.disabled=true;
-  try{const added=await saveDesign(id);refresh();status.textContent=added?'Added to your locker.':'Already in your locker.'}catch(e){status.textContent=e.message}finally{save.disabled=false}
+  try{const added=await saveDesign(id);refresh();if(added&&body.contains(save))$('villageDialog').close();else status.textContent='Already in your locker.'}catch(e){status.textContent=e.message}finally{save.disabled=false}
  });
  body.append(save,status);preview();
 }

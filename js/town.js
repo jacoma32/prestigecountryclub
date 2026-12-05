@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=exhibits1';
+import {buildTown} from './town-scene.js?v=paint1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -30,7 +30,7 @@ export class Town {
   $('villagePrompt').onclick=()=>this.interact();
   for(const button of $('townPad').querySelectorAll('[data-key]')){
    button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);this.keys.add(button.dataset.key)};
-   button.onlostpointercapture=()=>this.keys.delete(button.dataset.key);
+   button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>this.keys.delete(button.dataset.key);
   }
  }
  populate(){
@@ -207,13 +207,19 @@ export class Town {
   const gas=Number(held('forward'))-Number(held('back')),turn=Number(held('left'))-Number(held('right'));
   this.heading+=turn*dt*(this.driving?1.55*Math.min(1,Math.abs(this.speed)/1.5)*Math.sign(this.speed):2.55);
   const sprint=!this.driving&&gas>0&&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
+  // A steering input can briefly outlast the throttle when the driver changes lanes.
+  const coasting=this.driving&&!gas;
   const goal=gas*(this.driving?(gas>0?11:4):sprint?6.1:3.4);
   if(this.seat&&(gas||turn))this.seat=null;
-  this.speed=T.MathUtils.damp(this.speed,goal,this.driving?3:12,dt);
+  this.speed=T.MathUtils.damp(this.speed,goal,coasting?1.05:this.driving?3:12,dt);
   const pos=this.driving?this.car.position:this.location;
   const dx=Math.sin(this.heading)*this.speed*dt,dz=Math.cos(this.heading)*this.speed*dt,r=this.driving?1.49:.32;
-  if(this.clear(pos.x+dx,pos.z,r))pos.x+=dx;
-  if(this.clear(pos.x,pos.z+dz,r))pos.z+=dz;
+  // Traverse large frame intervals in short steps, with the same speed across the whole road.
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.24));
+  for(let i=0;i<steps;i++){
+   if(this.clear(pos.x+dx/steps,pos.z,r))pos.x+=dx/steps;
+   if(this.clear(pos.x,pos.z+dz/steps,r))pos.z+=dz/steps;
+  }
   const floor=a.stair&&pos.x>=13.45&&pos.x<=16.55&&pos.z>=2.59?T.MathUtils.clamp((10.25-pos.z)/6.1,0,1)*3.30:0;
   const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?(sprint?'run':'walk'):'idle';
   if(mode!==this.motion){actor.animate(mode,true);this.motion=mode}
@@ -279,7 +285,7 @@ export class Town {
   const hint=$('villagePrompt');hint.hidden=!this.near||blocked;
   if(!hint.hidden){
    const p=this.near,screen=v(p.x,p.y,p.z).project(this.camera);
-   hint.textContent=(matchMedia('(pointer:coarse)').matches?'Tap':'Space')+' to '+p.action;
+   hint.textContent=$('lobbyStage').dataset.touch==='true' ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action;
    hint.style.left=T.MathUtils.clamp(50+screen.x*50,17,83)+'%';hint.style.top=T.MathUtils.clamp(50-screen.y*50,17,78)+'%';
   }
   $('townPlace').textContent=a.label;
