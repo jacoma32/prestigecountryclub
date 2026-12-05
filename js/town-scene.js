@@ -95,6 +95,7 @@ export function buildTown(town){
   point(x,z+.98,'sit on the bench',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,z+.22)});
  }
  function road(x1,z1,x2,z2){
+  (area.roads??=[]).push([Math.min(x1,x2)-6,Math.max(x1,x2)+6,Math.min(z1,z2)-6,Math.max(z1,z2)+6]);
   const across=z1===z2,n=across?x2-x1:z2-z1,cx=(x1+x2)/2,cz=(z1+z2)/2;
   box(cx,.01,cz,across?n:12,.065,across?12:n,'road');
   for(let d=2;d<n-2;d+=7){
@@ -164,15 +165,16 @@ export function buildTown(town){
   area.vehicleBlocks.push([x-w*.365,x+w*.365,front,front+2]);
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
  }
- room('outside','Prestige Village',[-140,140,-72,108]);
+ room('outside','Prestige Village',[-140,140,-83,108]);
  box(0,-.16,18,310,.3,206,'lawn');
  const squareZ=18,island=19,outer=31;
  // Four approaches terminate at the ring and leave the civic island pedestrian-only.
  road(-132,squareZ,-30,squareZ);road(30,squareZ,132,squareZ);
- road(0,-66,0,-12);road(0,48,0,99);
- for(const x of [-132,132])road(x,-60,x,99);
+ road(0,-74,0,-12);road(0,48,0,99);
+ for(const x of [-132,132])road(x,-74,x,99);
  road(0,-32,132,-32);
- for(const z of [-60,99])road(-132,z,132,z);
+ for(const z of [-74,99])road(-132,z,132,z);
+ for(const x of [-132,132])for(const z of [-74,99])box(x,.008,z,12,.066,12,'road');
  ellipse(0,squareZ,outer,outer,island/outer,'#54575a',.046);
  ellipse(0,squareZ,island,island,.966,stone,.062);
  ellipse(0,squareZ,18.5,18.5,0,'#c8bc9f',.059);
@@ -204,7 +206,7 @@ export function buildTown(town){
   const drop=mesh(new T.SphereGeometry(.075,8,6),'#dfefee',0,0,0);
   drop.userData.dynamic=true;town.jets.push({drop,path});
  }
- for(const [x,z] of [[-9,10],[9,10],[-10,25],[10,25],[74,87],[116,72]])bench(x,z);
+ for(const [x,z] of [[-9,10],[9,10],[-10,25],[10,25],[74,87],[116,72],[-11,31],[8,31],[35,79],[98,88]])bench(x,z);
  function picnic(x,z){
   for(let i=-2;i<=2;i++)box(x,.87,z+i*.2,2.85,.12,.185,'oak');
   for(const side of [-1,1]){
@@ -216,7 +218,7 @@ export function buildTown(town){
  }
  picnic(-9,19);picnic(9,19);picnic(54,84);picnic(62,86);
  // Use one shoreline profile for the water, walking loop and collision boundary.
- const lake={x:80,z:55,rx:38,rz:26,shape:a=>1+.09*Math.sin(3*a+.4)+.055*Math.cos(2*a-.6)};
+ const lake={x:80,z:59,rx:36,rz:23,shape:a=>1+.09*Math.sin(3*a+.4)+.055*Math.cos(2*a-.6)};
  area.lake=lake;
  function lakesideStrip(inner,outer,color,height){
   const vertices=[],indices=[];
@@ -228,7 +230,17 @@ export function buildTown(town){
    if(i){const j=i*2;indices.push(j-2,j,j-1,j-1,j,j+1)}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
-  mesh(geo,color,0,0,0);
+  const strip=mesh(geo,color,0,0,0);
+  if(inner===-50){
+   town.waveClock={value:0};
+   strip.material.onBeforeCompile=shader=>{
+    shader.uniforms.waveClock=town.waveClock;
+    shader.vertexShader='varying vec2 lakePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lakePos=position.xz;');
+    shader.fragmentShader='uniform float waveClock;varying vec2 lakePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     float wave=sin(lakePos.y*2.4+lakePos.x*.66-waveClock*1.9+sin(lakePos.x*.43+waveClock*.6));
+     diffuseColor.rgb+=vec3(.10,.16,.15)*smoothstep(.78,1.,wave)*(.54+.45*sin(lakePos.x*.63+lakePos.y*.29));`);
+   };
+  }
  }
  lakesideStrip(-50,0,'#507f83',.071);lakesideStrip(0,1.15,'#aaae89',.065);
  lakesideStrip(2.8,3.12,'#a89979',.059);lakesideStrip(3.12,5.85,'#cfbf9c',.06);
@@ -247,6 +259,7 @@ export function buildTown(town){
  const crown=new T.IcosahedronGeometry(1,2);
  for(let i=0;i<88;i++){
   const x=random()*170-84,z=i%2===0?87+random()*5:-28-random()*15,h=3+random()*2;
+  if(area.roads.some(([l,r,t,b])=>x>l-3&&x<r+3&&z>t-3&&z<b+3))continue;
   if(Math.abs(x)<8||(x>30&&z>80)||(x>22&&z<0)||(x<-20&&x>-60&&z>80))continue;
   area.vehicleBlocks.push([x-.29,x+.29,z-.29,z+.29]);
   column(x,h*.5,z,.13,h,wood,.28);
@@ -257,7 +270,28 @@ export function buildTown(town){
    branch.scale.set(1.65,1.45,1.8);
   }
  }
- for(let i=0;i<18;i++){const hill=mesh(crown,'#6e855f',i*12-100,-4,-54-random()*12);hill.scale.set(17,8+random()*8,14)}
+ // Place a continuous earth berm at the same perimeter used by movement.
+ const [west,east,north,south]=area.bounds;
+ function bank(x1,z1,x2,z2,nx,nz){
+  const pts=[],idx=[],segments=Math.ceil(Math.hypot(x2-x1,z2-z1)/6);
+  for(let i=0;i<=segments;i++){
+   const f=i/segments,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;
+   for(const [d,h] of [[0,0],[4,2.2],[10,6.5+1.1*Math.sin(x*.09+z*.12)],[18,4]]){
+    pts.push(x+nx*d,h,z+nz*d);
+   }
+   if(i)for(let j=0;j<3;j++){const k=4*i+j;idx.push(k-4,k,k+1,k-4,k+1,k-3)}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(idx);geo.computeVertexNormals();
+  mesh(geo,'#70855d',0,0,0).material.side=T.DoubleSide;
+ }
+ bank(west-15,north,east+15,north,0,-1);bank(east+15,south,west-15,south,0,1);
+ bank(west,south+15,west,north-15,-1,0);bank(east,north-15,east,south+15,1,0);
+ for(const [x,z,name] of [[-9.7,10.22,'Sam'],[8.3,10.22,'Pat'],[10.7,25.22,'Leslie'],[73.3,87.22,'Jules'],[-9.7,18.12,'Chris'],[9.7,18.12,'Jo'],[54.7,83.12,'Robin']]){
+  area.people.push({x,z,name,seated:true});
+ }
+ for(const [name,lap] of [['Casey',0],['Devin',.54]])area.people.push({x:lake.x,z:lake.z,name,lap});
+ person(-55,8,'Drew',['The course starter is inside the clubhouse.']);
+ person(-33,86,'Blair',['The pro shop stocks the original ball colors as well as yellow and pink.']);
  // Short-game lawn, approached from the west side of the square.
  ellipse(-66,51,22,18,0,'#618653',.06);ellipse(-66,51,11,9,0,'#91b274',.085);
  for(const [dx,dz] of [[-14,0],[14,0],[0,-12],[0,12]])ellipse(-66+dx,51+dz,3.8,2.6,0,'#d6bd89',.09);
@@ -385,7 +419,32 @@ export function buildTown(town){
  person(6,6,'Jamie',['Welcome to the dining room. The terrace tables catch the afternoon sun.']);
  for(const x of [-12,-8])point(x,5,'sit in the lounge',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,4)});
  point(-4,8,'visit the practice range',()=>town.action('range'));sign('PRACTICE RANGE',-4,1.75,8,2.5);
+ // Stair and gallery occupy the east wing. Enter the gallery through the top landing.
+ for(let i=0;i<15;i++){
+  const h=(i+1)*.22;box(15,h/2,10-i*.41,2.7,h,.42,'oak');
+ }
+ for(const x of [13.55,16.45]){
+  const rail=box(x,2.56,7.1,.09,.10,6.7,brass);rail.rotation.x=.49;
+  for(let i=0;i<5;i++)column(x,1+i*.64,10-i*1.22,.055,1.2,wood);
+ }
+ area.stair=true;box(15,3.14,3.38,2.7,.32,1.65,'oak');
+ sign('UPSTAIRS GALLERY',15,2.5,11.6,2.9);
+ point(15,3.65,'enter the upstairs gallery',()=>town.moveTo(town.areas.gallery,0,4,Math.PI),4.65);
+ person(2,-8.6,'Lee',['Welcome to the starter desk. Pick a course whenever you are ready.']);
+ room('gallery','Clubhouse · Second floor',[-9,9,-7,7]);
+ box(0,-.12,0,19,.24,15,'oak');box(0,2,-7.3,19,4,.22,stone);
+ for(const side of [-1,1])box(side*9.3,2,0,.22,4,15,stone);
+ for(let x=-8;x<=8;x+=4){
+  box(x,2.05,-7.1,2.9,2.15,.18,wood);box(x,2.05,-6.96,2.65,1.89,.09,pine);
+  column(x,1.91,-6.79,.28,.45,brass,.09);
+ }
+ sign('CHAMPIONS GALLERY',0,3.44,-6.9,5);couch(-5,1);table(4,-1);
+ area.people.push({x:-5.6,z:1,name:'Sandy',seated:true});
+ point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
+ person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
+ point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
  interior('market','Village Market',12,10,'oak');counter(0,-2,'VILLAGE MARKET','speak to the shopkeeper',()=>town.speak('Harper','Fresh apples today. The clubhouse dining room is just down the road.'));
+ area.people.push({x:0,z:-3.05,name:'Harper'});
  for(let i=0;i<14;i++){const fruit=mesh(new T.SphereGeometry(.13,8,6),i%3?'#af4936':'#829c45',-1.4+i%7*.43,1.25,-2+Math.floor(i/7)*.27)}
  // Batch immobile scenery so a street full of trees and furniture still renders in few draws.
  for(const a of Object.values(town.areas)){

@@ -1,4 +1,4 @@
-import {customItem} from './club-design.js';
+import {customItem} from './club-design.js?v=gallery1';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
 import {equipmentTypes} from './club-stats.js';
@@ -12,6 +12,7 @@ const legacyDefaults={shirt:'custom',ball:'white',hat:'club-cap',bag:'club-bag',
 const defaults=Object.fromEntries(brandedGear.filter(item=>item.price===0).map(item=>[item.slot,item.id]));
 export const catalog=[
  ...brandedGear,
+ ...brandedGear.filter(i=>i.slot==='ball').flatMap(i=>[['Yellow','#f3df3a'],['Pink','#f184b5']].map(([color,hex])=>({...i,id:i.id+'-'+color.toLowerCase(),name:i.name+' · '+color,color:hex,price:Math.max(20,i.price)}))),
  {id:'pcc-village-cap',slot:'hat',brand:'PCC',name:'Members Crest Cap',price:75,color:'#214534'},
  {id:'pcc-village-polo',slot:'shirt',brand:'PCC',name:'Founders Stripe Polo',price:125,color:'#e5ddc7',pattern:'pinstripe',design:'stripes'},
  {id:'pcc-village-bag',slot:'bag',brand:'PCC',name:'Clubhouse Stand Bag',price:190,color:'#234738',trim:'#bd9a58',stand:true},
@@ -178,4 +179,12 @@ export function fitClub(id,type,stat){
 }
 
 
-export function saveDesign(id){if(!customItem(id))throw Error('Invalid design');return update(state=>{if(!state.owned.includes(id))state.owned.push(id)})}
+export function saveDesign(id){
+ const item=customItem(id);
+ if(!item)throw Error('Invalid design');
+ return update(state=>{
+  if(state.owned.includes(id))return false;
+  if(state.credits<item.price)throw Error('This design costs '+item.price+' coins.');
+  state.credits-=item.price;state.owned.push(id);return true;
+ });
+}

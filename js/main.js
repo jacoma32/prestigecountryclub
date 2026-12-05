@@ -1,6 +1,6 @@
-import {memberFinish} from './club-design.js';
-import {openStudio,placePracticeBall} from './village-services.js';
-import {Town} from './town.js?v=shortgame1';
+import {memberFinish} from './club-design.js?v=gallery1';
+import {openStudio,placePracticeBall} from './village-services.js?v=gallery1';
+import {Town} from './town.js?v=gallery1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -15,7 +15,7 @@ import {GolfGame,shopFullPowerDistance} from './game.js?v=shortgame1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=shortgame1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=gallery1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=phonehud1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -96,6 +96,7 @@ function sizeCanvas() {
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
 const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
+$('quickLocker').onclick=()=>{if(page!=='playing'){boutique=ballsOnly=false;showPage('locker')}};
 const lessons=[
  ['WELCOME TO PRESTIGE','I’m Coach Timmy. Welcome to the club! I’ll show you how to set up, aim, swing and putt.','talk'],
  ['SET UP YOUR BALL','First, place your tee and ball. Watch me demonstrate the setup.','tee'],
@@ -360,7 +361,7 @@ function renderGear(){
  const inventory=view==='locker'?state.owned.map(itemById).filter(Boolean):catalog;
  const items=inventory.filter(item=>{
   const matches=slot==='clubs'?Object.hasOwn(clubTypes,item.slot)&&(!filter.clubType||item.slot===filter.clubType):item.slot===slot;
-  return matches&&(!boutique||view!=='store'||item.brand==='PCC')&&(view==='locker'||ballsOnly||item.brand);
+  return matches&&(view==='locker'||boutique||item.brand!=='PCC'||item.slot!=='ball')&&(!boutique||view!=='store'||item.brand==='PCC')&&(view==='locker'||ballsOnly||item.brand);
  });
  const brandSelect=$(view+'Brand');
  const brands=[...new Set(items.map(item=>item.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b));

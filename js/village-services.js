@@ -1,5 +1,5 @@
-import {patterns,shapes,customItem,crestURL} from './club-design.js';
-import {saveDesign,wear} from './locker.js?v=shortgame1';
+import {patterns,shapes,customItem,crestURL} from './club-design.js?v=gallery1';
+import {saveDesign} from './locker.js?v=gallery1';
 const $=id=>document.getElementById(id);
 function button(text,fn){
  const b=document.createElement('button');b.type='button';b.className='glass';b.textContent=text;b.onclick=fn;return b;
@@ -16,6 +16,7 @@ export function openStudio(town,refresh){
  const slot=field('Garment',['shirt','hat']),color=field('Fabric color'),pattern=field('Pattern',patterns),shape=field('Embroidered shape',shapes);
  const logo=new Image();logo.onload=preview;logo.src=crestURL;
  function preview(){
+  save.textContent=slot.value==='shirt'?'Buy shirt · 100 coins':'Add hat to locker';
   const ctx=image.getContext('2d'),hat=slot.value==='hat';
   ctx.clearRect(0,0,320,190);ctx.save();ctx.beginPath();
   if(hat){ctx.moveTo(73,121);ctx.bezierCurveTo(69,16,229,5,234,116);ctx.quadraticCurveTo(280,121,268,134);ctx.quadraticCurveTo(185,145,73,121)}
@@ -32,10 +33,10 @@ export function openStudio(town,refresh){
   else if(shape.value!=='none'){const star=shape.value==='star',count=star?10:4;for(let i=0;i<count;i++){const a=i*2*Math.PI/count-Math.PI/2,r=star&&i%2?4:9;ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}}
   ctx.fill();ctx.restore();
  }
- const status=document.createElement('p');const save=button('Save to locker and wear',async()=>{
+ const status=document.createElement('p');const save=button('Buy shirt · 100 coins',async()=>{
   const id=['studio',slot.value,color.value.slice(1),pattern.value,shape.value].join('-');
   if(!customItem(id))return;save.disabled=true;
-  try{await saveDesign(id);await wear(id);refresh();status.textContent='Saved and equipped.'}catch(e){status.textContent=e.message}finally{save.disabled=false}
+  try{const added=await saveDesign(id);refresh();status.textContent=added?'Added to your locker.':'Already in your locker.'}catch(e){status.textContent=e.message}finally{save.disabled=false}
  });
  body.append(save,status);preview();
 }

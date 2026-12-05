@@ -23,3 +23,5 @@
 #practiceReposition:not([hidden]){position:fixed;top:16%;right:1rem;z-index:45;background:#173629;color:white;padding:.6rem;border:1px solid #c0aa7e}
 #practiceReposition[hidden]{display:none!important}
 #home #lobbyStage::before,#home #lobbyStage::after,#home::before,#home::after{display:none!important}
+
+body.is-playing #quickLocker{display:none}

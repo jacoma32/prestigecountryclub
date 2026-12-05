@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=shortgame1';
+import {buildTown} from './town-scene.js?v=gallery1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -75,14 +75,21 @@ export class Town {
    if(bronze)root.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(()=>bronze):bronze});
    a.group.add(root);
    const mixer=new T.AnimationMixer(root);
-   const clip=(this.actor.actions.get(p.putting?'putt':p.statue?'drive':'idle')||this.actor.actions.get('idle'))?.getClip();
+   const clip=(this.actor.actions.get(p.putting?'putt':p.statue?'drive':p.lap!==undefined?'walk':'idle')||this.actor.actions.get('idle'))?.getClip();
    if(clip){const act=mixer.clipAction(clip);act.play();if(p.statue){mixer.setTime(clip.duration*(p.putting?.42:.74));act.paused=true}}
    if(p.putter){
     root.updateMatrixWorld(true);const scale=p.putter.parent.getWorldScale(v()).x;
     p.putter.scale.setScalar(p.scale/scale);p.putter.quaternion.copy(p.putter.parent.getWorldQuaternion(new T.Quaternion()).invert());
     p.putter.rotateX(-.18);
    }
-   this.npcs.push({root,mixer,area:a});
+   if(p.seated){
+    mixer.stopAllAction();
+    root.traverse(b=>{if(!b.isBone)return;const n=b.name.toLowerCase();if(/upleg|thigh/.test(n))b.rotateX(-1.48);else if(/leftleg|rightleg|calf|shin/.test(n))b.rotateX(1.5)});
+    const hip=bones.find(b=>/hips$|pelvis$/i.test(b.name));
+    const pelvis=hip&&root.getObjectByName(hip.name);
+    if(pelvis)root.position.y+=.62-pelvis.getWorldPosition(v()).y;
+   }
+   this.npcs.push({root,mixer,area:a,person:p});
   }
  }
  enter(){
@@ -171,6 +178,8 @@ export class Town {
    if((dx/(pond.rx*w+r))**2+(dz/(pond.rz*w+r))**2<1)return false;
   }
   if(this.driving&&this.area.vehicleBlocks.some(([l,h,t,b])=>x>l-r&&x<h+r&&z>t-r&&z<b+r))return false;
+  if(this.area.stair&&x>13.5&&x<16.5&&z<10&&z>2.6&&!(this.location.x>13.4&&this.location.x<16.6)&&z<9.7)return false;
+  if(this.area.stair&&this.location.x>13.5&&this.location.x<16.5&&this.location.z<9.7&&this.location.z>2.6&&(x<13.5||x>16.5||z<2.65))return false;
   const ring=this.area.roundabout;
   if(this.driving&&ring&&Math.hypot(x-ring.x,z-ring.z)<ring.island+r)return false;
   return x>=l+r&&x<=h-r&&z>=t+r&&z<=b-r&&!this.area.blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);
@@ -198,15 +207,16 @@ export class Town {
   const dx=Math.sin(this.heading)*this.speed*dt,dz=Math.cos(this.heading)*this.speed*dt,r=this.driving?1.49:.32;
   if(this.clear(pos.x+dx,pos.z,r))pos.x+=dx;
   if(this.clear(pos.x,pos.z+dz,r))pos.z+=dz;
+  const floor=a.stair&&pos.x>=13.45&&pos.x<=16.55&&pos.z>=2.59?T.MathUtils.clamp((10.25-pos.z)/6.1,0,1)*3.30:0;
   const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?'walk':'idle';
   if(mode!==this.motion){actor.animate(mode,true);this.motion=mode}
-  actor.update(dt);actor.root.rotation.y=this.heading;actor.club.visible=false;actor.root.position.set(pos.x,0,pos.z);
+  actor.update(dt);actor.root.rotation.y=this.heading;actor.club.visible=false;actor.root.position.set(pos.x,floor,pos.z);
   transition?.pose?.(progress);
   if(this.driving||this.seat||this.boardWeight){
    if(this.driving){this.car.rotation.y=this.heading;
    for(const tire of this.car.userData.rollingWheels)tire.rotateY(tire.userData.rollSign*this.speed*dt/.264);
    for(const axle of this.car.userData.frontWheels)axle.rotation.y=turn*.32;
-   this.car.userData.steering.rotation.z=turn*.55;}
+   this.car.userData.steering.rotation.z=-turn*.55;}
    for(const [bone,rest] of actor.basePose){
     const name=bone.name.toLowerCase(),bend=/upleg|thigh/.test(name)?-1.42:/leftleg|rightleg|calf|shin/.test(name)?1.55:/leftarm|rightarm/.test(name)?-.7:0;
     if(bend){const pose=rest.clone().multiply(new T.Quaternion().setFromAxisAngle(v(1,0,0),bend));bone.quaternion.slerp(pose,this.boardWeight||1)}
@@ -220,10 +230,19 @@ export class Town {
     holdWheel(this.leftGrip,this.car.userData.steering,-side,1);
    }
   }
-  for(const npc of this.npcs)if(npc.area===a)npc.mixer.update(dt);
+  if(this.waveClock)this.waveClock.value=this.time;
+  for(const npc of this.npcs)if(npc.area===a){
+   npc.mixer.update(dt);
+   if(npc.person.lap!==undefined){
+    const lake=a.lake,angle=this.time*.043+npc.person.lap*Math.PI*2;
+    const path=t=>v(lake.x+(lake.rx*lake.shape(t)+4.5)*Math.cos(t),0,lake.z+(lake.rz*lake.shape(t)+4.5)*Math.sin(t));
+    const at=path(angle),ahead=path(angle+.005);npc.root.position.x=at.x;npc.root.position.z=at.z;
+    npc.root.rotation.y=Math.atan2(ahead.x-at.x,ahead.z-at.z);
+   }
+  }
   const forward=v(Math.sin(this.heading),0,Math.cos(this.heading));
-  const target=v(pos.x,1.25,pos.z).addScaledVector(forward,.85);
-  const eye=v(pos.x,this.driving?4.3:3.15,pos.z).addScaledVector(forward,this.driving?-7:-4.9);
+  const target=v(pos.x,1.25+floor,pos.z).addScaledVector(forward,.85);
+  const eye=v(pos.x,floor+(this.driving?4.3:3.15),pos.z).addScaledVector(forward,this.driving?-7:-4.9);
   if(a.id!=='outside'){
    eye.x=T.MathUtils.clamp(eye.x,a.bounds[0]+.12,a.bounds[1]-.12);
    eye.z=T.MathUtils.clamp(eye.z,a.bounds[2]+.12,a.bounds[3]-.12);
