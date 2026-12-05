@@ -1,3 +1,4 @@
+import {marketItem,marketStock,marketChange} from './market-catalog.js';
 import {customItem} from './club-design.js?v=shirt300';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
@@ -100,6 +101,7 @@ function normalizeWallet(saved, readSlot, developer=false){
  }
  return state;
 }
+export function changeMarket(id,action){return update(w=>marketChange(w,id,action))}
 function update(change){
  const cloud = playerSave();
  if (cloud) return cloud.update(save => {
@@ -115,9 +117,13 @@ function update(change){
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
 }
-export function award(round,hole,shots){
+export function award(round,hole,shots,finishedCourse){
  if(!Number.isInteger(shots)||shots<1||!Number.isInteger(hole)||hole<0||hole>17||!round)throw Error('Invalid hole result');
  return update(state=>{
+  if(finishedCourse&&marketItem(finishedCourse)?.slot==='card'){
+   const courses=marketStock(state).finished;
+   if(!courses.includes(finishedCourse))courses.push(finishedCourse);
+  }
   const bit=1<<hole;
   if(state.rounds[round]&bit)return 0;
   const credits=[100,50,35][shots-1]??20;

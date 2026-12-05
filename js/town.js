@@ -1,8 +1,9 @@
+import {snackModel} from './market-visuals.js';
 import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=clubtools1';
+import {buildTown} from './town-scene.js?v=market1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -101,12 +102,19 @@ export class Town {
   }
  }
  enter(){
+  if(this.snack)this.snack.visible=true;
   if(this.openLocker){this.openLocker.rotation.y=0;this.openLocker=null}
   this.active=true;this.keys.clear();this.scene.add(this.actor.root);this.actor.root.visible=true;this.actor.club.visible=false;
   this.actor.stanceGround=null;this.motion='';this.snap=true;
   this.clubName=this.actor.club.name||'TownHeldClub';this.actor.club.name=this.clubName;
  }
+ carrySnack(item){
+  this.snack?.removeFromParent();this.snack?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  this.snackUntil=0;this.snack=item?snackModel(item):null;
+  if(this.snack){this.actor.root.add(this.snack);this.snack.position.set(.34,.88,.16)}
+ }
  leave(){
+  if(this.snack)this.snack.visible=false;
   this.active=false;this.keys.clear();this.near=null;this.hint.hidden=true;
  }
  moveTo(area,x,z,yaw){
@@ -265,6 +273,16 @@ export class Town {
     npc.root.position.x=at.x;npc.root.position.z=at.z;
     npc.root.rotation.y=Math.atan2(ahead.x-at.x,ahead.z-at.z);
    }
+  }
+  if(this.snack){
+   this.snack.visible=!this.driving;
+   const hand=this.actor.palm?.socket;
+   if(hand&&this.snackUntil>this.time&&this.seat){
+    const target=actor.root.localToWorld(v(.09,1.05,.19));
+    reachForClub(this.actor.palm,target,.82*Math.sin(Math.PI*Math.min(1,(this.snackUntil-this.time)/3)));
+   }
+   if(hand)this.snack.position.copy(actor.root.worldToLocal(hand.getWorldPosition(v())));
+   if(this.snackUntil&&this.time>=this.snackUntil)this.carrySnack(null);
   }
   const forward=v(Math.sin(this.heading),0,Math.cos(this.heading));
   const target=v(pos.x,1.25+floor,pos.z).addScaledVector(forward,.85);

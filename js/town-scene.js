@@ -395,6 +395,10 @@ export function buildTown(town){
  for(const side of [-1,1])box(side*3.68,1.8,5.5,5.58,3.6,.15,stone);
  box(0,3.15,5.5,1.85,.9,.15,stone);
  couch(-3,-2);table(3,-2);
+ box(0,1.70,-5.17,2.02,1.38,.10,wood);box(0,1.70,-5.10,1.89,1.25,.025,'#d0bf9a');
+ town.postcardPanel=new T.Mesh(new T.PlaneGeometry(1.78,1.10),new T.MeshBasicMaterial({color:0xffffff}));
+ town.postcardPanel.position.set(0,1.70,-5.07);town.postcardPanel.userData.dynamic=true;town.postcardPanel.visible=false;group.add(town.postcardPanel);
+ sign('COURSE POSTCARDS',0,2.58,-5.06,2);point(0,-4.3,'display a course postcard',()=>town.action('market:home'));
  box(-4.7,.36,2,2.8,.64,1.8,wood,true);
  box(-4.7,.74,2,2.78,.22,1.78,linen);box(-5.6,.91,2,.66,.15,1.42,'#f4ebdb');
  box(-4.25,.88,2,1.72,.12,1.78,'#526e65');
@@ -488,9 +492,30 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
- interior('market','Village Market',12,10,'oak');counter(0,-2,'VILLAGE MARKET','speak to the shopkeeper',()=>town.speak('Harper','Fresh apples today. The clubhouse dining room is just down the road.'));
- area.people.push({x:0,z:-3.05,name:'Harper'});
- for(let i=0;i<14;i++){const fruit=mesh(new T.SphereGeometry(.13,8,6),i%3?'#af4936':'#829c45',-1.4+i%7*.43,1.25,-2+Math.floor(i/7)*.27)}
+ interior('market','Village Market',16,14,'oak');
+ counter(0,-4.3,'HARPER · CHECKOUT','shop with Harper',()=>town.action('market:food'));
+ const departments=[
+  [-5.6,-3,'PICNIC COUNTER','food'],[5.6,-3,'POSTCARDS','card'],[-4,1.5,'COLORED TEES','tee'],
+  [4,1.5,'BALL MARKERS','marker'],[-5,4.5,'GOLF TOWELS','towel']
+ ];
+ for(const [x,z,label,slot] of departments){
+  box(x,.7,z,2.36,1.4,.38,pine,true);
+  for(const dx of [-1.28,1.28])box(x+dx,.83,z,.085,1.66,.92,wood);
+  for(let level=0;level<3;level++){
+   const y=.25+level*.46;box(x,y,z,2.7,.075,.97,'oak');box(x,y+.005,z+.49,2.69,.07,.035,brass);
+   for(let row=0;row<2;row++)for(let j=0;j<7;j++){
+    const px=x-1.08+j*.36,pz=z+.12+row*.21,palette=['#e5b562','#7f9f81','#bf7355','#7a9eac'];
+    const color=palette[(j+level)%4];
+    if(slot==='food'&&level<2){column(px,y+.14,pz,.084,.21,color);column(px,y+.26,pz,.052,.032,linen)}
+    else if(slot==='towel'){for(let n=0;n<3;n++)box(px,y+.065+n*.061,pz,.30,.055,.20,color)}
+    else{box(px,y+.15,pz,.24,.21,.055,slot==='card'?linen:color);box(px,y+.15,pz+.034,.19,.135,.012,slot==='card'?color:linen)}
+   }
+  }
+  sign(label,x,1.87,z,2.45);point(x,z+.98,'browse '+label.toLowerCase(),()=>town.action('market:'+slot));
+ }
+
+ area.people.push({x:0,z:-5.35,name:'Harper'});
+ for(let i=0;i<14;i++){const fruit=mesh(new T.SphereGeometry(.13,8,6),i%3?'#af4936':'#829c45',-1.4+i%7*.43,1.25,-4.3+Math.floor(i/7)*.27)}
  // Batch immobile scenery so a street full of trees and furniture still renders in few draws.
  for(const a of Object.values(town.areas)){
   const batches=new Map();

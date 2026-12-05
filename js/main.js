@@ -1,7 +1,9 @@
+import {openMarket} from './market.js';
+import {syncMarketGear} from './market-visuals.js';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=clubtools1';
+import {Town} from './town.js?v=market1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -16,7 +18,7 @@ import {GolfGame,shopFullPowerDistance} from './game.js?v=shortgame1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=shirt300';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=market1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -90,6 +92,7 @@ const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
 let boutique=false,ballsOnly=false;
 const town=new Town(game.golfer,action=>{
+ if(action.startsWith('market:')){openMarket(town,action.slice(7),()=>{renderGear();applyGear()});return}
  if(action==='studio'){openStudio(town,()=>{applyGear();renderGear()});return}
  if(action==='practice'){if(room.room)endOnline();start('practice').then(()=>{if(game.started&&game.course==='practice')placePracticeBall(game)});return}
  ballsOnly=action==='ballshop';
@@ -119,8 +122,11 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
+$('marketPouch').onclick=()=>openMarket(town,'pouch',()=>{renderGear();applyGear()});
+$('picnicBag').onclick=()=>{if(town.seat)openMarket(town,'picnic',()=>{renderGear();applyGear()})};
+$('markBall').onclick=()=>{game.ballMarked=!game.ballMarked};
 $('quickLocker').onclick=()=>{if(page!=='playing'){boutique=ballsOnly=false;showPage('locker')}};
 const lessons=[
  ['WELCOME TO PRESTIGE','I’m Coach Timmy. Welcome to the club! I’ll show you how to set up, aim, swing and putt.','talk'],
@@ -254,6 +260,7 @@ document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>game.setShape
 const saved=playerSave() ? (playerSave().state.golfer || {}) : (()=>{try{return JSON.parse(localStorage.getItem('prestiege-golfer'))||{}}catch{return {}}})();$('golferName').value=saved.name||'ROOKIE';$('golferFrame').value=saved.frame||'male';$('shirtColor').value=saved.shirt||'#e9f0e9';$('hairColor').value=saved.hair||'#36261f';$('eyeColor').value=saved.eyes||'#4c8069';$('skinColor').value=saved.skin||'#ba8c70';$('pantsColor').value=saved.pants||'#1d3535';
 const palette=()=>({shirt:$('shirtColor').value,pants:$('pantsColor').value,hair:$('hairColor').value,eyes:$('eyeColor').value,skin:$('skinColor').value});
 function applyGear(){
+ syncMarketGear(game,town,wallet().market?.selected||{});
  const {equipped,fittings={}}=wallet();
  setBallFinish(game.ball,itemById(equipped.ball));
  game.equipment={...clubLoadout(equipped),bag:equipped.bag,ball:equipped.ball};
@@ -451,6 +458,7 @@ game.onShotSettled=()=>{
  if(session)queueMicrotask(()=>{if(match===session)session.strokeSettled()});
 };
 game.onHoleComplete=async(round,hole,shots)=>{
+ const completedCourse=!game.tutorial&&hole===game.roundLength-1&&[9,18].includes(game.roundLength)?game.course:null;
  const session=match;if(session)queueMicrotask(()=>{if(match===session)session.holed(shots)});
  if(!session){
   const scores=game.scores.slice();
@@ -460,7 +468,7 @@ game.onHoleComplete=async(round,hole,shots)=>{
  }
  const sameHole=()=>game.roundId===round&&game.index===hole&&game.modal;
  try{
-  const coins=await award(round,hole,shots);
+  const coins=await award(round,hole,shots,completedCourse);
   renderGear();
   if(coins&&sameHole())$('roundDescription').append(' · +'+coins+' COINS');
  }catch{if(sameHole())$('roundDescription').append(' · Coins could not be saved on this browser.')}
@@ -609,12 +617,22 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];
   sunOffset.set(settings[0],settings[1],settings[2]);sun.color.setHex(settings[3]);sun.intensity=settings[4];
  }
+ const canMark=page==='playing'&&game.started&&!!game.marketMarker&&!game.spectating&&!game.modal&&!game.swinging&&!game.cartTrip&&!game.charging&&!game.bagPhase&&game.world.lie(game.position.x,game.position.z)==='GREEN';
+ const markerButton=$('markBall');markerButton.hidden=!canMark;
+ if(!canMark)game.ballMarked=false;
+ if(game.marketMarker){
+  game.marketMarker.visible=canMark&&game.ballMarked;
+  if(game.marketMarker.visible){game.marketMarker.position.copy(game.position);game.marketMarker.position.y=game.world.ground(game.position.x,game.position.z)+.009}
+ }
+ if(game.ballMarked&&!game.unmarkedScale){game.unmarkedScale=game.ball.scale.clone();game.ball.scale.setScalar(0)}
+ if(!game.ballMarked&&game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}
+ const label=game.ballMarked?'Replace ball':'Mark ball';if(markerButton.textContent!==label)markerButton.textContent=label;
  holeMap.update(game,page==='playing'&&!game.cartTrip&&gameplayPreferences.minimap);
  if(game.world.puttGrid)game.world.puttGrid.visible=gameplayPreferences.puttingGrid&&page==='playing'&&game.started&&(game.spectating
   ? match?.frame?.putting===true
