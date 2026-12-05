@@ -1,4 +1,4 @@
-const destinations={home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',frames:'Prestige Frames',museum:'Golf History Museum'};
+const destinations={home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){

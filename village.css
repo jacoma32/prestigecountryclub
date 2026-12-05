@@ -94,3 +94,15 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 .wall-layout img,.wall-art-preview img{display:block;width:100%;height:auto}
 .wall-art-preview{display:grid;place-items:center;min-height:82px;background:#ddd4c2;padding:12px;border-radius:6px}
 .wall-layout button[aria-pressed=true]{outline:2px solid #366246}.wall-library{max-height:24dvh}
+
+#arrangeHome{position:fixed;z-index:70;left:8.7rem;bottom:5.5rem}#arrangeHome[hidden]{display:none!important}
+#decorDialog{width:min(32rem,92vw);max-height:82dvh;overflow:auto;box-sizing:border-box;padding:1.2rem;border:1px solid #af945e;border-radius:12px;background:#172a23;color:#fff7e7}
+#decorDialog::backdrop{background:#08130fc9}
+#decorDialog header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#decorDialog h2{margin:.2rem 0;font-family:'Cormorant Garamond',serif;font-size:2rem}
+#decorBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+#decorBody p,#decorBody select,#decorBody canvas{grid-column:1/-1}
+#decorBody p{margin:.5rem 0}#decorBody p:empty{display:none}
+#decorDialog button,#decorDialog select{font:inherit;padding:.65rem;border-radius:5px;background:#f1e5cc;color:#20372c;border:1px solid #b29c75;cursor:pointer}
+#decorDialog button:disabled{opacity:.5;cursor:default}
+#decorBody canvas{width:100%;max-width:520px;cursor:crosshair;border-radius:4px}

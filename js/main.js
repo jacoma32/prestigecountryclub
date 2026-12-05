@@ -1,4 +1,5 @@
-import {setupPhone} from './club-phone.js?v=wallpreview1';
+import {setupDecor} from './home-decor.js';
+import {setupPhone} from './club-phone.js?v=furniture1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
@@ -8,7 +9,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=framedesk1';
+import {Town} from './town.js?v=furniture1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -97,6 +98,7 @@ const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
 let boutique=false,ballsOnly=false;
 const town=new Town(game.golfer,action=>{
+ if(action==='furniture'||action.startsWith('furniture:'))return decor.shop(action.split(':')[1]);
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
  if(action.startsWith('market:')){openMarket(town,action.slice(7),()=>{renderGear();applyGear()});return}
@@ -121,6 +123,7 @@ const town=new Town(game.golfer,action=>{
  if(boutique)Object.assign(gearView.store,{slot:'shirt',brand:'',clubType:''});
  showPage(boutique?'store':action);
 });
+const decor=setupDecor(town,playerSave(),()=>page,()=>renderGear());
 const phone=setupPhone({town,game,renderer,page:()=>page,save:playerSave(),username:account.username,refresh:()=>{renderGear();applyGear()}});
 function sizeCanvas() {
  const box = renderer.domElement.parentElement.getBoundingClientRect();
@@ -649,7 +652,7 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);phone.tick();const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];

@@ -1,3 +1,4 @@
+import {furnishings,furnitureModel,footprint} from './furniture.js';
 import {frameStyles,framedPrint} from './frame-studio.js';
 import {postcard} from './market-visuals.js?v=phone1';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
@@ -264,6 +265,7 @@ export function buildTown(town){
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
  exterior('frames','Prestige Frames',98,-10,13,10);
+ exterior('furniture','Prestige Home',-112,-7,17,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){area.vehicleBlocks.push([x-.12,x+.12,9.88,10.12]);column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
  sign('← GOLF MUSEUM     TOWN SQUARE →',-53,2.4,7,5.5);column(-53,1.18,6.9,.09,2.36,wood);
@@ -499,6 +501,18 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
+ interior('furniture','Prestige Home',20,17,'oak');
+ counter(0,-6,'PRESTIGE HOME','browse all furniture',()=>town.action('furniture'));
+ area.people.push({x:0,z:-7.1,name:'Ellis'});
+ sign('LOUNGE COLLECTION',-5,2.85,-8.15,4.2);sign('HOME ESSENTIALS',5,2.85,-8.15,4.2);
+ const displays=[[-7,-4],[-4,-4],[4.6,-4],[5,1],[4.8,-2],[-4,1],[-7,1],[-7,4.5],[-4,4.5],[5,4.6]];
+ furnishings.forEach((item,i)=>{
+  const [x,z]=displays[i],model=furnitureModel(item);
+  // Move display meshes into the room's static geometry batches.
+  for(const mesh of [...model.children]){mesh.position.x+=x;mesh.position.z+=z;group.add(mesh)}
+  if(item.kind!=='rug')area.blocks.push(footprint(item,x,z,0));
+  point(x,z+item.d/2+.65,'inspect '+item.name.toLowerCase(),()=>town.action('furniture:'+item.id));
+ });
  interior('frames','Prestige Frames',13,10,'oak');
  counter(0,-2.4,'PRESTIGE FRAMES','frame a photo or postcard',()=>town.action('frames'));
  area.people.push({x:0,z:-3.55,name:'Morgan'});
