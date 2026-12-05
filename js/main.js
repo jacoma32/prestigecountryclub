@@ -1,4 +1,4 @@
-import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js';
+import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js';
 import {powers} from './food-powers.js';
 import {updatePuttGuide} from './putt-guide.js';
@@ -18,7 +18,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=greenwalk1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=landmarks1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=greenwalk1';

@@ -1,4 +1,4 @@
-import {stepGreenWalk,greenAction} from './green-walk.js';
+import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cart-polish1';
 import {clubChoice} from './locker.js?v=greenwalk1';
 import {CLUBS,clubStats} from './club-stats.js';
@@ -11,7 +11,7 @@ import {buildBag} from './golf-bag.js?v=shortgame1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=greenwalk1';
+import {World,COURSES} from './world.js?v=landmarks1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -673,7 +673,7 @@ export class GolfGame{
    if(!this.started||this.spectating||this.modal||event.defaultPrevented||event.target.closest?.('input,select,textarea,dialog,#touchSwing')||$('tutorialOverlay')?.matches(':not(.hidden)'))return;
    if(this.greenWalk){
     if(!event.repeat&&event.code==='KeyR')greenAction(this,'return');
-    if(!event.repeat&&event.code==='KeyG')greenAction(this,'read');
+    if(!event.repeat&&(event.code==='KeyG'||event.key?.toLowerCase()==='g'))greenAction(this,'read');
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space'].includes(event.code)){
      event.preventDefault();this.greenWalk.keys.add(event.code);
     }

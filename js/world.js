@@ -1,3 +1,4 @@
+import {addCourseLandmark} from './course-landmarks.js';
 import {addPostcardCourses} from './postcard-courses.js';
 import {addRangeDecor} from './range-decor.js';
 import {makePuttingGrid} from './putting-grid.js?v=equipment1';
@@ -207,7 +208,7 @@ export class World{
  }
  this.nextTee=null;
  if(name!=='range'&&c.holes[idx+1])this.showNeighborTee(c.holes[idx+1],idx+2,c.fairway);
- if(name==='royal')this.clubhouse();return this;
+ if(name==='royal')this.clubhouse();addCourseLandmark(this);return this;
  }
  showNeighborTee(hole,number,color){
   const side=this.current==='ocean'?-1:1;
