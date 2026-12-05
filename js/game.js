@@ -194,7 +194,7 @@ export class GolfGame{
   this.tee.visible=true;
   this.ball.position.copy(this.position);
  }
- startHole(index){this.clearBag();this.index=index;if(this.world.current!==this.course||this.world.holeIndex!==index||!this.cartArrival)this.world.create(this.course,index);this.cartArrival=false;const hole=this.world.hole;this.ball.visible=true;this.resetBallToTee();this.vel.set(0,0,0);this.swinging=false;this.charging=false;this.swingTimer=0;this.charge=0;this.shots=0;this.aim=0;this.shotShape=0;this.flightShape=0;this.biteTimer=0;this.wind=(Math.random()-.5)*COURSES[this.course].wind*.5;this.started=true;this.modal=false;this.golfer.setVisible(true);this.applyClub(this.course==='range'?'driver':this.suggestClub());this.golfer.onShotEnd=()=>{if(this.started&&!this.swinging&&!this.modal&&!this.bagPhase)this.placeGolfer()};this.placeGolfer('tee');this.golfer.shot('tee');this.placing=true;
+ startHole(index){this.ballMarked=false;this.lastPlayableShot=null;this.slowSwing=false;this.clearBag();this.index=index;if(this.world.current!==this.course||this.world.holeIndex!==index||!this.cartArrival)this.world.create(this.course,index);this.cartArrival=false;const hole=this.world.hole;this.ball.visible=true;this.resetBallToTee();this.vel.set(0,0,0);this.swinging=false;this.charging=false;this.swingTimer=0;this.charge=0;this.shots=0;this.aim=0;this.shotShape=0;this.flightShape=0;this.biteTimer=0;this.wind=(Math.random()-.5)*COURSES[this.course].wind*.5;this.started=true;this.modal=false;this.golfer.setVisible(true);this.applyClub(this.course==='range'?'driver':this.suggestClub());this.golfer.onShotEnd=()=>{if(this.started&&!this.swinging&&!this.modal&&!this.bagPhase)this.placeGolfer()};this.placeGolfer('tee');this.golfer.shot('tee');this.placing=true;
   this.placementFinger=[...this.golfer.basePose.keys()].find(b=>b.name.endsWith('RightHandIndex3'));
   this.updatePlacement();this.orbit=0;this.moveCamera(0,true);if(this.coachActor){this.coachActor.setVisible(!!this.tutorial);this.positionCoach()}$('roundModal').classList.add('hidden');$('courseLabel').textContent=COURSES[this.course].name;$('holeLabel').textContent=`HOLE ${String(index+1).padStart(2,'0')} · ${hole.name.toUpperCase()}`;$('parLabel').textContent=hole.par;const range=this.course==='range';
   const stats=document.querySelector('.hole-stat');if(stats)stats.style.display=range?'none':'';
@@ -294,7 +294,7 @@ export class GolfGame{
   return best<Infinity;
  }
  openBag(){
-  if(this.placing||this.spectating)return;
+  if(this.ballMarked||this.powerBusy||this.placing||this.spectating)return;
   if(!this.started||this.swinging||this.charging||this.modal||this.bagPhase)return;
   this.placeGolfer();
   this.addressPoint=this.golfer.root.position.clone();
@@ -444,7 +444,7 @@ export class GolfGame{
   button.setAttribute('aria-pressed',String(selected));
  });this.updateShotPreview()}
  startCharge(){
-  if(this.placing||this.spectating||this.bagPhase||!this.started||this.swinging||this.modal||this.charging)return false;
+  if(this.ballMarked||this.powerBusy||this.placing||this.spectating||this.bagPhase||!this.started||this.swinging||this.modal||this.charging)return false;
   this.placeGolfer();this.charging=true;this.orbit=0;this.moveCamera(0,true);this.charge=0;
   this.notify(this.touchControls?'HOLD FOR POWER · RELEASE TO HIT':'HOLD SPACE FOR POWER · RELEASE TO SWING');
   return true;
@@ -457,7 +457,7 @@ export class GolfGame{
  shotFeedback(message) {
   this.notify([message,...(this.lastShotFactors||[])].join(' · '));
  }
- releaseShot(){if(!this.charging||this.swinging||this.modal)return;this.charging=false;const p=clamp(this.charge,this.club==='putter'?.02:.11,1);this.shots++;this.swinging=true;this.swingTimer=0;this.shotPreview.group.visible=false;this.impactPending=true;this.whooshPending=true;this.strikePower=p;
+ releaseShot(){if(!this.charging||this.swinging||this.modal)return;this.charging=false;const p=clamp(this.charge,this.club==='putter'?.02:.11,1);this.lastPlayableShot={round:this.roundId,hole:this.index,position:this.position.clone(),shots:this.shots,club:this.club,aim:this.aim,tee:this.tee.visible};this.shots++;this.swinging=true;this.swingTimer=0;this.shotPreview.group.visible=false;this.impactPending=true;this.whooshPending=true;this.strikePower=p;
   const lie=this.world.lie(this.position.x,this.position.z);
   this.lastShotFactors=[];
   if(lie==='BUNKER')this.lastShotFactors.push('Sand reduced shot speed');
@@ -494,7 +494,7 @@ export class GolfGame{
    }
    return;
   }
-  this.coachActor?.update(dt);if(this.bagPhase){this.updateBag(dt);return}if(this.charging){this.charge=Math.min(1,this.charge+dt*.8);this.refresh()}if(this.started){if(this.swinging){this.swingTimer+=dt;const flightTime=Math.min(dt,this.swingTimer-this.ballLaunchDelay);
+  this.coachActor?.update(dt);if(this.bagPhase){this.updateBag(dt);return}if(this.charging){this.charge=Math.min(1,this.charge+dt*(this.slowSwing?.4:.8));this.refresh()}if(this.started){if(this.swinging){this.swingTimer+=dt;const flightTime=Math.min(dt,this.swingTimer-this.ballLaunchDelay);
   if(this.whooshPending&&this.swingTimer>=this.ballLaunchDelay-.16){
    this.whooshPending=false;this.onSfx('whoosh',{club:this.club,power:this.strikePower});
   }
@@ -593,7 +593,21 @@ export class GolfGame{
  this.onShotSettled?.(this.shots);
  }
  travelYards(state=this){return Math.round(Math.hypot(state.position.x-state.shotOrigin.x,state.position.z-state.shotOrigin.z)*1.75)}
+ replayShot(){
+  const shot=this.lastPlayableShot;
+  if(!shot||shot.round!==this.roundId||shot.hole!==this.index)return;
+  this.lastPlayableShot=null;this.ballMarked=false;this.shots=shot.shots;this.position.copy(shot.position);
+  this.ball.position.copy(this.position);this.ball.visible=true;this.tee.visible=shot.tee;
+  this.vel.set(0,0,0);this.aim=shot.aim;this.charge=0;this.shotShape=this.flightShape=0;this.applyClub(shot.club);
+  this.placeGolfer();this.refresh();this.moveCamera(0,true);this.notify('MULLIGAN · REPLAY YOUR SHOT');
+ }
  addressCamera(line,orbit,desired,target){
+  if(this.ballMarked){
+   const cup=this.world.holePosition,span=Math.max(3,Math.min(22,this.position.distanceTo(cup)));
+   target.copy(this.position).lerp(cup,.45);
+   desired.copy(target).addScaledVector(this.shotDirection(0).applyAxisAngle(new THREE.Vector3(0,1,0),orbit),-(3+span*.76));
+   desired.y=target.y+2.4+span*.48;return;
+  }
   if(this.club==='putter'){
    const cup=this.world.holePosition;
    const span=clamp(Math.hypot(cup.x-this.position.x,cup.z-this.position.z),1.2,9);
@@ -656,6 +670,12 @@ export class GolfGame{
   window.addEventListener('keydown',event=>{
    if(this.cartTrip&&event.code==='Space'){event.preventDefault();if(!event.repeat)this.finishCartTrip();return;}
    if(!this.started||this.spectating||this.modal||event.defaultPrevented||event.target.closest?.('input,select,textarea,dialog,#touchSwing')||$('tutorialOverlay')?.matches(':not(.hidden)'))return;
+   if(this.ballMarked){
+    if(['ArrowLeft','KeyA','ArrowRight','KeyD','Space'].includes(event.code))event.preventDefault();
+    if(event.code==='ArrowLeft'||event.code==='KeyA')this.orbit-=.13;
+    if(event.code==='ArrowRight'||event.code==='KeyD')this.orbit+=.13;
+    return;
+   }
    if(['Space','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
    if(event.code==='Space'&&!event.repeat)keyboardCharging=this.startCharge();
    if(event.code==='ArrowLeft'||event.code==='KeyA')this.aimDelta(-2);
@@ -684,5 +704,3 @@ export class GolfGame{
   window.addEventListener('pointercancel',stopDrag);
  }
 }
-
-

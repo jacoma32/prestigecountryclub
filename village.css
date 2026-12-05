@@ -60,3 +60,11 @@ body:not(.touch-golf) .touch-shot-controls,body:not(.touch-golf) #townPad{displa
 #villageBody .market-item{display:flex;align-items:center;gap:.8rem;min-height:64px}
 .market-item img{width:clamp(76px,24vw,118px);height:auto;flex:none;border-radius:3px}
 .market-item:disabled img{opacity:1}
+#greenTools{position:absolute;top:clamp(70px,13vh,115px);right:max(12px,env(safe-area-inset-right));z-index:50;display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap;max-width:65%;pointer-events:none}
+#greenTools button{pointer-events:auto;touch-action:manipulation;padding:.45rem .65rem}#greenTools [hidden]{display:none!important}
+#guidePace{background:#20382c;color:#ffdd84;padding:.4rem}
+.locker-market{margin:.75rem 0}.locker-market summary{cursor:pointer}.locker-market[open] #lockerMarket{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.4rem;max-height:40vh;overflow:auto;padding:.4rem}
+#lockerMarket>p,#lockerMarket>.market-tabs{grid-column:1/-1}
+.market-item small{display:block;margin-top:.35rem;line-height:1.35}.locker-market .market-item{display:flex;align-items:center;gap:.5rem;text-align:left}
+@media(max-width:650px){#greenTools{top:20%;max-width:80%}#greenTools button{font-size:12px}}
+body:has(#practiceReposition:not([hidden])) #greenTools{top:calc(16% + 46px)}

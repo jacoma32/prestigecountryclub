@@ -1,3 +1,4 @@
+import {foodPower} from './food-powers.js';
 export const shelves={
  food:'Picnic counter',tee:'Colored tee packs',marker:'Ball markers',towel:'Bag towels',card:'Course postcards'
 };
@@ -32,7 +33,10 @@ export function marketChange(wallet,id,action){
   wallet.credits-=item.price;m.counts[id]=count+1;
  }else if(action==='use'){
   if(!count)throw Error('Pick this up at the market first.');
-  if(item.slot==='food')m.counts[id]--;
+  if(item.slot==='food'){
+   if(m.readyPower)throw Error('Use your saved power-up before eating another food.');
+   m.counts[id]--;m.readyPower=foodPower(id);
+  }
   else m.selected[item.slot]=m.selected[item.slot]===id?null:id;
  }else throw Error('Unknown market action.');
 }

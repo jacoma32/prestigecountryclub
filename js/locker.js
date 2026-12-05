@@ -1,4 +1,5 @@
-import {marketItem,marketStock,marketChange} from './market-catalog.js?v=aisles2';
+import {spendPower} from './food-powers.js';
+import {marketItem,marketStock,marketChange} from './market-catalog.js?v=foodpowers1';
 import {customItem} from './club-design.js?v=shirt300';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
@@ -101,6 +102,7 @@ function normalizeWallet(saved, readSlot, developer=false){
  }
  return state;
 }
+export function activateFoodPower(round,hole,kind){return update(w=>spendPower(marketStock(w),round,hole,kind))}
 export function changeMarket(id,action){return update(w=>marketChange(w,id,action))}
 function update(change){
  const cloud = playerSave();

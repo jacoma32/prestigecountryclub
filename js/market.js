@@ -1,37 +1,37 @@
-import {marketGoods,marketStock,shelves,foodShape,courseOf} from './market-catalog.js?v=aisles2';
-import {wallet,changeMarket} from './locker.js?v=aisles2';
+import {foodPower,powers} from './food-powers.js';
+import {marketGoods,marketStock,shelves,foodShape,courseOf} from './market-catalog.js?v=foodpowers1';
+import {wallet,changeMarket} from './locker.js?v=foodpowers1';
 import {productPicture} from './market-pictures.js';
-export function openMarket(town,section,refresh){
+export function openMarket(town,section,refresh,inline){
  const shelf=section==='pouch'?'Market purchases':section==='home'?'Postcard display':section==='picnic'?'Picnic bag':(shelves[section]||'Village Market');
- town.speak(shelf,'');
- const body=document.getElementById('villageBody');
- let category=shelves[section]?section:'food',busy=false;
+ if(!inline)town.speak(shelf,'');
+ const body=inline||document.getElementById('villageBody');
+ let category=inline?.dataset.category||(shelves[section]?section:'food'),busy=false;
  function draw(message=''){
   const data=wallet(),m=marketStock(data),buying=!['home','pouch','picnic'].includes(section);
   body.replaceChildren();
-  const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||data.credits+' coins';
+  const status=document.createElement('p');status.setAttribute('role','status');status.textContent=message||(m.readyPower?'Ready to use: '+powers[m.readyPower].name:data.credits+' coins');
   body.append(status);
   const tabs=document.createElement('div');tabs.className='market-tabs';
   if(section==='checkout'||section==='pouch'){
-   for(const [key,title] of Object.entries(shelves)){const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=category===key;b.onclick=()=>{if(!busy){category=key;draw()}};tabs.append(b)}body.append(tabs);
+   for(const [key,title] of Object.entries(shelves)){const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=category===key;b.onclick=()=>{if(!busy){category=key;if(inline)inline.dataset.category=key;draw()}};tabs.append(b)}body.append(tabs);
   }
   const goods=marketGoods.filter(i=>i.slot===(section==='home'?'card':section==='picnic'?'food':category)&&(buying||m.counts[i.id]>0));
   if(!goods.length){const p=document.createElement('p');p.textContent='Pick something up at the Village Market first.';body.append(p)}
   for(const i of goods){
    const count=m.counts[i.id]||0,selected=m.selected[i.slot]===i.id,locked=i.slot==='card'&&!m.finished.includes(courseOf(i.id));
    const b=document.createElement('button');b.type='button';b.className='glass market-item';b.style.borderLeft='5px solid '+i.color;
-   let action=i.slot==='food'?(section==='picnic'?(foodShape(i.id)==='drink'?'Drink':'Eat'):'Carry to a bench or picnic table'):i.slot==='card'?(selected?'Take down':'Display at home'):(selected?'Unequip':'Equip');
-   b.disabled=buying?(locked||data.credits<i.price||(i.slot!=='food'&&count>0)):false;
+   let action=i.slot==='food'?(foodShape(i.id)==='drink'?'Drink':'Eat'):i.slot==='card'?(selected?'Take down':'Display at home'):(selected?'Unequip':'Equip');
+   b.disabled=buying?(locked||data.credits<i.price||(i.slot!=='food'&&count>0)):(i.slot==='food'&&!!m.readyPower);
    b.textContent=i.name+' · '+(buying?(locked?'Finish this course to unlock':count&&i.slot!=='food'?'Owned':i.price+' coins'):(action+(i.slot==='food'?' ('+count+')':'')));
-   const caption=document.createElement('span');caption.textContent=b.textContent;
+   const caption=document.createElement('span');caption.textContent=b.textContent;if(i.slot==='food'){const detail=document.createElement('small');detail.textContent=powers[foodPower(i.id)].description+' One power-up per round.';caption.append(detail)}
    b.replaceChildren(productPicture(i),caption);
    b.onclick=async()=>{
     if(busy)return;busy=true;b.disabled=true;
     try{
-     if(!buying&&i.slot==='food'&&section!=='picnic'){town.carrySnack(i);draw('Carrying '+i.name+'. Take a seat and open your picnic bag.');return}
      await changeMarket(i.id,buying?'buy':'use');refresh();
      if(buying&&i.slot==='food')town.carrySnack(i);
-     if(!buying&&i.slot==='food'){town.carrySnack(i);town.snackUntil=town.time+3;if(body.contains(b))document.getElementById('villageDialog').close();return}
+     if(section==='picnic'&&i.slot==='food'){town.carrySnack(i);town.snackUntil=town.time+3;if(body.contains(b))document.getElementById('villageDialog').close();return}
      if(body.contains(b))draw(buying?i.name+' added to your purchases.':i.slot==='food'?'Enjoy your '+i.name.toLowerCase()+'!':'Display and equipment updated.');
     }catch(e){if(body.contains(b))draw(e.message)}finally{busy=false}
    };body.append(b);

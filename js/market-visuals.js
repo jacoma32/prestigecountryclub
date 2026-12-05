@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {marketItem,courseOf,foodShape,markerSymbols} from './market-catalog.js?v=aisles2';
+import {marketItem,courseOf,foodShape,markerSymbols} from './market-catalog.js?v=foodpowers1';
 
 function shape(geo,color,x,y,z){
  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.84}));m.position.set(x,y,z);return m;
@@ -36,7 +36,7 @@ export function postcard(item){
  });
 }
 export function syncMarketGear(game,town,selected){
- const tee=marketItem(selected.tee),towel=marketItem(selected.towel),marker=marketItem(selected.marker);
+ const tee=marketItem(selected.tee),towel=marketItem(selected.towel),marker=marketItem(selected.marker)||{id:'standard',color:'#9b8769'};
  game.tee.children[0].material.color.set(tee?.color||0xe0b480);
  if(!game.marketTowel){
   const cloth=new T.PlaneGeometry(.22,.39,10,8),pos=cloth.attributes.position;
@@ -49,8 +49,8 @@ export function syncMarketGear(game,town,selected){
   game.marketMarker?.material.map.dispose();game.marketMarker?.material.dispose();game.marketMarker?.geometry.dispose();game.marketMarker?.removeFromParent();
   game.marketMarker=null;game.marketMarkerId=marker?.id;
   if(marker){
-   const map=printedSurface(96,96,c=>{c.fillStyle=marker.color;c.fillRect(0,0,96,96);c.strokeStyle='#fff6cb';c.lineWidth=4;c.beginPath();c.arc(48,48,41,0,Math.PI*2);c.stroke();c.fillStyle='#fff6cb';c.font='bold 56px Georgia';c.textAlign='center';c.fillText(markerSymbols[marker.id],48,66)});
-   game.marketMarker=new T.Mesh(new T.CircleGeometry(.035,32),new T.MeshBasicMaterial({map}));game.marketMarker.rotation.x=-Math.PI/2;game.marketMarker.visible=false;game.scene.add(game.marketMarker);
+   const map=printedSurface(96,96,c=>{c.fillStyle=marker.color;c.fillRect(0,0,96,96);c.strokeStyle='#fff6cb';c.lineWidth=4;c.beginPath();c.arc(48,48,41,0,Math.PI*2);c.stroke();c.fillStyle='#fff6cb';c.font='bold 56px Georgia';c.textAlign='center';c.fillText(markerSymbols[marker.id]||"•",48,66)});
+   game.marketMarker=new T.Mesh(new T.CircleGeometry(.075,32),new T.MeshBasicMaterial({map,depthTest:false}));game.marketMarker.renderOrder=53;game.marketMarker.rotation.x=-Math.PI/2;game.marketMarker.visible=false;game.scene.add(game.marketMarker);
   }
  }
  if(town.cardId!==selected.card){
