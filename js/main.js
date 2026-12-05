@@ -1,6 +1,6 @@
 import {memberFinish} from './club-design.js?v=gallery1';
 import {openStudio,placePracticeBall} from './village-services.js?v=villagecontrols1';
-import {Town} from './town.js?v=villagecontrols1';
+import {Town} from './town.js?v=mobileonly1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -17,7 +17,7 @@ import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
 import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=gallery1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
-import {golfDevice,bindTouchGolf} from './device-controls.js?v=phonehud1';
+import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
 const $=id=>document.getElementById(id);
 let account;

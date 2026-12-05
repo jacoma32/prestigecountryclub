@@ -2,12 +2,12 @@
 #home.active{display:block!important;position:fixed!important;inset:0!important;padding:0!important;max-width:none!important;overflow:hidden!important}
 #home #lobbyStage{position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;overflow:hidden;border:0;background:#bdd3df}
 #lobbyStage canvas{display:block;width:100%;height:100%}
-#townPlace,#townHelp,#townPad,#villagePrompt{position:absolute;z-index:4}
+#townPlace,#townHelp,#townPad,#villagePrompt,#villageKeyHint{position:absolute;z-index:4}
 #townPlace,#townHelp{color:#fff6dc;text-shadow:0 2px 4px #13251e;background:#10271fe8;border:1px solid #a9986b77;padding:.55rem .85rem;pointer-events:none}
 #townPlace{left:3vw;top:max(95px,15vh);font:600 clamp(18px,2vw,28px) 'Cormorant Garamond',Georgia,serif}
 #townHelp{bottom:max(14px,env(safe-area-inset-bottom));left:3vw;font:500 13px Outfit,sans-serif}
-#villagePrompt{transform:translate(-50%,-100%);font:600 13px Outfit,sans-serif;background:#152a22ef;color:#fff7df;border:1px solid #c4ad72;padding:.48rem .75rem;max-width:65%;border-radius:5px;cursor:pointer}
-#villagePrompt[hidden],#backToVillage[hidden],#home .party-menu[hidden],.gear-categories button[hidden]{display:none!important}
+#villagePrompt,#villageKeyHint{transform:translate(-50%,-100%);font:600 13px Outfit,sans-serif;background:#152a22ef;color:#fff7df;border:1px solid #c4ad72;padding:.48rem .75rem;max-width:65%;border-radius:5px;cursor:pointer}
+#villageKeyHint[hidden],#villagePrompt[hidden],#backToVillage[hidden],#home .party-menu[hidden],.gear-categories button[hidden]{display:none!important}
 #backToVillage{position:fixed;right:3vw;bottom:1.3rem;z-index:48}
 #villageDialog{width:min(420px,92vw);max-height:85dvh;overflow:auto;padding:1.6rem;color:#fff8df;background:#142b22;border:1px solid #ad9963}
 #villageDialog::backdrop{background:#08160fcc}#villageDialog h2{font:600 2.2rem 'Cormorant Garamond',serif;margin:0 0 1rem}
@@ -38,3 +38,6 @@ body.is-playing #quickLocker{display:none}
 .exhibit-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:center}
 .exhibit-view img{width:100%;border-radius:4px}
 @media(max-width:450px){.exhibit-view{grid-template-columns:1fr}.exhibit-view img{max-height:24vh;object-fit:contain}}
+
+#villageKeyHint{cursor:default;pointer-events:none}
+body:not(.touch-golf) .touch-shot-controls,body:not(.touch-golf) #townPad{display:none!important}

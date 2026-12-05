@@ -1,11 +1,11 @@
-export function golfDevice(agent=navigator,coarsePointer=matchMedia('(any-pointer: coarse)').matches){
+export function golfDevice(agent=navigator){
  const {userAgent,maxTouchPoints}=agent;
  const ipad=/iPad/i.test(userAgent)||(/Macintosh/i.test(userAgent)&&maxTouchPoints>1);
  const iphone=/iPhone|iPod/i.test(userAgent);
  const androidPhone=/Android/i.test(userAgent)&&/Mobile/i.test(userAgent);
  return {
   name:ipad?'ipad':iphone?'iphone':androidPhone?'phone':'computer',
-  touch:ipad||iphone||androidPhone||(maxTouchPoints>0&&coarsePointer),
+  touch:ipad||iphone||androidPhone,
  };
 }
 
@@ -39,3 +39,4 @@ export function bindTouchGolf(game,{swing,left,right}){
  left.addEventListener('click',()=>game.aimDelta(-2));
  right.addEventListener('click',()=>game.aimDelta(2));
 }
+

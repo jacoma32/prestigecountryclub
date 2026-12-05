@@ -27,7 +27,9 @@ export class Town {
   });
   window.addEventListener('keyup',e=>this.keys.delete(e.code));
   window.addEventListener('blur',()=>this.keys.clear());
-  $('villagePrompt').onclick=()=>this.interact();
+  this.touch=$('lobbyStage').dataset.touch==='true';
+  this.hint=$(this.touch?'villagePrompt':'villageKeyHint');
+  if(this.touch)this.hint.onclick=()=>this.interact();
   for(const button of $('townPad').querySelectorAll('[data-key]')){
    button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);this.keys.add(button.dataset.key)};
    button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>this.keys.delete(button.dataset.key);
@@ -105,7 +107,7 @@ export class Town {
   this.clubName=this.actor.club.name||'TownHeldClub';this.actor.club.name=this.clubName;
  }
  leave(){
-  this.active=false;this.keys.clear();this.near=null;$('villagePrompt').hidden=true;
+  this.active=false;this.keys.clear();this.near=null;this.hint.hidden=true;
  }
  moveTo(area,x,z,yaw){
   this.area.group.visible=false;this.area=area;area.group.visible=true;
@@ -282,10 +284,10 @@ export class Town {
   const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
   this.near=null;let best=3.15;
   for(const p of points){const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best){this.near=p;best=dist}}
-  const hint=$('villagePrompt');hint.hidden=!this.near||blocked;
+  const hint=this.hint;hint.hidden=!this.near||blocked;
   if(!hint.hidden){
    const p=this.near,screen=v(p.x,p.y,p.z).project(this.camera);
-   hint.textContent=$('lobbyStage').dataset.touch==='true' ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action;
+   hint.textContent=this.touch ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action;
    hint.style.left=T.MathUtils.clamp(50+screen.x*50,17,83)+'%';hint.style.top=T.MathUtils.clamp(50-screen.y*50,17,78)+'%';
   }
   $('townPlace').textContent=a.label;
