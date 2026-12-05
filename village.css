@@ -41,3 +41,16 @@ body.is-playing #quickLocker{display:none}
 
 #villageKeyHint{cursor:default;pointer-events:none}
 body:not(.touch-golf) .touch-shot-controls,body:not(.touch-golf) #townPad{display:none!important}
+#topbar .top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:clamp(3px,.5vw,9px)}
+#topbar .top-actions a.smallbtn{text-decoration:none}
+@media(max-width:700px){#topbar .top-actions .smallbtn{font-size:10px;padding:5px 7px;min-width:0}#topbar .topmeta{display:none}}
+#developerPanel{width:min(420px,92vw);max-height:85dvh;overflow:auto;background:#142a22;color:#fff5df;border:1px solid #ab955e;padding:1.4rem}
+#developerPanel::backdrop{background:#07140dba}
+#developerPanel h2{margin:0 0 .8rem;font:600 2rem 'Cormorant Garamond',serif}
+#developerPanel form,#developerPanel label,#developerActions,#giftItems{display:grid;gap:.5rem}
+#developerPanel [hidden]{display:none!important}
+#developerPanel input,#developerPanel select,#developerPanel button{font:inherit;border-radius:4px;padding:.45rem .65rem;max-width:100%}
+#developerPanel button{background:#284538;color:white;border:1px solid #a89664;cursor:pointer}
+#developerPanel .password-control{display:flex}#developerPanel .password-control input{min-width:0;flex:1}
+#developerPanel .password-toggle svg{width:20px;height:20px}
+#developerPanel fieldset,#giftItems>div{min-width:0}#giftItems select{width:100%}

@@ -1,6 +1,7 @@
+import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=gallery1';
 import {openStudio,placePracticeBall} from './village-services.js?v=villagecontrols1';
-import {Town} from './town.js?v=mobileonly1';
+import {Town} from './town.js?v=clubtools1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -41,9 +42,12 @@ if (!account) {
  throw new Error('Sign-in required');
 }
 const { auth } = await import('./member-auth.js?v=username1');
+let signingOut=false;
 auth.onAuthStateChange((_event, session) => {
  $('quickDeveloper').hidden=session?.user?.email!=='bogeyboy@players.prestige.invalid';
- if (!session?.user?.user_metadata?.username) returnToSignIn();
+ if (!session?.user?.user_metadata?.username){
+  if(signingOut)location.replace('./');else returnToSignIn();
+ }
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 document.body.inert = false;
@@ -61,8 +65,27 @@ if(device.touch)bindTouchGolf(game,{swing:$('touchSwing'),left:$('touchAimLeft')
 game.onSfx=(event,detail)=>sound.play(event,detail);let page='home';
 const activeUser=account;
 $('lobbyStage').dataset.touch=String(device.touch);
+$('gameSignOut').onclick=async()=>{
+ signingOut=true;
+ $('gameSignOut').disabled=true;
+ try{
+  const {error}=await auth.signOut({scope:'local'});
+  if(error)throw error;
+  location.replace('./');
+ }catch{
+  signingOut=false;$('gameSignOut').disabled=false;
+  town.speak('Sign out','Sign-out failed. Please try again.');
+ }
+};
+bindDeveloperTools(enabled=>{
+ clearTimeout(developerTimer);
+ playerSave().developerUntil=enabled?Date.now()+30*60*1000:0;
+ applyGear();renderGear();
+ if(enabled)developerTimer=setTimeout(()=>{applyGear();renderGear()},30*60*1000+50);
+});
+let developerTimer;
 const developerRemaining=playerSave().developerUntil-Date.now();
-if(developerRemaining>0)setTimeout(()=>{applyGear();renderGear();},developerRemaining+50);
+if(developerRemaining>0)developerTimer=setTimeout(()=>{applyGear();renderGear();},developerRemaining+50);
 const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
 let boutique=false,ballsOnly=false;
@@ -600,5 +623,3 @@ function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();
  sun.target.position.copy(lightTarget);sun.position.copy(lightTarget).add(sunOffset);renderer.render(scene,camera)}window.addEventListener('resize',sizeCanvas);showPage('home');loop();
 window.dispatchEvent(new Event('pcc-game-ready'));
 (async()=>{$('loader').classList.add('hidden');refreshTags();try{await equip()}catch(e){console.warn('Golfer preview unavailable:',e);$('modelSource').textContent='MODEL WILL LOAD WHEN ASSETS ARE AVAILABLE'}})();
-
-

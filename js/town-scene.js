@@ -1,3 +1,4 @@
+import {addRangeDecor} from './range-decor.js';
 import {exhibits,makeReplica,inspectReplica} from './museum.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -470,6 +471,8 @@ export function buildTown(town){
  person(-8,-4,'Riley',['A draw curves less than a hook. Try both on the range.','A bunker takes distance off your shot.']);
  person(6,6,'Jamie',['Welcome to the dining room. The terrace tables catch the afternoon sun.']);
  for(const x of [-12,-8])point(x,5,'sit in the lounge',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,4)});
+ addRangeDecor(group,[-6,0,9],[-10,0,10]);
+ area.blocks.push([-11.2,-8.8,8.5,11.8],[-7.4,-5.65,8.65,9.4]);
  point(-4,8,'visit the practice range',()=>town.action('range'));sign('PRACTICE RANGE',-4,1.75,8,2.5);
  staircase('CHAMPIONS GALLERY',()=>town.moveTo(town.areas.gallery,0,4,Math.PI));
  person(2,-8.6,'Lee',['Welcome to the starter desk. Pick a course whenever you are ready.']);
@@ -492,7 +495,7 @@ export function buildTown(town){
  for(const a of Object.values(town.areas)){
   const batches=new Map();
   for(const object of [...a.group.children]){
-   if(!object.isMesh||object.userData.dynamic)continue;
+   if(!object.isMesh||object.isInstancedMesh||object.userData.dynamic)continue;
    object.updateMatrix();
    const geometry=object.geometry.index?object.geometry.toNonIndexed():object.geometry.clone();
    geometry.applyMatrix4(object.matrix);
@@ -508,5 +511,3 @@ export function buildTown(town){
  }
  return outdoors;
 }
-
-

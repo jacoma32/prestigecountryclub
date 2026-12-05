@@ -1,4 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081713"><link rel="icon" href="./assets/prestige-crest.webp" type="image/webp"><title>PRESTIGE COUNTRY CLUB — Where Legends Tee Off</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./style.css?v=prestige"><link rel="stylesheet" href="./style-v4.css?v=whiteflag1"><link rel="stylesheet" href="./clubhouse.css?v=fullpower1"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","jszip":"https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm"}}</script><style>.watching-golf .game-bottom,.watching-golf .game-footer,.watching-golf .shot-indicator,.watching-golf #banner,.watching-golf #exitRound,.watching-golf #bagPanel{visibility:hidden}#nextHole[hidden],#toClubhouse[hidden]{display:none}#cartTrip{position:fixed;z-index:100;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);padding:.7rem 1rem;text-align:center;background:#10241ded;border:1px solid #d6bc7c;border-radius:.5rem}#cartTrip p{margin:0 0 .5rem}#cartTrip kbd{margin-left:.4rem;font-size:.8em}.touch-golf #cartTrip kbd{display:none}body:has(#cartTrip:not([hidden])) .game-hud,body:has(#cartTrip:not([hidden])) .game-footer{visibility:hidden}#cartTripFade{position:fixed;inset:0;z-index:99;background:#08140f;opacity:0;pointer-events:none}</style><link rel="stylesheet" href="./village.css?v=mobileonly1"></head><body inert><div id="viewport"></div><dialog id="onlinePanel" aria-labelledby="onlineTitle">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081713"><link rel="icon" href="./assets/prestige-crest.webp" type="image/webp"><title>PRESTIGE COUNTRY CLUB — Where Legends Tee Off</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./style.css?v=prestige"><link rel="stylesheet" href="./style-v4.css?v=whiteflag1"><link rel="stylesheet" href="./clubhouse.css?v=fullpower1"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","jszip":"https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm"}}</script><style>.watching-golf .game-bottom,.watching-golf .game-footer,.watching-golf .shot-indicator,.watching-golf #banner,.watching-golf #exitRound,.watching-golf #bagPanel{visibility:hidden}#nextHole[hidden],#toClubhouse[hidden]{display:none}#cartTrip{position:fixed;z-index:100;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);padding:.7rem 1rem;text-align:center;background:#10241ded;border:1px solid #d6bc7c;border-radius:.5rem}#cartTrip p{margin:0 0 .5rem}#cartTrip kbd{margin-left:.4rem;font-size:.8em}.touch-golf #cartTrip kbd{display:none}body:has(#cartTrip:not([hidden])) .game-hud,body:has(#cartTrip:not([hidden])) .game-footer{visibility:hidden}#cartTripFade{position:fixed;inset:0;z-index:99;background:#08140f;opacity:0;pointer-events:none}</style><link rel="stylesheet" href="./village.css?v=clubtools1"></head><body inert><div id="viewport"></div>    <dialog id="developerPanel" aria-labelledby="developerTitle">
+      <h2 id="developerTitle">Developer mode</h2>
+      <form id="developerUnlock" hidden>
+        <label>Developer PIN
+          <input id="developerPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+        </label>
+        <button class="button gold" type="submit">Turn developer mode on</button>
+      </form>
+      <div id="developerActions" hidden>
+        <button class="button" id="developerOff" type="button">Turn developer mode off</button>
+        <form id="developerGift">
+          <label>Recipient username<input name="username" required pattern="[A-Za-z0-9_]{3,20}"></label>
+          <label>Gift<select name="kind"><option value="coins">Coins</option><option value="item">Locker item</option></select></label>
+          <label id="giftCoins">Coins<input name="coins" type="number" value="100" min="1" max="100000" required></label>
+          <fieldset id="giftItem" hidden disabled>
+            <legend>Items to gift</legend>
+            <div id="giftItems"></div>
+            <button class="button" id="addGiftItem" type="button">＋ Add another item</button>
+          </fieldset>
+          <button class="button gold" type="submit">Send gift</button>
+        </form>
+      </div>
+      <p id="developerStatus" class="status" role="status"></p>
+    <form method="dialog"><button class="button">Close</button></form></dialog><dialog id="onlinePanel" aria-labelledby="onlineTitle">
  <div id="partyRole">
   <h2 id="onlineTitle">Are you the host?</h2>
   <div class="play-mode-actions">
@@ -52,7 +75,7 @@
   </div>
   <form method="dialog"><button type="submit" class="glass">Cancel</button></form>
 </dialog>
-<div id="topbar"><div class="player-menu"><a class="game-brand" href="./" aria-label="Prestige Country Club homepage"><img src="./assets/prestige-crest.webp" alt=""></a></div><div class="topmeta">EST. 2026 <span class="dot"></span> THE WORLD IS YOUR FAIRWAY</div><div class="top-actions"><span id="headerTag"></span><a id="quickDeveloper" class="smallbtn" href="./settings.html?from=clubhouse#developerSettings" hidden>Developer mode</a><button id="quickLocker" class="smallbtn">Locker</button><span class="smallbtn" id="creditBalance">0 COINS</span><button id="soundBtn" class="smallbtn">SOUND OFF</button></div></div>
+<div id="topbar"><div class="player-menu"><a class="game-brand" href="./" aria-label="Prestige Country Club homepage"><img src="./assets/prestige-crest.webp" alt=""></a></div><div class="topmeta">EST. 2026 <span class="dot"></span> THE WORLD IS YOUR FAIRWAY</div><div class="top-actions"><span id="headerTag"></span><button type="button" id="quickDeveloper" class="smallbtn" hidden>Developer mode</button><button id="quickLocker" class="smallbtn">Locker</button><span class="smallbtn" id="creditBalance">0 COINS</span><button id="soundBtn" class="smallbtn">SOUND OFF</button><a class="smallbtn" href="./settings.html?from=clubhouse">Settings</a><button type="button" class="smallbtn" id="gameSignOut">Sign out</button></div></div>
 <section id="home" class="page active" aria-label="Clubhouse">
 <div class="home-actions"><div class="club-title"><img src="./assets/prestige-crest.webp" alt=""><div><span>PRESTIGE COUNTRY CLUB</span><h1>The Clubhouse</h1></div></div>
 <button id="heroPlay" class="round-feature"><small>CHAMPIONSHIP GOLF</small><strong>Play Now</strong><span>5 courses &nbsp; / &nbsp; 90 holes</span><b aria-hidden="true" class="play-arrow"></b></button>
@@ -108,5 +131,4 @@
     if(!ready)issue('The 3D engine did not finish starting. You can still use the menu; the game needs a startup repair.');
   },10000);
 })();
-</script><script type="module" src="./js/main.js?v=mobileonly1"></script></body></html>
-
+</script><script type="module" src="./js/main.js?v=clubtools1"></script><script type="module" src="./js/password-visibility.js"></script></body></html>

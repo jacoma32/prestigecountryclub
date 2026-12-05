@@ -1,3 +1,4 @@
+import {addRangeDecor} from './range-decor.js';
 import {makePuttingGrid} from './putting-grid.js?v=equipment1';
 import {pinFlagMaterial} from './pin-flag.js';
 import {protectGreens} from './green-layout.js';
@@ -245,6 +246,7 @@ export class World{
   sign.position.set(x,this.groundHeight(x,z)+.9,z);sign.userData.targetMap=map;
  }
  rangeTargets(){
+  addRangeDecor(this.root,[-2.7,.06,69],[10,.05,62]);
   for(const [yards,x,color] of [[50,-6,0xe7bd63],[100,7,0xd98566],[150,0,0x8bbacd],[200,-9,0xc691af],[250,8,0xe5d999]]){
    const z=70-Math.sqrt((yards/1.75)**2-x*x);
    this.surfaceEllipse(x,z,4.8,4.8,this.mat(color),.09,false,.86);
