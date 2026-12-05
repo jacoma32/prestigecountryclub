@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=square2';
+import {buildTown} from './town-scene.js?v=museum1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -166,7 +166,12 @@ export class Town {
  }
  clear(x,z,r){
   const [l,h,t,b]=this.area.bounds,pond=this.area.lake;
-  if(pond&&((x-pond.x)/(pond.rx+r))**2+((z-pond.z)/(pond.rz+r))**2<1)return false;
+  if(pond){
+   const dx=x-pond.x,dz=z-pond.z,angle=Math.atan2(dz/pond.rz,dx/pond.rx),w=pond.shape(angle);
+   if((dx/(pond.rx*w+r))**2+(dz/(pond.rz*w+r))**2<1)return false;
+  }
+  const ring=this.area.roundabout;
+  if(this.driving&&ring&&Math.hypot(x-ring.x,z-ring.z)<ring.island+r)return false;
   return x>=l+r&&x<=h-r&&z>=t+r&&z<=b-r&&!this.area.blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);
  }
  step(renderer,dt){
@@ -243,3 +248,4 @@ export class Town {
   if(transition&&progress===1){this.transition=null;transition.finish()}
  }
 }
+

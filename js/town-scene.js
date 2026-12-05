@@ -136,53 +136,89 @@ export function buildTown(town){
   box(x,.025,(front+8)/2,3,.05,Math.abs(8-front),'#b7aa92');
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
  }
- room('outside','Prestige Village',[-110,110,-59,92]);
- box(0,-.16,15,250,.3,174,'lawn');
- for(const z of [12,78])road(-105,z,105,z);
- for(const x of [-93,2,93])road(x,-46,x,86);
- for(const z of [4.9,19.1,70.9,85.1]){
-  for(const [l,r] of [[-104,-100],[-86,-5],[9,86],[100,104]])box((l+r)/2,.04,z,r-l,.09,1.8,'#c9c2b2');
+ room('outside','Prestige Village',[-140,140,-72,108]);
+ box(0,-.16,18,310,.3,206,'lawn');
+ const squareZ=18,island=19,outer=31;
+ // Four approaches terminate at the ring and leave the civic island pedestrian-only.
+ road(-132,squareZ,-30,squareZ);road(30,squareZ,132,squareZ);
+ road(0,-66,0,-12);road(0,48,0,99);
+ for(const x of [-132,132])road(x,-60,x,99);
+ for(const z of [-60,99])road(-132,z,132,z);
+ ellipse(0,squareZ,outer,outer,island/outer,'#54575a',.046);
+ ellipse(0,squareZ,island,island,.966,stone,.062);
+ ellipse(0,squareZ,18.5,18.5,0,'#c8bc9f',.059);
+ for(let k=0;k<36;k++){
+  const a=k*Math.PI/18;
+  const dash=box(25*Math.cos(a),.061,squareZ+25*Math.sin(a),.12,.012,2.2,linen);
+  dash.rotation.y=-a;
  }
- for(const x of [-93,2,93])for(const z of [12,78]){
-  for(let n=-4;n<=4;n+=1.4)box(x+n,.058,z+7.5,.56,.012,1.75,'#e0dbcb');
+ for(const sign of [-1,1]){
+  for(let n=-4.8;n<=4.8;n+=1.35){
+   box(sign*35,.065,squareZ+n,2.2,.014,.66,linen);
+   box(n,.065,squareZ+sign*35,.66,.014,2.2,linen);
+  }
  }
- // Civic square, central bronze and a separate tiered fountain.
- box(-42,.05,44,57,.12,40,'#c4baa3');
- for(let x=-68;x<=-16;x+=4)box(x,.116,44,.045,.012,40,'#a89e8a');
- for(let z=26;z<=62;z+=4)box(-42,.117,z,57,.012,.045,'#a89e8a');
- column(-52,.35,42,3.4,.5,stone);column(-52,1.08,42,2.65,1.1,'#515953');
- area.people.push({x:-52,z:42,y:1.63,statue:true,putting:true,scale:3.3});
- area.blocks.push([-55,-49,39,45]);sign('THE FINAL PUTT',-52,1.11,44.67,2.7);
- column(-30,.35,43,3.5,.5,stone);column(-30,.63,43,3.16,.12,'#579298');
- column(-30,1.32,43,.38,1.45,stone,.64);column(-30,1.99,43,1.48,.38,stone,.56);
- const jets=[];
- for(let k=0;k<12;k++){
-  const a=k*Math.PI/6,c=Math.cos(a),d=Math.sin(a);
-  const path=new T.QuadraticBezierCurve3(new T.Vector3(-30+c*.6,2.15,43+d*.6),new T.Vector3(-30+c*1.7,3.5,43+d*1.7),new T.Vector3(-30+c*2.65,.71,43+d*2.65));
-  mesh(new T.TubeGeometry(path,18,.032,6,false),'#acd4d3',0,0,0);
-  const drop=mesh(new T.SphereGeometry(.075,8,6),'#d6edef',0,0,0);drop.userData.dynamic=true;jets.push({drop,path});
+ for(const [x,z] of [[-80,10.8],[-80,25.2],[80,10.8]])box(x,.04,z,96,.085,1.65,'#c5bcab');
+ area.roundabout={x:0,z:squareZ,island};
+ column(0,.32,squareZ,5.8,.52,stone);
+ column(0,.62,squareZ,5.46,.11,'#609399');
+ column(0,1.19,squareZ,2.5,1.16,'#455952',3.12);
+ column(0,1.87,squareZ,2.74,.24,stone);
+ area.people.push({x:0,z:squareZ,y:1.99,statue:true,putting:true,scale:3.3});
+ area.blocks.push([-5.75,5.75,squareZ-5.75,squareZ+5.75]);
+ sign('THE FINAL PUTT',0,1.17,squareZ+2.85,2.8);
+ town.jets=[];
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8,c=Math.cos(a),d=Math.sin(a);
+  const path=new T.QuadraticBezierCurve3(new T.Vector3(c*2.65,1.8,squareZ+d*2.65),new T.Vector3(c*3.9,3.8,squareZ+d*3.9),new T.Vector3(c*4.95,.69,squareZ+d*4.95));
+  mesh(new T.TubeGeometry(path,18,.036,6,false),'#b5dcdb',0,0,0);
+  const drop=mesh(new T.SphereGeometry(.075,8,6),'#dfefee',0,0,0);
+  drop.userData.dynamic=true;town.jets.push({drop,path});
  }
- town.jets=jets;area.blocks.push([-33.3,-26.7,39.7,46.3]);
- for(const [x,z] of [[-60,52],[-38,53],[-42,31],[42,66],[77,48]])bench(x,z);
- ellipse(46,44,24,16,0,'#b2ad89',.05);ellipse(46,44,23.5,15.5,0,'#507f83',.072);
- ellipse(46,44,29,20,.91,'#c8b994',.06);
- for(let k=0;k<28;k++){
-  const a=k*.89,r=.85*Math.sqrt(random());const x=46+22*r*Math.cos(a),z=44+14*r*Math.sin(a);
-  box(x,.079,z,1+random()*1.5,.008,.024,'#80a5a3');
+ for(const [x,z] of [[-9,10],[9,10],[-10,25],[10,25],[74,87],[116,72]])bench(x,z);
+ function picnic(x,z){
+  for(let i=-2;i<=2;i++)box(x,.87,z+i*.2,2.85,.12,.185,'oak');
+  for(const side of [-1,1]){
+   box(x,.47,z+side*.88,2.85,.12,.37,wood);
+   for(const dx of [-.95,.95])box(x+dx,.4,z+side*.45,.13,.92,.16,pine).rotation.x=side*.58;
+  }
+  area.blocks.push([x-1.45,x+1.45,z-1.06,z+1.06]);
+  point(x,z+1.6,'sit at the picnic table',()=>{town.heading=Math.PI;town.seat=new T.Vector3(x,.58,z+.88)});
  }
- area.lake={x:46,z:44,rx:24,rz:16};
- sign('LAKESIDE WALK',46,1.6,64.8,4);column(46,.7,64.7,.09,1.4,wood);
- person(-40,47,'Avery',['The statue captures the last putt of a championship round.','The lakeside path makes a full loop.']);
- exterior('home','Home',-45,-5,10,10);exterior('shop','Pro Shop',-12,-7,16,12);
- exterior('club','Clubhouse',28,-13,24,18);exterior('market','Market',54,-6,9,9);
- for(let x=-60;x<=60;x+=15){column(x,2.2,14.6,.074,4.4,pine);column(x,4.4,14.6,.25,.52,'#f5deb2');column(x,4.72,14.6,.32,.15,pine,.18)}
- for(const x of [-90,5,90]){
-  column(x,1.46,22,.09,2.9,pine);sign('← CIVIC SQUARE     LAKE →',x,2.54,22.1,4.3);
+ picnic(-9,19);picnic(9,19);picnic(54,84);picnic(62,86);
+ // Use one shoreline profile for the water, walking loop and collision boundary.
+ const lake={x:80,z:55,rx:38,rz:26,shape:a=>1+.09*Math.sin(3*a+.4)+.055*Math.cos(2*a-.6)};
+ area.lake=lake;
+ function lakesideStrip(inner,outer,color,height){
+  const vertices=[],indices=[];
+  for(let i=0;i<=144;i++){
+   const a=i*Math.PI/72,w=lake.shape(a),c=Math.cos(a),d=Math.sin(a);
+   for(const off of [inner,outer]){
+    vertices.push(lake.x+c*Math.max(0,lake.rx*w+off),height,lake.z+d*Math.max(0,lake.rz*w+off));
+   }
+   if(i){const j=i*2;indices.push(j-2,j,j-1,j-1,j,j+1)}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  mesh(geo,color,0,0,0);
  }
+ lakesideStrip(-50,0,'#507f83',.071);lakesideStrip(0,1.15,'#aaae89',.065);
+ lakesideStrip(2.8,3.12,'#a89979',.059);lakesideStrip(3.12,5.85,'#cfbf9c',.06);
+ lakesideStrip(5.85,6.15,'#a89979',.059);
+ for(let k=0;k<65;k++){
+  const a=k*.89,r=.83*Math.sqrt(random()),w=lake.shape(a);
+  box(lake.x+lake.rx*w*r*Math.cos(a),.08,lake.z+lake.rz*w*r*Math.sin(a),1+random()*1.8,.008,.025,'#80a5a3');
+ }
+ sign('LAKESIDE WALK',77,1.6,88,4);column(77,.7,87.9,.09,1.4,wood);
+ person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
+ exterior('home','Home',-45,-5,10,10);exterior('shop','Pro Shop',-26,-19,16,12);
+ exterior('club','Clubhouse',38,-20,24,18);exterior('market','Market',65,-8,9,9);
+ exterior('museum','Golf History Museum',-85,-7,19,13);
+ for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
+ sign('← GOLF MUSEUM     TOWN SQUARE →',-53,2.4,7,5.5);column(-53,1.18,6.9,.09,2.36,wood);
  const crown=new T.IcosahedronGeometry(1,2);
  for(let i=0;i<88;i++){
   const x=random()*170-84,z=i%2===0?87+random()*5:-28-random()*15,h=3+random()*2;
-  if(Math.abs(x-2)<8)continue;
+  if(Math.abs(x)<8||(x>30&&z>80))continue;
   column(x,h*.5,z,.13,h,wood,.28);
   const leaf=mesh(crown,i%3===0?'#4a6940':'#395b3b',x,h+.6,z);leaf.scale.set(2.3,h*.6,2);
   for(let j=0;j<3;j++){
@@ -207,6 +243,24 @@ export function buildTown(town){
   area.door=door(0,d/2-.12);
   point(0,d/2-1,'go outside',()=>town.crossDoor('outside')).door=true;
  }
+ interior('museum','Golf History Museum',22,15,'marble');
+ function exhibit(x,title,description,source){
+  box(x,.52,-2.2,3.35,1.04,1.55,wood,true);box(x,1.08,-2.2,3.44,.12,1.64,'#30473c');
+  sign(title,x,2.83,-3.05,3.7);
+  point(x,-.76,'inspect '+title,()=>town.speak(title,'Museum replica · '+description+'  Source: '+source));
+ }
+ exhibit(-6,'The Challenge Belt','At Prestwick in 1860, Willie Park Sr. won the first Open and received a leather belt with a silver buckle. Young Tom Morris earned the belt outright in 1870 with his third win in a row.','The Open');
+ const belt=mesh(new T.CylinderGeometry(.67,.67,.24,48,1,true),'#803a2c',-6,1.36,-2.2);belt.scale.z=.69;
+ box(-6,1.37,-1.73,.40,.24,.06,'#bbb9ae');
+ for(const dx of [-.45,.45])mesh(new T.SphereGeometry(.085,12,8),'#c5c4ba',-6+dx,1.37,-1.85);
+ exhibit(0,'The Claret Jug','The silver pitcher replaced the Challenge Belt. In 1873, Tom Kidd became the first Open champion to receive the finished jug.','The Open');
+ const profile=[[.29,0],[.30,.06],[.14,.10],[.11,.24],[.23,.33],[.32,.54],[.27,.72],[.14,.88],[.13,1.02],[.23,1.12]];
+ mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),40),'#b8c2bc',0,1.15,-2.2);
+ const handle=mesh(new T.TorusGeometry(.20,.032,8,24),'#aeb9b3',.24,1.90,-2.2);handle.scale.y=1.35;
+ exhibit(6,'Apollo 14 Moon Club','On February 6, 1971, Alan Shepard hit two golf balls on the Moon. His club combined a Wilson 6-iron head with a tool handle designed for collecting lunar samples.','USGA Golf Museum');
+ const shaft=box(6,1.66,-2.2,.035,1.18,.035,'#bec9c9');shaft.rotation.z=-.51;
+ box(5.72,1.17,-2.2,.22,.095,.09,'#818785');mesh(new T.SphereGeometry(.054,16,10),linen,5.49,1.21,-2);
+ person(-8,3,'Cameron',['Start with the belt, then look at the jug. Those two prizes tell the story of the early Open.']);
  interior('home','Your home',13,11,'oak');couch(-3,-2);table(3,-2);
  box(-4.7,.36,2,2.8,.64,1.8,wood,true);
  box(-4.7,.74,2,2.78,.22,1.78,linen);box(-5.6,.91,2,.66,.15,1.42,'#f4ebdb');
@@ -300,3 +354,4 @@ export function buildTown(town){
  }
  return outdoors;
 }
+

@@ -1,4 +1,4 @@
-import {Town} from './town.js?v=square2';
+import {Town} from './town.js?v=museum1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=brandgear1';
 import {gearImage} from './gear-preview.js?v=brandgear1';
