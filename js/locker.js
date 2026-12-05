@@ -1,4 +1,4 @@
-import {customItem} from './club-design.js?v=gallery1';
+import {customItem} from './club-design.js?v=shirt300';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
 import {equipmentTypes} from './club-stats.js';

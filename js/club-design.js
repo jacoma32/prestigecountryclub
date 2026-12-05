@@ -4,9 +4,10 @@ let logo;
 export function crest(){if(!logo){logo=new T.TextureLoader().load(crestURL);logo.colorSpace=T.SRGBColorSpace}return logo}
 export const patterns=['solid','stripes','dots','chevrons'];
 export const shapes=['none','star','diamond','circle'];
+export const customShirtPrice=300;
 export function customItem(id){
  const m=/^studio-(shirt|hat)-([a-f0-9]{6})-(solid|stripes|dots|chevrons)-(none|star|diamond|circle)$/.exec(id);
- return m?{id,slot:m[1],color:'#'+m[2],design:m[3],shape:m[4],brand:'Member Studio',name:'Custom '+(m[1]==='shirt'?'polo':'cap'),price:m[1]==='shirt'?100:0}:null;
+ return m?{id,slot:m[1],color:'#'+m[2],design:m[3],shape:m[4],brand:'Member Studio',name:'Custom '+(m[1]==='shirt'?'polo':'cap'),price:m[1]==='shirt'?customShirtPrice:0}:null;
 }
 export function memberFinish(material,item){
  material.color.set(item.color);

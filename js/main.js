@@ -1,6 +1,6 @@
 import {bindDeveloperTools} from './developer-panel.js';
-import {memberFinish} from './club-design.js?v=gallery1';
-import {openStudio,placePracticeBall} from './village-services.js?v=villagecontrols1';
+import {memberFinish} from './club-design.js?v=shirt300';
+import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
 import {Town} from './town.js?v=clubtools1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
@@ -16,7 +16,7 @@ import {GolfGame,shopFullPowerDistance} from './game.js?v=shortgame1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=gallery1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats} from './locker.js?v=shirt300';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
