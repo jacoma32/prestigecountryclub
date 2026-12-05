@@ -1,5 +1,5 @@
 import {spendPower} from './food-powers.js';
-import {marketItem,marketStock,marketChange} from './market-catalog.js?v=foodpowers1';
+import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
 import {customItem} from './club-design.js?v=shirt300';
 import {playerSave} from './player-save.js?v=giftbatch1';
 

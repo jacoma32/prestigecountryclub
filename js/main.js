@@ -1,6 +1,8 @@
+import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js';
+import {updateControls} from './round-controls.js';
 import {powers} from './food-powers.js';
 import {updatePuttGuide} from './putt-guide.js';
-import {openMarket} from './market.js?v=foodpowers1';
+import {openMarket} from './market.js?v=greenwalk1';
 import {syncMarketGear} from './market-visuals.js?v=foodpowers1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
@@ -16,11 +18,11 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=foodpowers1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=greenwalk1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
-import {OnlineRoom,partyLimit} from './online.js?v=friendflow1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=foodpowers1';
+import {OnlineRoom,partyLimit} from './online.js?v=greenwalk1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=greenwalk1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -124,15 +126,17 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'){game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
 
 $('picnicBag').onclick=()=>{if(town.seat)openMarket(town,'picnic',()=>{renderGear();applyGear()})};
-$('markBall').onclick=()=>{game.ballMarked=!game.ballMarked;game.orbit=0};
-$('greenLeft').onclick=()=>{game.orbit-=Math.PI/6};
-$('greenRight').onclick=()=>{game.orbit+=Math.PI/6};
+$('markBall').onclick=()=>{if(game.greenWalk)endGreenWalk(game);else beginGreenWalk(game)};
+for(const button of $('greenWalkPad').querySelectorAll('[data-walk]')){
+ button.onpointerdown=e=>{if(!game.greenWalk)return;if(button.dataset.walk==='read'||button.dataset.walk==='return'){greenAction(game,button.dataset.walk);return}e.preventDefault();button.setPointerCapture(e.pointerId);game.greenWalk.keys.add(button.dataset.walk)};
+ button.onlostpointercapture=()=>game.greenWalk?.keys.delete(button.dataset.walk);
+}
 function eligiblePower(kind){
- if(page!=='playing'||!game.started||game.course==='range'||onlineActive||game.spectating||game.swinging||game.charging||game.bagPhase||game.cartTrip||game.modal||game.placing||game.waterWait||document.querySelector('dialog[open]'))return false;
+ if(game.greenWalk||page!=='playing'||!game.started||game.course==='range'||onlineActive||game.spectating||game.swinging||game.charging||game.bagPhase||game.cartTrip||game.modal||game.placing||game.waterWait||document.querySelector('dialog[open]'))return false;
  if(kind==='retry')return !!game.lastPlayableShot;
  if(kind==='read')return game.club==='putter'&&game.world.lie(game.position.x,game.position.z)==='GREEN';
  return true;
@@ -163,7 +167,7 @@ const closeTutorial=()=>{$('tutorialOverlay').classList.add('hidden');try{localS
 const openTutorial=()=>{lessonIndex=0;$('tutorialOverlay').classList.remove('hidden');renderLesson()};
 $('coachNext').onclick=()=>{if(++lessonIndex>=lessons.length)closeTutorial();else renderLesson()};$('coachSkip').onclick=closeTutorial;
 game.onPracticeCup=()=>{game.lastPlayableShot=null;placePracticeBall(game)};
-$('practiceReposition').onclick=()=>{if(!game.powerBusy){game.lastPlayableShot=null;game.ballMarked=false;placePracticeBall(game)}};
+$('practiceReposition').onclick=()=>{if(!game.powerBusy){endGreenWalk(game);game.lastPlayableShot=null;placePracticeBall(game)}};
 const start=async(name='royal',tutorial=false,length=18,checkpoint=null)=>{
  $('practiceReposition').hidden=name!=='practice';showPage('playing');$('loader').classList.remove('hidden');try{await game.begin(name,tutorial,length,checkpoint);
  if(!onlineActive&&name!=='practice'&&name!=='range'&&!checkpoint){
@@ -218,7 +222,7 @@ $('resumeSolo').onclick=()=>{
 };
 $('keepSolo').onclick=()=>{
  soloDialog.close();
- if(game.started&&page==='playing')showPage('courses');
+ if(game.started&&page==='playing')showPage('home');
 };
 $('endSolo').onclick=async()=>{
  const id=playerSave().state.soloRound?.id;
@@ -228,7 +232,7 @@ $('endSolo').onclick=async()=>{
  try{
   await playerSave().update(state=>{if(state.soloRound?.id===id)delete state.soloRound});
   soloDialog.close();
-  showPage('courses');
+  showPage(page==='playing'?'home':'courses');
  }catch{
   soloStatus.textContent='Could not end the saved round. Try again.';
  }finally{
@@ -261,8 +265,8 @@ for(const button of document.querySelectorAll('[data-course]')){
 $('rangeTab').onclick=()=>{if(room.room)endOnline();start('range',false)};$('exitRound').onclick=()=>{
  if(game.course==='practice'){showPage('home');return}
  if(!onlineActive&&playerSave().state.soloRound?.id===game.roundId)showSoloPrompt(true);
- else showPage('courses');
-};$('toClubhouse').onclick=()=>showPage('courses');$('nextHole').onclick=()=>{if(!match){if(game.index===game.roundLength)start(game.course,false,game.roundLength);else game.actionNext();}else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>{game.cancelCharge();game.openBag()};
+ else showPage('home');
+};$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match){if(game.index===game.roundLength)start(game.course,false,game.roundLength);else game.actionNext();}else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>{game.cancelCharge();game.openBag()};
 $('closeBag').onclick=()=>game.returnFromBag(game.club);
 $('bagContents').addEventListener('click',event=>{
  const button=event.target.closest('[data-pick]');
@@ -655,14 +659,11 @@ function loop(){requestAnimationFrame(loop);const elapsed=game.clock.getDelta();
  updatePuttGuide(game,read);
  $('guidePace').hidden=!read;if(read)$('guidePace').textContent='Putting line · '+game.puttGuidePower+'% power';
  const markerButton=$('markBall');markerButton.hidden=!canMark;
- if(!canMark)game.ballMarked=false;
- $('greenOrbit').hidden=!game.ballMarked;
- if(game.marketMarker){
-  game.marketMarker.visible=canMark&&game.ballMarked;
-  if(game.marketMarker.visible){game.marketMarker.position.copy(game.position);game.marketMarker.position.y=game.world.ground(game.position.x,game.position.z)+.009}
- }
- if(game.ballMarked&&!game.unmarkedScale){game.unmarkedScale=game.ball.scale.clone();game.ball.scale.setScalar(0)}
- if(!game.ballMarked&&game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}
+ if(!canMark&&game.greenWalk)endGreenWalk(game);
+ document.body.classList.toggle('reading-green',!!game.greenWalk);
+ $('greenWalkPad').hidden=!game.greenWalk||!device.touch;
+ markerButton.disabled=!!game.greenWalk&&game.greenWalk.phase!=='walk';
+ updateControls(game,page);
  const label=game.ballMarked?'Replace ball':'Place ball marker';if(markerButton.textContent!==label)markerButton.textContent=label;
  holeMap.update(game,page==='playing'&&!game.cartTrip&&gameplayPreferences.minimap);
  if(game.world.puttGrid)game.world.puttGrid.visible=(game.ballMarked||gameplayPreferences.puttingGrid)&&page==='playing'&&game.started&&(game.spectating

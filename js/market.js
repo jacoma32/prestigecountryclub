@@ -1,6 +1,6 @@
 import {foodPower,powers} from './food-powers.js';
-import {marketGoods,marketStock,shelves,foodShape,courseOf} from './market-catalog.js?v=foodpowers1';
-import {wallet,changeMarket} from './locker.js?v=foodpowers1';
+import {marketGoods,marketStock,shelves,foodShape,courseOf} from './market-catalog.js?v=greenwalk1';
+import {wallet,changeMarket} from './locker.js?v=greenwalk1';
 import {productPicture} from './market-pictures.js';
 export function openMarket(town,section,refresh,inline){
  const shelf=section==='pouch'?'Market purchases':section==='home'?'Postcard display':section==='picnic'?'Picnic bag':(shelves[section]||'Village Market');
@@ -19,7 +19,7 @@ export function openMarket(town,section,refresh,inline){
   const goods=marketGoods.filter(i=>i.slot===(section==='home'?'card':section==='picnic'?'food':category)&&(buying||m.counts[i.id]>0));
   if(!goods.length){const p=document.createElement('p');p.textContent='Pick something up at the Village Market first.';body.append(p)}
   for(const i of goods){
-   const count=m.counts[i.id]||0,selected=m.selected[i.slot]===i.id,locked=i.slot==='card'&&!m.finished.includes(courseOf(i.id));
+   const count=m.counts[i.id]||0,selected=m.selected[i.slot]===i.id,locked=i.slot==='card'&&!m.finished.includes(i.id);
    const b=document.createElement('button');b.type='button';b.className='glass market-item';b.style.borderLeft='5px solid '+i.color;
    let action=i.slot==='food'?(foodShape(i.id)==='drink'?'Drink':'Eat'):i.slot==='card'?(selected?'Take down':'Display at home'):(selected?'Unequip':'Equip');
    b.disabled=buying?(locked||data.credits<i.price||(i.slot!=='food'&&count>0)):(i.slot==='food'&&!!m.readyPower);

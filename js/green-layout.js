@@ -5,7 +5,7 @@ export function protectGreens(courses){
   for(const hole of holes){
    const pin=hole.route.at(-1),[rx,rz]=hole.green;
    // The shoreline never lies farther inland than x=35. Include the scalloped fringe.
-   if(course==='ocean'){
+   if(course==='ocean'||course==='ocean-sky'){
     const shift=Math.max(0,pin[1]+1.17*(rx+1.25)+2-35);
     for(const station of hole.route){
      const approach=Math.max(0,1-(pin[0]-station[0])/40);

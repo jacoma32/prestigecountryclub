@@ -1,7 +1,8 @@
+import {addPostcardCourses} from './postcard-courses.js';
 import {addRangeDecor} from './range-decor.js';
 import {makePuttingGrid} from './putting-grid.js?v=equipment1';
 import {pinFlagMaterial} from './pin-flag.js';
-import {protectGreens} from './green-layout.js';
+import {protectGreens} from './green-layout.js?v=greenwalk1';
 import {finishes,mow,ridgeBackdrop,plantMargins,terrainFinish,teeBoard} from './course-finish.js?v=dunes1';
 import {waterMaterial,coastalBank,shoreX} from './water.js?v=tour72';
 import {landscape,fairwayCollar,sandFinish,cartPath} from './course-landscape.js?v=bounces1';
@@ -31,6 +32,7 @@ misty:{name:'MISTY PINNACLE',type:'mountain',sky:0xa0b0b6,fog:0xaebdc1,grass:0x4
 dunes:{name:'THE DUNES',type:'desert',sky:0xb4cee0,fog:0xdfbd95,grass:0xd8ab73,rough:0xc29361,fairway:0x87a260,wind:11,holes:[]}
 };
 extendCourses(COURSES);
+addPostcardCourses(COURSES);
 protectGreens(COURSES);
 COURSES.range={...COURSES.royal,name:'DRIVING RANGE',wind:0,holes:[{
  name:'Practice tee',par:0,hint:'Pick a club and aim at a yardage marker.',
@@ -107,14 +109,15 @@ export class World{
   }
   geometry.computeVertexNormals();this.mesh(geometry,material).castShadow=false;
  }
- create(name,idx){
+ create(courseId,idx){
+  this.courseId=courseId;const c=COURSES[courseId],name=c.biome||courseId;
   this.scene.remove(this.root);
   this.root.traverse(object=>{
    object.userData.targetMap?.dispose();
    object.geometry?.dispose();
    object.material?.dispose();
    if(object.isInstancedMesh)object.dispose();
-  });this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.onCartPath=null;this.current=name;this.holeIndex=idx;const c=COURSES[name], h=c.holes[idx],finish=finishes[name]||finishes.royal;this.hole=h;this.windStrength=c.wind;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
+  });this.root=new THREE.Group();this.scene.add(this.root);this.treeContact=new TreeContact();this.onCartPath=null;this.current=name;this.holeIndex=idx;const h=c.holes[idx],finish=finishes[name]||finishes.royal;this.hole=h;this.windStrength=c.wind;this.length=h.route.at(-1)[0];this.scene.background=new THREE.Color(c.sky);
  const dome=new THREE.Mesh(new THREE.SphereGeometry(820,40,20),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:{dusk:{value:name==='misty'?1:0},horizon:{value:new THREE.Color(c.sky).lerp(new THREE.Color(0xffecc9),.42)},zenith:{value:new THREE.Color(0x518ac0)}},
   vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

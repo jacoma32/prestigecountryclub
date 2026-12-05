@@ -68,3 +68,6 @@ body:not(.touch-golf) .touch-shot-controls,body:not(.touch-golf) #townPad{displa
 .market-item small{display:block;margin-top:.35rem;line-height:1.35}.locker-market .market-item{display:flex;align-items:center;gap:.5rem;text-align:left}
 @media(max-width:650px){#greenTools{top:20%;max-width:80%}#greenTools button{font-size:12px}}
 body:has(#practiceReposition:not([hidden])) #greenTools{top:calc(16% + 46px)}
+body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:95%;background:#10271fe8;border:1px solid #a9986b77;border-radius:.35rem;padding:.42rem .7rem;gap:4px 12px;font:500 12px Outfit,sans-serif}
+#roundControls[hidden],#greenWalkPad[hidden],.reading-green .game-bottom,.reading-green .shot-indicator,.reading-green .touch-shot-controls,.reading-green #practiceReposition,.reading-green #usePower{display:none!important}
+#greenWalkPad:not([hidden]){display:grid;grid-template-columns:repeat(3,auto);gap:3px}#greenWalkPad button{touch-action:none;user-select:none;color:white;background:#18362b;border:1px solid #aa996d;border-radius:4px;padding:.48rem}

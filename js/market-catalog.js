@@ -27,7 +27,7 @@ export function marketChange(wallet,id,action){
  if(!item)throw Error('Unknown market item.');
  const count=m.counts[id]||0;
  if(action==='buy'){
-  if(item.slot==='card'&&!m.finished.includes(courseOf(id)))throw Error('Finish a round on this course first.');
+  if(item.slot==='card'&&!m.finished.includes(id))throw Error('Finish a round on this course first.');
   if(item.slot!=='food'&&count)throw Error('Already owned.');
   if(wallet.credits<item.price)throw Error('You need '+item.price+' coins.');
   wallet.credits-=item.price;m.counts[id]=count+1;
