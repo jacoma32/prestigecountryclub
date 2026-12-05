@@ -63,7 +63,7 @@ export function buildTown(town){
  }
  function room(id,label,bounds){
   group=new T.Group();group.visible=false;town.scene.add(group);
-  area={id,label,group,bounds,points:[],blocks:[],people:[]};town.areas[id]=area;
+  area={id,label,group,bounds,points:[],blocks:[],vehicleBlocks:[],people:[]};town.areas[id]=area;
  }
  function couch(x,z){
   box(x,.25,z,2.65,.48,.9,pine,true);box(x,.71,z-.43,2.65,.65,.18,pine);
@@ -106,7 +106,7 @@ export function buildTown(town){
  function ellipse(x,z,rx,rz,inner,color,height){
   const m=mesh(new T.RingGeometry(inner,1,96),color,x,height,z);m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);
  }
- function exterior(id,label,x,z,w,d){
+ function exterior(id,label,x,z,w,d,street=18){
   const front=z+d/2;
   box(x,2,z-d/2,w,4,.2,'brick');for(const side of [-1,1]){
    box(x+side*w/2,2,z,.2,4,d,'brick');
@@ -127,13 +127,41 @@ export function buildTown(town){
   const roof=mesh(new T.ConeGeometry(1,2,4),'slate',x,5.12,z);roof.rotation.y=Math.PI/4;roof.scale.set(w*.76,1,d*.78);
   box(x,.16,front+1,w*.73,.32,2,stone);
   const entry=door(x,front+.16);
+  if(id==='shop'){
+   for(const side of [-1,1]){
+    box(x+side*6,1.73,front+.13,6.2,2.5,.12,'#344842');
+    box(x+side*6,1.02,front+.36,5.8,.11,.39,wood);
+    for(let i=-1;i<=1;i++){
+     const px=x+side*6+i*1.46;
+     if(side<0){
+      const cloth=['#c9b58e','#416954','#b17d70'][i+1];
+      box(px,1.84,front+.31,.57,.75,.14,cloth);
+      for(const dir of [-1,1])box(px+dir*.33,2.06,front+.32,.24,.26,.14,cloth).rotation.z=dir*.38;
+     }else{
+      const shaft=box(px,1.73,front+.35,.035,1.3,.04,'#bbc4bf');shaft.rotation.z=-.12;
+      box(px-.04,1.1,front+.36,.2,.11,.10,'#626f69');
+     }
+    }
+    const glazing=new T.Mesh(new T.PlaneGeometry(6.2,2.5),new T.MeshStandardMaterial({color:0xbcd4d9,transparent:true,opacity:.16,depthWrite:false,roughness:.15}));
+    glazing.position.set(x+side*6,1.73,front+.46);group.add(glazing);
+    for(let i=-2;i<=2;i++)box(x+side*6+i*1.12,1.73,front+.25,.075,2.52,.08,wood);
+    const awning=box(x+side*6,3.12,front+.72,6.6,.12,1.55,pine);awning.rotation.x=.16;
+   }
+  }
+  if(id==='club'){
+   box(x,3.65,front+1.7,14,.4,4,stone);
+   for(const dx of [-6,-4,4,6]){column(x+dx,1.83,front+3,.34,3.35,stone,.41);column(x+dx,.20,front+3,.53,.35,stone)}
+   area.vehicleBlocks.push([x-7,x+7,front,front+3.6]);
+   for(const dx of [-12,12]){box(x+dx,4.9,z,5.4,2.3,5.5,'brick');const peak=mesh(new T.ConeGeometry(4.45,2.5,4),pine,x+dx,7.1,z);peak.rotation.y=Math.PI/4}
+  }
   for(const s of [-1,1]){
    const wx=x+s*w*.31;box(wx,2,front+.1,2.5,1.65,.12,'#547573');
    box(wx,2,front+.19,.09,1.68,.09,linen);box(wx,2,front+.19,2.5,.09,.09,linen);
    column(x+s*2.15,1.64,front+1.55,.16,3.2,stone,.22);
   }
-  box(x,3.31,front+.88,5.1,.27,2.45,stone);sign(label,x,3.60,front+.19,Math.min(6.2,w*.68));
-  box(x,.025,(front+8)/2,3,.05,Math.abs(8-front),'#b7aa92');
+  box(x,3.31,front+.88,5.1,.27,2.45,stone);sign(label,x,3.68,front+(id==='club'?3.77:.19),id==='shop'||id==='club'?8.2:Math.min(6.2,w*.68));
+  box(x,.025,(front+street-6)/2,3,.05,Math.abs(street-6-front),'#b7aa92');
+  area.vehicleBlocks.push([x-w*.365,x+w*.365,front,front+2]);
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
  }
  room('outside','Prestige Village',[-140,140,-72,108]);
@@ -143,6 +171,7 @@ export function buildTown(town){
  road(-132,squareZ,-30,squareZ);road(30,squareZ,132,squareZ);
  road(0,-66,0,-12);road(0,48,0,99);
  for(const x of [-132,132])road(x,-60,x,99);
+ road(0,-32,132,-32);
  for(const z of [-60,99])road(-132,z,132,z);
  ellipse(0,squareZ,outer,outer,island/outer,'#54575a',.046);
  ellipse(0,squareZ,island,island,.966,stone,.062);
@@ -210,15 +239,16 @@ export function buildTown(town){
  }
  sign('LAKESIDE WALK',77,1.6,88,4);column(77,.7,87.9,.09,1.4,wood);
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
- exterior('home','Home',-45,-5,10,10);exterior('shop','Pro Shop',-26,-19,16,12);
- exterior('club','Clubhouse',38,-20,24,18);exterior('market','Market',65,-8,9,9);
+ exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
+ exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
  exterior('museum','Golf History Museum',-85,-7,19,13);
- for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
+ for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){area.vehicleBlocks.push([x-.12,x+.12,9.88,10.12]);column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
  sign('← GOLF MUSEUM     TOWN SQUARE →',-53,2.4,7,5.5);column(-53,1.18,6.9,.09,2.36,wood);
  const crown=new T.IcosahedronGeometry(1,2);
  for(let i=0;i<88;i++){
   const x=random()*170-84,z=i%2===0?87+random()*5:-28-random()*15,h=3+random()*2;
-  if(Math.abs(x)<8||(x>30&&z>80))continue;
+  if(Math.abs(x)<8||(x>30&&z>80)||(x>22&&z<0)||(x<-20&&x>-60&&z>80))continue;
+  area.vehicleBlocks.push([x-.29,x+.29,z-.29,z+.29]);
   column(x,h*.5,z,.13,h,wood,.28);
   const leaf=mesh(crown,i%3===0?'#4a6940':'#395b3b',x,h+.6,z);leaf.scale.set(2.3,h*.6,2);
   for(let j=0;j<3;j++){
@@ -228,6 +258,19 @@ export function buildTown(town){
   }
  }
  for(let i=0;i<18;i++){const hill=mesh(crown,'#6e855f',i*12-100,-4,-54-random()*12);hill.scale.set(17,8+random()*8,14)}
+ // Short-game lawn, approached from the west side of the square.
+ ellipse(-66,51,22,18,0,'#618653',.06);ellipse(-66,51,11,9,0,'#91b274',.085);
+ for(const [dx,dz] of [[-14,0],[14,0],[0,-12],[0,12]])ellipse(-66+dx,51+dz,3.8,2.6,0,'#d6bd89',.09);
+ column(-66,1.3,51,.035,2.6,linen);box(-65.57,2.35,51,.82,.45,.035,linen);
+ sign('SHORT GAME GREEN',-46,1.75,52,4.2);point(-46,53,'enter putting & chipping practice',()=>town.action('practice'));
+ function kiosk(x,z,title,action,canopy){
+  box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
+  for(const dx of [-1.55,1.55])column(x+dx,1.8,z,.06,1.55,brass);
+  box(x,2.59,z,3.95,.19,2.45,canopy);sign(title,x,2.29,z+.74,3.15);
+  point(x,z+1.55,action==='studio'?'design a shirt or hat':'shop golf balls',()=>town.action(action));
+ }
+ kiosk(-10,16,'MEMBER STUDIO','studio','#715240');kiosk(10,16,'BALL SHOP','ballshop',pine);
+ for(let i=0;i<5;i++)mesh(new T.SphereGeometry(.11,12,8),[linen,'#c3da89','#f5c255','#c3d9ef','#dba090'][i],9+i*.4,1.33,16);
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
  sign('PRO SHOP     •     CLUBHOUSE    →',-39,1.9,2.9,4.4);
@@ -261,7 +304,10 @@ export function buildTown(town){
  const shaft=box(6,1.66,-2.2,.035,1.18,.035,'#bec9c9');shaft.rotation.z=-.51;
  box(5.72,1.17,-2.2,.22,.095,.09,'#818785');mesh(new T.SphereGeometry(.054,16,10),linen,5.49,1.21,-2);
  person(-8,3,'Cameron',['Start with the belt, then look at the jug. Those two prizes tell the story of the early Open.']);
- interior('home','Your home',13,11,'oak');couch(-3,-2);table(3,-2);
+ interior('home','Your home',13,11,'oak');
+ for(const side of [-1,1])box(side*3.68,1.8,5.5,5.58,3.6,.15,stone);
+ box(0,3.15,5.5,1.85,.9,.15,stone);
+ couch(-3,-2);table(3,-2);
  box(-4.7,.36,2,2.8,.64,1.8,wood,true);
  box(-4.7,.74,2,2.78,.22,1.78,linen);box(-5.6,.91,2,.66,.15,1.42,'#f4ebdb');
  box(-4.25,.88,2,1.72,.12,1.78,'#526e65');
@@ -306,7 +352,13 @@ export function buildTown(town){
   for(const y of [.45,1.12,1.8])box(x,y,1,1.2,.1,3.2,wood,true);
   for(let i=0;i<9;i++)box(x,.58+Math.floor(i/3)*.68,-.1+i%3*.86,.73,.16,.59,['#2e594c','#ded2aa','#a16f59'][i%3]);
  }
- interior('club','Prestige Clubhouse',30,24,'marble');
+ interior('club','Prestige Clubhouse',36,29,'marble');
+ box(0,.041,8.7,4.4,.055,8.5,'#71483f');
+ for(const x of [-2,2])box(x,.073,8.7,.045,.011,8.3,brass);
+ const crestMap=new T.TextureLoader().load(new URL('../assets/pcc-member-crest.webp',import.meta.url).href);
+ crestMap.colorSpace=T.SRGBColorSpace;
+ const emblem=new T.Mesh(new T.PlaneGeometry(3.6,3.6),new T.MeshStandardMaterial({map:crestMap,transparent:true,alphaTest:.08,roughness:1}));
+ emblem.rotation.x=-Math.PI/2;emblem.position.set(0,.082,9);group.add(emblem);
  for(const x of [-10,10])for(const z of [-7,3]){column(x,1.85,z,.29,3.7,stone,.37);column(x,.14,z,.49,.28,brass)}
  for(const z of [-6,3]){
   box(-5.8,1.45,z,.22,2.9,4.6,'oak',true);
@@ -354,4 +406,5 @@ export function buildTown(town){
  }
  return outdoors;
 }
+
 

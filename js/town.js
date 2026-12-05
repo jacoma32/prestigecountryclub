@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=museum1';
+import {buildTown} from './town-scene.js?v=shortgame1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -170,6 +170,7 @@ export class Town {
    const dx=x-pond.x,dz=z-pond.z,angle=Math.atan2(dz/pond.rz,dx/pond.rx),w=pond.shape(angle);
    if((dx/(pond.rx*w+r))**2+(dz/(pond.rz*w+r))**2<1)return false;
   }
+  if(this.driving&&this.area.vehicleBlocks.some(([l,h,t,b])=>x>l-r&&x<h+r&&z>t-r&&z<b+r))return false;
   const ring=this.area.roundabout;
   if(this.driving&&ring&&Math.hypot(x-ring.x,z-ring.z)<ring.island+r)return false;
   return x>=l+r&&x<=h-r&&z>=t+r&&z<=b-r&&!this.area.blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);
@@ -184,6 +185,7 @@ export class Town {
    this.location.lerpVectors(transition.start,transition.end,T.MathUtils.smoothstep(progress,0,1));
   }
   const a=this.area;
+  const indoors=a.id!=='outside';this.scene.background.set(indoors?0xd9cdb8:0xc4d8e0);this.scene.fog.density=indoors?0:.008;
   if(a.id==='outside')for(const [i,jet] of this.jets.entries())jet.drop.position.copy(jet.path.getPoint((this.time*.8+i/12)%1));
   if(blocked)this.keys.clear();
   const held=dir=>Object.keys(keys).some(k=>keys[k]===dir&&this.keys.has(k));
@@ -193,7 +195,7 @@ export class Town {
   if(this.seat&&(gas||turn))this.seat=null;
   this.speed=T.MathUtils.damp(this.speed,goal,this.driving?3:12,dt);
   const pos=this.driving?this.car.position:this.location;
-  const dx=Math.sin(this.heading)*this.speed*dt,dz=Math.cos(this.heading)*this.speed*dt,r=this.driving?1.12:.32;
+  const dx=Math.sin(this.heading)*this.speed*dt,dz=Math.cos(this.heading)*this.speed*dt,r=this.driving?1.49:.32;
   if(this.clear(pos.x+dx,pos.z,r))pos.x+=dx;
   if(this.clear(pos.x,pos.z+dz,r))pos.z+=dz;
   const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?'walk':'idle';
@@ -248,4 +250,5 @@ export class Town {
   if(transition&&progress===1){this.transition=null;transition.finish()}
  }
 }
+
 

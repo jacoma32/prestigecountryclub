@@ -1,3 +1,4 @@
+import {customItem} from './club-design.js';
 import {playerSave} from './player-save.js?v=giftbatch1';
 
 import {equipmentTypes} from './club-stats.js';
@@ -12,8 +13,12 @@ const defaults=Object.fromEntries(brandedGear.filter(item=>item.price===0).map(i
 export const catalog=[
  ...brandedGear,
  {id:'pcc-village-cap',slot:'hat',brand:'PCC',name:'Members Crest Cap',price:75,color:'#214534'},
- {id:'pcc-village-polo',slot:'shirt',brand:'PCC',name:'Founders Stripe Polo',price:125,color:'#e5ddc7',pattern:'pinstripe'},
+ {id:'pcc-village-polo',slot:'shirt',brand:'PCC',name:'Founders Stripe Polo',price:125,color:'#e5ddc7',pattern:'pinstripe',design:'stripes'},
  {id:'pcc-village-bag',slot:'bag',brand:'PCC',name:'Clubhouse Stand Bag',price:190,color:'#234738',trim:'#bd9a58',stand:true},
+ ...['Laurel','Marina','Sandstone','Claret','Mist','Midnight','Honey','Ocean','Spruce'].map((name,i)=>({id:'pcc-polo-'+i,slot:'shirt',brand:'PCC',name:name+' Crest Polo',price:85+i*5,color:['#476844','#517b9d','#cdb98c','#803f49','#bbbfb1','#343e50','#b29855','#308082','#335c48'][i],design:['stripes','dots','solid','chevrons'][i%4]})),
+ ...['Sand','Ocean','Claret','Pearl','Charcoal','Laurel'].map((name,i)=>({id:'pcc-cap-'+i,slot:'hat',brand:'PCC',name:name+' Crest Cap',price:60+i*5,color:['#c6b185','#4d7391','#7b3845','#dddacf','#444944','#465e40'][i],design:i%2?'solid':'stripes'})),
+ ...['Links','Marina'].map((name,i)=>({id:'pcc-bag-'+i,slot:'bag',brand:'PCC',name:name+' Crest Bag',price:165+i*15,color:i?'#33556d':'#4d6045',trim:'#c3ab76',stand:true})),
+ ...['Tour White','Sunrise','Glacier','Laurel','Coral'].map((name,i)=>({id:'pcc-ball-'+i,slot:'ball',brand:'PCC',name,price:35+i*5,color:['#fffcec','#ffd44c','#bce6f5','#c7df96','#ff9390'][i],design:['line','dots','rings','line','dots'][i]})),
  {id:'custom',slot:'shirt',name:'Creator polo',price:0,color:null},
  {id:'white',slot:'ball',name:'Classic white',price:0,color:'#f9f9f3'},
  {id:'links',slot:'shirt',name:'Links pinstripe',price:70,pattern:'pinstripe'},
@@ -57,7 +62,7 @@ export const catalog=[
  {id:'copper-set',slot:'clubs',name:'Brushed copper set',price:170,color:'#ce8b60',accent:'#773b26'}
 ];
 const products=new Map(catalog.map(item=>[item.id,item]));
-export const itemById=id=>products.get(id);
+export const itemById=id=>products.get(id)??customItem(id);
 const clubSlots=['clubs','driver','wood','hybrid','irons','wedges','putter'];
 export function clubLoadout(equipped){
  const loadout={clubs:'club-set'};
@@ -171,3 +176,6 @@ export function fitClub(id,type,stat){
   club[stat]=5;
  });
 }
+
+
+export function saveDesign(id){if(!customItem(id))throw Error('Invalid design');return update(state=>{if(!state.owned.includes(id))state.owned.push(id)})}

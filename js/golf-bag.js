@@ -1,5 +1,5 @@
-import {gearLogo} from './gear-logos.js?v=brandgear1';
-import {clubChoice} from './locker.js?v=brandgear1';
+import {gearLogo} from './gear-logos.js?v=shortgame1';
+import {clubChoice} from './locker.js?v=shortgame1';
 import {clubModel,heelSocket,setClubFinish} from './club-model.js?v=proshop1';
 import * as T from 'three';
 
@@ -74,7 +74,7 @@ export function buildBag(){
  label.visible=false;legs.forEach(leg=>{leg.visible=false});
  bag.visible=false;return {bag,heads,setFinish(item,clubs){
   leather.color.set(item.color);trim.color.set(item.trim);
-  label.visible=!!item.brand;
+  label.visible=!!item.brand;label.scale.set(item.brand==='PCC'?.60:1,item.brand==='PCC'?1.92:1,1);
   if(item.brand){
    const map=gearLogo(item.brand,trim.color.getHSL({}).l>.57);
    if(label.material.map!==map){label.material.map=map;label.material.needsUpdate=true}
@@ -83,3 +83,4 @@ export function buildBag(){
   heads.forEach(head=>setClubFinish(head,clubChoice(clubs,head.userData.club)));
  }};
 }
+

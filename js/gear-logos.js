@@ -1,7 +1,9 @@
+import {crest,memberFinish} from './club-design.js';
 import * as T from 'three';
 
 const marks=new Map();
 export function gearLogo(brand,dark=false){
+ if(brand==='PCC')return crest();
  const key=brand+':'+dark;
  if(marks.has(key))return marks.get(key);
  const canvas=document.createElement('canvas');
@@ -40,7 +42,8 @@ export function gearLogo(brand,dark=false){
 }
 
 export function setHatFinish(material,item){
- material.color.set(item.color);
+ if(item.brand==='PCC'||item.brand==='Member Studio'){material.userData.hatFinish=null;memberFinish(material,item);return}
+ material.userData.memberID=null;material.color.set(item.color);
  if(material.userData.hatFinish===item.id)return;
  material.userData.hatFinish=item.id;
  const map=item.brand?gearLogo(item.brand,material.color.getHSL({}).l>.57):null;
@@ -59,3 +62,4 @@ export function setHatFinish(material,item){
  };
  material.needsUpdate=true;
 }
+

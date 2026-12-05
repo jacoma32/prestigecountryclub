@@ -1,16 +1,16 @@
 import {CartTrip} from './cart-trip.js?v=cart-polish1';
-import {clubChoice} from './locker.js?v=brandgear1';
+import {clubChoice} from './locker.js?v=shortgame1';
 import {CLUBS,clubStats} from './club-stats.js';
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';
 import {WaterSplash} from './water.js?v=coast2';
 import {WEDGES,wedgeLaunch} from './wedges.js?v=sand1';
 import {SandBurst} from './sand-burst.js';
-import {makeGolfBall} from './golf-ball.js?v=brands1';
-import {buildBag} from './golf-bag.js?v=brandgear1';
+import {makeGolfBall} from './golf-ball.js?v=shortgame1';
+import {buildBag} from './golf-bag.js?v=shortgame1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=bounces1';
+import {World,COURSES} from './world.js?v=shortgame1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -575,6 +575,7 @@ export class GolfGame{
    return;
   }
   this.ball.rotation.x+=this.vel.z*dt*1.6;this.ball.rotation.z+=this.vel.x*dt*1.6;
+  if(outcome==='cup'&&this.course==='practice'){this.swinging=false;this.vel.set(0,0,0);this.onSfx('cup');this.onPracticeCup?.();return}
   if(outcome==='cup'){this.shotFeedback('IN THE CUP');this.finishHole();return}
   if(outcome!=='rest')return;
   this.vel.set(0,0,0);this.swinging=false;this.onSfx('land');
@@ -683,4 +684,5 @@ export class GolfGame{
   window.addEventListener('pointercancel',stopDrag);
  }
 }
+
 

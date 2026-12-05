@@ -35,6 +35,11 @@ COURSES.range={...COURSES.royal,name:'DRIVING RANGE',wind:0,holes:[{
  name:'Practice tee',par:0,hint:'Pick a club and aim at a yardage marker.',
  route:[[0,0,30,0],[185,0,42,0]],green:[4,4],sand:[],water:[]
 }]};
+COURSES.practice={...COURSES.royal,name:'Village Short Game Green',wind:1,holes:[{
+ name:'Putting & chipping green',par:3,hint:'Place a ball on the green, grass or sand.',
+ route:[[0,0,9,0],[25,0,10,0],[50,0,10,0]],green:[11,9],
+ sand:[[-15,50,4,3],[15,50,4,3],[0,37,4,3],[0,63,4,3]],water:[]
+}]};
 const clamp=THREE.MathUtils.clamp;
 const rand=(n)=>{const x=Math.sin(n*178.126+78.77)*42375.935;return x-Math.floor(x)};
 const FRINGE_WIDTH=1.25,FRINGE_LIFT=.046,GREEN_LIFT=.055;
@@ -180,13 +185,14 @@ export class World{
   for(let i=0;i<v.count;i++){const z=v.getZ(i),shore=shoreX(z),x=shore+(v.getX(i)+169)*(376-shore)/338;v.setXYZ(i,x,this.groundHeight(x,z)+.08,z)}
   sea.geometry.computeVertexNormals();sea.castShadow=false;coastalBank(this,this.waterClock);
  }
- if(name!=='range')cartPath(this);
- const planting=landscape(this);
+ if(name!=='range'&&name!=='practice')cartPath(this);
+ const planting=name==='practice'?null:landscape(this);
  this.flag=new THREE.Group();const pole=this.mesh(new THREE.CylinderGeometry(.035,.045,5,8),this.mat(0xf1f1df),this.flag);pole.position.y=2.5;const flagMaterial=pinFlagMaterial(this.waterClock);
  const cloth=this.mesh(new THREE.PlaneGeometry(1.55,.78,14,5),flagMaterial,this.flag);
  cloth.position.set(.79,4.49,0);cloth.castShadow=false;
  if(name!=='range')this.treeContact.volume(this.holePosition.x,this.holePosition.y+2.5,this.holePosition.z,.04,2.5,true,true);
  this.flag.position.copy(this.holePosition);this.root.add(this.flag);
+ if(name==='practice')return this;
  plantTrees(this,planting.trees,planting.species);
  if(name==='range')this.rangeTargets();else if(name!=='dunes')frameHole(this);
  if(name!=='dunes')horizon(this);

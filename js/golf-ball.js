@@ -1,3 +1,4 @@
+import {crestURL} from './club-design.js';
 import * as T from 'three';
 
 let geometry;
@@ -54,10 +55,18 @@ export function setBallFinish(ball,item){
     ink.fillStyle='#9c2632';ink.fillText('1',x,293);ink.fillStyle='#161c23';
    }
    map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   if(item.brand==='PCC'){
+    ink.fillStyle=item.color;ink.fillRect(0,0,1024,512);ink.fillStyle='#b49758';
+    if(item.design==='dots'){for(let i=0;i<32;i++){ink.beginPath();ink.arc(i*32,180+(i%2)*142,5,0,Math.PI*2);ink.fill()}}
+    else{for(const y of item.design==='rings'?[199,306]:[306])ink.fillRect(0,y,1024,5)}
+    const texture=map,image=new Image();image.onload=()=>{for(const x of [188,700])ink.drawImage(image,x-57,196,114,114);texture.needsUpdate=true};image.src=crestURL;
+   }
    markings.set(item.id,map);
   }else map=markings.get(item.id);
  }
+ if(item.brand==='PCC')ball.material.color.set('#ffffff');
  if(ball.material.map!==map){
   ball.material.map=map;ball.material.needsUpdate=true;
  }
 }
+
