@@ -25,3 +25,10 @@
 #home #lobbyStage::before,#home #lobbyStage::after,#home::before,#home::after{display:none!important}
 
 body.is-playing #quickLocker{display:none}
+
+#townHelp{left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:.35rem;padding:.4rem .7rem;font-size:12px}
+#townHelp kbd{font:600 12px Outfit,sans-serif;color:#edd395}
+#villageDialog:has(.exhibit-view){width:min(640px,94vw)}
+.exhibit-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:center}
+.exhibit-view img{width:100%;border-radius:4px}
+@media(max-width:450px){.exhibit-view{grid-template-columns:1fr}.exhibit-view img{max-height:24vh;object-fit:contain}}

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=gallery1';
+import {buildTown} from './town-scene.js?v=exhibits1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -22,7 +22,7 @@ export class Town {
   const blocked=()=>!this.active||document.querySelector('dialog[open]');
   window.addEventListener('keydown',e=>{
    if(blocked()||e.ctrlKey||e.metaKey||e.altKey)return;
-   if(keys[e.code]){e.preventDefault();this.keys.add(e.code)}
+   if(keys[e.code]||e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();this.keys.add(e.code)}
    if(e.code==='Space'){e.preventDefault();if(!e.repeat)this.interact()}
   });
   window.addEventListener('keyup',e=>this.keys.delete(e.code));
@@ -89,7 +89,13 @@ export class Town {
     const pelvis=hip&&root.getObjectByName(hip.name);
     if(pelvis)root.position.y+=.62-pelvis.getWorldPosition(v()).y;
    }
-   this.npcs.push({root,mixer,area:a,person:p});
+   const gait=[];
+   if(p.lap!==undefined)root.traverse(bone=>{
+    if(!bone.isBone)return;
+    const n=bone.name.toLowerCase(),part=/upleg|thigh/.test(n)?'hip':/leftleg|rightleg|shin|calf/.test(n)?'knee':/leftarm|rightarm/.test(n)?'arm':null;
+    if(part)gait.push({bone,rest:this.actor.basePose.get(this.actor.model.getObjectByName(bone.name))?.clone()||bone.quaternion.clone(),part,side:n.includes('left')?1:-1});
+   });
+   this.npcs.push({root,mixer,area:a,person:p,gait,stride:p.lap||0,last:null});
   }
  }
  enter(){
@@ -200,7 +206,8 @@ export class Town {
   const held=dir=>Object.keys(keys).some(k=>keys[k]===dir&&this.keys.has(k));
   const gas=Number(held('forward'))-Number(held('back')),turn=Number(held('left'))-Number(held('right'));
   this.heading+=turn*dt*(this.driving?1.55*Math.min(1,Math.abs(this.speed)/1.5)*Math.sign(this.speed):2.55);
-  const goal=gas*(this.driving?(gas>0?11:4):3.4);
+  const sprint=!this.driving&&gas>0&&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
+  const goal=gas*(this.driving?(gas>0?11:4):sprint?6.1:3.4);
   if(this.seat&&(gas||turn))this.seat=null;
   this.speed=T.MathUtils.damp(this.speed,goal,this.driving?3:12,dt);
   const pos=this.driving?this.car.position:this.location;
@@ -208,7 +215,7 @@ export class Town {
   if(this.clear(pos.x+dx,pos.z,r))pos.x+=dx;
   if(this.clear(pos.x,pos.z+dz,r))pos.z+=dz;
   const floor=a.stair&&pos.x>=13.45&&pos.x<=16.55&&pos.z>=2.59?T.MathUtils.clamp((10.25-pos.z)/6.1,0,1)*3.30:0;
-  const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?'walk':'idle';
+  const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?(sprint?'run':'walk'):'idle';
   if(mode!==this.motion){actor.animate(mode,true);this.motion=mode}
   actor.update(dt);actor.root.rotation.y=this.heading;actor.club.visible=false;actor.root.position.set(pos.x,floor,pos.z);
   transition?.pose?.(progress);
@@ -236,7 +243,18 @@ export class Town {
    if(npc.person.lap!==undefined){
     const lake=a.lake,angle=this.time*.043+npc.person.lap*Math.PI*2;
     const path=t=>v(lake.x+(lake.rx*lake.shape(t)+4.5)*Math.cos(t),0,lake.z+(lake.rz*lake.shape(t)+4.5)*Math.sin(t));
-    const at=path(angle),ahead=path(angle+.005);npc.root.position.x=at.x;npc.root.position.z=at.z;
+    const at=path(angle),ahead=path(angle+.005);
+    const distance=npc.last?Math.min(.25,npc.last.distanceTo(at)):0;
+    npc.last=at;npc.stride+=distance*2*Math.PI/1.52;
+    const walk=this.actor.actions.get('walk')?.getClip();
+    if(walk){
+     if(!npc.walk){npc.mixer.stopAllAction();npc.walk=npc.mixer.clipAction(walk);npc.walk.play();npc.walk.paused=true}
+     npc.walk.time=(npc.stride/(2*Math.PI)%1)*walk.duration;npc.mixer.update(0);
+    }else for(const {bone,rest,part,side} of npc.gait){
+     const swing=side*Math.sin(npc.stride);bone.quaternion.copy(rest);
+     bone.rotateX(part==='hip'?.46*swing:part==='arm'?-.32*swing:.65*Math.max(0,-side*Math.cos(npc.stride)));
+    }
+    npc.root.position.x=at.x;npc.root.position.z=at.z;
     npc.root.rotation.y=Math.atan2(ahead.x-at.x,ahead.z-at.z);
    }
   }

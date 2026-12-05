@@ -1,3 +1,4 @@
+import {exhibits,makeReplica,inspectReplica} from './museum.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -293,10 +294,37 @@ export function buildTown(town){
  person(-55,8,'Drew',['The course starter is inside the clubhouse.']);
  person(-33,86,'Blair',['The pro shop stocks the original ball colors as well as yellow and pink.']);
  // Short-game lawn, approached from the west side of the square.
- ellipse(-66,51,22,18,0,'#618653',.06);ellipse(-66,51,11,9,0,'#91b274',.085);
- for(const [dx,dz] of [[-14,0],[14,0],[0,-12],[0,12]])ellipse(-66+dx,51+dz,3.8,2.6,0,'#d6bd89',.09);
- column(-66,1.3,51,.035,2.6,linen);box(-65.57,2.35,51,.82,.45,.035,linen);
- sign('SHORT GAME GREEN',-46,1.75,52,4.2);point(-46,53,'enter putting & chipping practice',()=>town.action('practice'));
+ const lawnX=-66,lawnZ=51;
+ ellipse(lawnX,lawnZ,22,18,0,'#608152',.06);
+ ellipse(lawnX,lawnZ,12.5,10.2,0,'#75985f',.07);
+ const turf=surface('lawn');turf.color.set('#dae8ab');materials.set('practiceTurf',turf);
+ ellipse(lawnX,lawnZ,11,9,0,'practiceTurf',.09);
+ for(let i=-4;i<=4;i++){
+  const x=i*2.15,z=Math.sqrt(1-(x/11)**2)*8.55;
+  if(i%2===0){const stripe=box(lawnX+x,.092,lawnZ,1.55,.004,z*1.76,'#98ad74');stripe.material.transparent=true;stripe.material.opacity=.27}
+ }
+ for(const [dx,dz] of [[-14,0],[14,0],[0,-12],[0,12]]){
+  const x=lawnX+dx,z=lawnZ+dz;
+  ellipse(x,z,4.25,2.95,0,'#486640',.081);ellipse(x,z,4,2.73,0,'#bdab81',.087);ellipse(x+.13,z+.08,3.7,2.42,0,'#e2cda4',.095);
+ }
+ ellipse(lawnX,lawnZ,.19,.19,0,'#2c3528',.11);
+ column(lawnX,1.32,lawnZ,.024,2.63,linen);box(lawnX+.36,2.45,lawnZ,.70,.38,.024,linen);
+ // Omit one span in the direction of the home (north-east).
+ const gate=Math.atan2(-5-lawnZ,-45-lawnX),spans=32,posts=[];
+ for(let i=0;i<spans;i++){
+  const a=gate+(i+.5)*2*Math.PI/spans,x=lawnX+23.8*Math.cos(a),z=lawnZ+19.4*Math.sin(a);
+  column(x,.095,z,.27,.19,stone);column(x,.63,z,.077,1.06,brass);
+  mesh(new T.SphereGeometry(.14,12,8),brass,x,1.22,z);posts.push(new T.Vector3(x,1.09,z));
+  area.blocks.push([x-.13,x+.13,z-.13,z+.13]);
+  if(i){
+   const prev=posts[i-1],end=posts[i],mid=prev.clone().lerp(end,.5);mid.y-=.55;
+   mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(prev,mid,end),12,.052,7,false),'#733b35',0,0,0);
+   for(let k=1;k<=6;k++){const p=prev.clone().lerp(end,k/7);area.blocks.push([p.x-.13,p.x+.13,p.z-.13,p.z+.13])}
+  }
+ }
+ const mouth=posts[0].clone().lerp(posts.at(-1),.5);
+ sign('SHORT GAME GREEN',posts[0].x+1.2,1.65,posts[0].z,2.9);
+ point(mouth.x,mouth.z,'enter putting & chipping practice',()=>town.action('practice'));
  function kiosk(x,z,title,action,canopy){
   box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
   for(const dx of [-1.55,1.55])column(x+dx,1.8,z,.06,1.55,brass);
@@ -320,24 +348,43 @@ export function buildTown(town){
   area.door=door(0,d/2-.12);
   point(0,d/2-1,'go outside',()=>town.crossDoor('outside')).door=true;
  }
- interior('museum','Golf History Museum',22,15,'marble');
- function exhibit(x,title,description,source){
-  box(x,.52,-2.2,3.35,1.04,1.55,wood,true);box(x,1.08,-2.2,3.44,.12,1.64,'#30473c');
-  sign(title,x,2.83,-3.05,3.7);
-  point(x,-.76,'inspect '+title,()=>town.speak(title,'Museum replica · '+description+'  Source: '+source));
+ function staircase(label,arrive){
+  area.stair=true;
+  for(let i=0;i<15;i++){
+   const h=(i+1)*.22,z=10-i*.41;
+   box(15,h/2,z,3.12,h,.42,'oak');
+   box(15,h+.018,z+.015,3.22,.04,.44,stone);
+   box(15,h+.046,z,1.75,.018,.40,'#78493d');
+   box(15,h-.024,z+.216,1.82,.033,.038,brass);
+  }
+  for(const x of [13.46,16.54]){
+   const rail=box(x,2.72,7.13,.115,.13,6.69,wood);rail.rotation.x=.492;
+   for(let i=0;i<15;i++){
+    const h=(i+1)*.22,z=10-i*.41;
+    column(x,h+.50,z,.037,1,brass);
+    if(i%7===0){box(x,h+.53,z,.19,1.08,.19,wood);mesh(new T.SphereGeometry(.14,12,8),brass,x,h+1.12,z)}
+   }
+  }
+  box(15,3.16,3.38,3.22,.34,1.67,'oak');box(15,3.35,3.38,1.8,.035,1.67,'#78493d');
+  sign(label,15,2.57,11.65,3.2);point(15,3.65,'enter the upstairs gallery',arrive,4.65);
  }
- exhibit(-6,'The Challenge Belt','At Prestwick in 1860, Willie Park Sr. won the first Open and received a leather belt with a silver buckle. Young Tom Morris earned the belt outright in 1870 with his third win in a row.','The Open');
- const belt=mesh(new T.CylinderGeometry(.67,.67,.24,48,1,true),'#803a2c',-6,1.36,-2.2);belt.scale.z=.69;
- box(-6,1.37,-1.73,.40,.24,.06,'#bbb9ae');
- for(const dx of [-.45,.45])mesh(new T.SphereGeometry(.085,12,8),'#c5c4ba',-6+dx,1.37,-1.85);
- exhibit(0,'The Claret Jug','The silver pitcher replaced the Challenge Belt. In 1873, Tom Kidd became the first Open champion to receive the finished jug.','The Open');
- const profile=[[.29,0],[.30,.06],[.14,.10],[.11,.24],[.23,.33],[.32,.54],[.27,.72],[.14,.88],[.13,1.02],[.23,1.12]];
- mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),40),'#b8c2bc',0,1.15,-2.2);
- const handle=mesh(new T.TorusGeometry(.20,.032,8,24),'#aeb9b3',.24,1.90,-2.2);handle.scale.y=1.35;
- exhibit(6,'Apollo 14 Moon Club','On February 6, 1971, Alan Shepard hit two golf balls on the Moon. His club combined a Wilson 6-iron head with a tool handle designed for collecting lunar samples.','USGA Golf Museum');
- const shaft=box(6,1.66,-2.2,.035,1.18,.035,'#bec9c9');shaft.rotation.z=-.51;
- box(5.72,1.17,-2.2,.22,.095,.09,'#818785');mesh(new T.SphereGeometry(.054,16,10),linen,5.49,1.21,-2);
- person(-8,3,'Cameron',['Start with the belt, then look at the jug. Those two prizes tell the story of the early Open.']);
+ function collection(first){
+  exhibits.slice(first,first+10).forEach((entry,i)=>{
+   const x=-12+(i%5)*5.4,z=i<5?-6:2;
+   box(x,.53,z,2.81,1.06,1.48,'oak',true);box(x,1.09,z,2.94,.10,1.58,pine);
+   const replica=makeReplica(entry[1]);replica.position.set(x,1.15,z);group.add(replica);
+   sign(entry[0],x,.85,z+.76,2.6);
+   point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
+  });
+ }
+ interior('museum','Golf History Museum',36,25,'marble');collection(0);
+ person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);
+ staircase('EQUIPMENT GALLERY',()=>town.moveTo(town.areas.museumUpper,0,6,Math.PI));
+ room('museumUpper','Museum · Equipment Gallery',[-17,17,-11,11]);
+ box(0,-.1,0,35,.2,23,'oak');box(0,1.9,-11.5,35,3.8,.2,stone);
+ for(const x of [-17.5,17.5])box(x,1.9,0,.2,3.8,23,stone);
+ collection(10);sign('DOWNSTAIRS',0,1.8,8.3,2.8);
+ point(0,7.7,'return to the museum staircase',()=>town.moveTo(town.areas.museum,15,3.7,0));
  interior('home','Your home',13,11,'oak');
  for(const side of [-1,1])box(side*3.68,1.8,5.5,5.58,3.6,.15,stone);
  box(0,3.15,5.5,1.85,.9,.15,stone);
@@ -419,17 +466,7 @@ export function buildTown(town){
  person(6,6,'Jamie',['Welcome to the dining room. The terrace tables catch the afternoon sun.']);
  for(const x of [-12,-8])point(x,5,'sit in the lounge',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,4)});
  point(-4,8,'visit the practice range',()=>town.action('range'));sign('PRACTICE RANGE',-4,1.75,8,2.5);
- // Stair and gallery occupy the east wing. Enter the gallery through the top landing.
- for(let i=0;i<15;i++){
-  const h=(i+1)*.22;box(15,h/2,10-i*.41,2.7,h,.42,'oak');
- }
- for(const x of [13.55,16.45]){
-  const rail=box(x,2.56,7.1,.09,.10,6.7,brass);rail.rotation.x=.49;
-  for(let i=0;i<5;i++)column(x,1+i*.64,10-i*1.22,.055,1.2,wood);
- }
- area.stair=true;box(15,3.14,3.38,2.7,.32,1.65,'oak');
- sign('UPSTAIRS GALLERY',15,2.5,11.6,2.9);
- point(15,3.65,'enter the upstairs gallery',()=>town.moveTo(town.areas.gallery,0,4,Math.PI),4.65);
+ staircase('CHAMPIONS GALLERY',()=>town.moveTo(town.areas.gallery,0,4,Math.PI));
  person(2,-8.6,'Lee',['Welcome to the starter desk. Pick a course whenever you are ready.']);
  room('gallery','Clubhouse · Second floor',[-9,9,-7,7]);
  box(0,-.12,0,19,.24,15,'oak');box(0,2,-7.3,19,4,.22,stone);

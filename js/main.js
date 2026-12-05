@@ -1,6 +1,6 @@
 import {memberFinish} from './club-design.js?v=gallery1';
 import {openStudio,placePracticeBall} from './village-services.js?v=gallery1';
-import {Town} from './town.js?v=gallery1';
+import {Town} from './town.js?v=exhibits1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
