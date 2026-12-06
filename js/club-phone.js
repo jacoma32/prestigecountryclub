@@ -1,3 +1,4 @@
+import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
 import {phoneGear,deliveryFee,deliverItem,buyPhone} from './locker.js?v=phone1';
@@ -5,11 +6,11 @@ import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
 import {postcard} from './market-visuals.js?v=phone1';
 import {foodPower,powers} from './food-powers.js';
 import {mediaStore} from './phone-media.js';
-import {drawMap,followRoute,drawHole} from './phone-map.js?v=cartshop1';
+import {drawMap,followRoute,drawHole} from './phone-map.js?v=activities1';
 
 export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const $=id=>document.getElementById(id),dialog=$('clubPhone'),body=$('phoneBody'),heading=$('phoneHeading'),notice=$('phoneNotice');
- const media=mediaStore(username),urls=[],apps=['Shop','Map','Scorebook','Camera'];
+ const media=mediaStore(username),urls=[],apps=['Shop','Map','Scorebook','Achievements','Camera'];
  const owned=()=>!!save.state.wallet?.phone;
  const atHome=()=>page()==='home'&&town.area.id==='home',driving=()=>page()==='home'&&town.driving;
  let route,lastRouteTime=0;
@@ -34,6 +35,10 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   screen=app;clear(app);
   if(!driving())ui.button('← Apps',home);
   if(app==='Shop')shop();if(app==='Map'){if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;close()})}
+  if(app==='Achievements'){
+   const rows=achievementRows(save.state);ui.text(rows.filter(r=>r.now>=r.goal).length+' of '+rows.length+' unlocked');
+   let section='';for(const r of rows){if(r.group!==section){section=r.group;element('h3',section)}ui.text((r.now>=r.goal?'✓ ':'')+r.name+' · '+r.now+'/'+r.goal)}
+  }
   if(app==='Scorebook')scores(false);if(app==='Camera')await camera();
  }
  function shop(){
@@ -63,7 +68,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
    ui.text('Best single hole: '+Math.min(...list.map(r=>Math.min(...r.scores)))+' strokes');return;
   }
   for(const r of list){const row=element('details'),title=document.createElement('summary'),line=document.createElement('p');title.textContent=courseName(r.course)+' · '+total(r)+' strokes · '+r.scores.length+' holes';line.textContent=date(r.date)+' · '+r.scores.map((s,i)=>'H'+(i+1)+' '+s).join(' · ');row.append(title,line);
-   const b=ui.button('Delete round',async()=>{if(!confirm('Delete this round from your scorebook and accomplishments?'))return;await save.update(s=>{delete s.wallet.scorebook[r.id]});openApp('Scorebook')});row.append(b)}
+   const b=ui.button('Delete round',async()=>{if(!confirm('Delete this round from your scorebook and accomplishments?'))return;await save.update(s=>{if(s.wallet.scorebook[r.id])rememberCard(s.wallet,s.wallet.scorebook[r.id]);delete s.wallet.scorebook[r.id]});openApp('Scorebook')});row.append(b)}
  }
  async function camera(){
   ui.text('Photos and videos stay in this browser on this device.');

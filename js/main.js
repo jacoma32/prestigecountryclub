@@ -1,7 +1,8 @@
+import {setupActivities} from './village-activities.js';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
-import {setupPhone} from './club-phone.js?v=cartshop1';
+import {setupPhone} from './club-phone.js?v=activities1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
@@ -11,7 +12,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=cartshop1';
+import {Town} from './town.js?v=activities1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -26,7 +27,7 @@ import {GolfGame,shopFullPowerDistance} from './game.js?v=cartshop1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=greenwalk1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=phone1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=activities1';
 import {HoleMap} from './hole-map.js?v=shotpath2';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -103,6 +104,7 @@ const town=new Town(game.golfer,action=>{
  if(action==='furniture'||action.startsWith('furniture:'))return decor.shop(action.split(':')[1]);
  if(action==='cartshop'||action.startsWith('cartshop:'))return garage.open(action.split(':')[1]);
  if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
+ if(action==='picker'||action==='mini')return openActivity(action);
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
  if(action.startsWith('market:')){openMarket(town,action.slice(7),()=>{renderGear();applyGear()});return}
@@ -127,6 +129,7 @@ const town=new Town(game.golfer,action=>{
  if(boutique)Object.assign(gearView.store,{slot:'shirt',brand:'',clubType:''});
  showPage(boutique?'store':action);
 });
+const openActivity=setupActivities(playerSave(),()=>renderGear());
 const garage=setupGarage(town,game,playerSave(),()=>renderGear());
 const realty=setupRealty(town,playerSave(),()=>renderGear());
 const decor=setupDecor(town,playerSave(),()=>page,()=>renderGear());
@@ -498,6 +501,7 @@ game.onShotSettled=()=>{
  if(session)queueMicrotask(()=>{if(match===session)session.strokeSettled()});
 };
 game.onHoleComplete=async(round,hole,shots)=>{
+ const scoringPar=!game.tutorial&&!['range','practice'].includes(game.course)?game.world.hole.par:null;
  const completedCourse=!game.tutorial&&hole===game.roundLength-1&&[9,18].includes(game.roundLength)?game.course:null;
  const finished=hole===game.roundLength-1&&[9,18].includes(game.roundLength)&&game.scores.length===game.roundLength;
  const scorecard=finished?{id:round,date:new Date().toISOString(),course:game.course,scores:[...game.scores]}:null;
@@ -510,7 +514,7 @@ game.onHoleComplete=async(round,hole,shots)=>{
  }
  const sameHole=()=>game.roundId===round&&game.index===hole&&game.modal;
  try{
-  const coins=await award(round,hole,shots,completedCourse,scorecard);
+  const coins=await award(round,hole,shots,completedCourse,scorecard,scoringPar);
   renderGear();
   if(coins&&sameHole())$('roundDescription').append(' · +'+coins+' COINS');
  }catch{if(sameHole())$('roundDescription').append(' · Coins could not be saved on this browser.')}

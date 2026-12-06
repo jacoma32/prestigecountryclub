@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=cartshop1';
+import {buildTown} from './town-scene.js?v=activities1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -189,6 +189,8 @@ export class Town {
  }
  clear(x,z,r){
   const [l,h,t,b]=this.area.bounds,pond=this.area.lake;
+  const green=this.area.practiceBoundary;
+  if(green&&((x-green.x)/(green.rx+r))**2+((z-green.z)/(green.rz+r))**2<=1)return false;
   if(pond){
    const dx=x-pond.x,dz=z-pond.z,angle=Math.atan2(dz/pond.rz,dx/pond.rx),w=pond.shape(angle);
    if((dx/(pond.rx*w+r))**2+(dz/(pond.rz*w+r))**2<1)return false;

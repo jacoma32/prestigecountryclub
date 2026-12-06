@@ -130,3 +130,6 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #garageDialog #garageBuy{background:#214737;color:white}#garageBuy:disabled{opacity:.6}#garageSwatch{display:inline-block;width:1.35rem;height:.85rem;border:1px solid #847e69;border-radius:3px;vertical-align:middle}#garageStatus:empty{display:none}
 
 #garagePreview{width:100%;height:auto;aspect-ratio:520/288;background:#dfd9c9;border-radius:5px}
+
+#activityDialog{box-sizing:border-box;width:min(42rem,94vw);max-height:94dvh;overflow:auto;background:#162e25;color:#fff4da;border:1px solid #b89d69;border-radius:.6rem;padding:1rem}
+#activityDialog::backdrop{background:#07140fd6}#activityDialog header{display:flex;align-items:center;justify-content:space-between}#activityTitle{margin:0;font:600 1.9rem 'Cormorant Garamond',serif}#activityField{display:block;width:100%;height:auto;touch-action:none}#activityDialog button{font:inherit;padding:.45rem .85rem;color:#18382d;background:#efe4cc;border-radius:.3rem;border:0}#pickerPad button{touch-action:none}#activityDialog [hidden]{display:none!important}

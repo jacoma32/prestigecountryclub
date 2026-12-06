@@ -276,6 +276,16 @@ export function buildTown(town){
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
  exterior('cartshop','Prestige Cart Works',-72,81,19,12,99);
+ // Six practice lanes flank a central path leading to the putting starter.
+ for(let i=0;i<6;i++){
+  const x=89+(i%2)*7,z=-57+Math.floor(i/2)*6;
+  box(x,.1,z,5.6,.16,4.5,'#ac9572',true);box(x,.20,z,5.3,.08,4.2,'#598855');
+  column(x+1.6,.247,z-.8,.16,.015,'#24362a');column(x+1.6,.79,z-.8,.025,1.05,linen);
+  box(x+1.85,1.19,z-.8,.51,.28,.025,i%2?linen:brass);
+ }
+ box(92.5,.02,-44,1.7,.04,12,'#bda989');sign('CHAMPIONS MINI PUTTING',92.5,2.45,-40.8,5);
+ for(const x of [90.4,94.6])column(x,1.18,-40.85,.09,2.36,wood);
+ point(92.5,-40,'play six holes of mini putting',()=>town.action('mini'));
  exterior('realty','Prestige Realty',81,-8,13,10);
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
@@ -312,7 +322,7 @@ export function buildTown(town){
  guidepost(52,26,cross,'Market Street',[['Market, Realty & Frames',east],['Town Square',west]]);
  guidepost(121,9,cross,'Market Street',[['Frames, Realty & Market',west],['East Shore Drive',east]]);
  guidepost(8,-40,0,'Clubhouse Approach',[['Clubhouse · Champions Way',east],['Town Square',south],['North Ridge Road',north]]);
- guidepost(44,-40,cross,'Champions Way',[['Clubhouse',east],['Town Square via Approach',west]]);
+ guidepost(44,-40,cross,'Champions Way',[['Clubhouse & Mini Putting',east],['Town Square via Approach',west]]);
  guidepost(-8,89,0,'Garden Avenue',[['Pro Shop · Fairway Drive',west],['Lakeside Walk',east],['Town Square',north]]);
  guidepost(-41,90,cross,'Fairway Drive',[['Cart Works',west],['Pro Shop entrance',north],['Garden Avenue & Lake',east]]);
  guidepost(72,90,cross,'Fairway Drive',[['Lakeside Walk',north],['Pro Shop',west]]);
@@ -360,6 +370,7 @@ export function buildTown(town){
  person(-33,86,'Blair',['The pro shop stocks the original ball colors as well as yellow and pink.']);
  // Short-game lawn, approached from the west side of the square.
  const lawnX=-66,lawnZ=51;
+ area.practiceBoundary={x:lawnX,z:lawnZ,rx:23.8,rz:19.4};
  ellipse(lawnX,lawnZ,22,18,0,'#608152',.06);
  ellipse(lawnX,lawnZ,12.5,10.2,0,'#75985f',.07);
  const turf=surface('lawn');turf.color.set('#dae8ab');materials.set('practiceTurf',turf);
@@ -389,7 +400,7 @@ export function buildTown(town){
  }
  const mouth=posts[0].clone().lerp(posts.at(-1),.5);
  sign('SHORT GAME GREEN',posts[0].x+1.2,1.65,posts[0].z,2.9);
- point(mouth.x,mouth.z,'enter putting & chipping practice',()=>town.action('practice'));
+ point(mouth.x+Math.cos(gate)*.8,mouth.z+Math.sin(gate)*.8,'enter putting & chipping practice',()=>town.action('practice'));
  function kiosk(x,z,title,action,canopy){
   box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
   for(const dx of [-1.55,1.55])column(x+dx,1.8,z,.06,1.55,brass);
@@ -543,6 +554,8 @@ export function buildTown(town){
  for(const x of [-12,-8])point(x,5,'sit in the lounge',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,4)});
  addRangeDecor(group,[-6,0,9],[-10,0,10]);
  area.blocks.push([-11.2,-8.8,8.5,11.8],[-7.4,-5.65,8.65,9.4]);
+ sign('GROUNDS CREW',-8,2.15,6.6,2.75);
+ point(-8,6,'drive the range ball picker',()=>town.action('picker'));
  point(-4,8,'visit the practice range',()=>town.action('range'));sign('PRACTICE RANGE',-4,1.75,8,2.5);
  staircase('CHAMPIONS GALLERY',()=>town.moveTo(town.areas.gallery,0,4,Math.PI));
  person(2,-8.6,'Lee',['Welcome to the starter desk. Pick a course whenever you are ready.']);

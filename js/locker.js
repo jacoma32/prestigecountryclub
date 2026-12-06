@@ -1,3 +1,4 @@
+import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
 import {customItem} from './club-design.js?v=shirt300';
@@ -119,7 +120,7 @@ function update(change){
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
 }
-export function award(round,hole,shots,finishedCourse,scorecard){
+export function award(round,hole,shots,finishedCourse,scorecard,par){
  if(!Number.isInteger(shots)||shots<1||!Number.isInteger(hole)||hole<0||hole>17||!round)throw Error('Invalid hole result');
  return update(state=>{
   if(finishedCourse&&marketItem(finishedCourse)?.slot==='card'){
@@ -128,6 +129,7 @@ export function award(round,hole,shots,finishedCourse,scorecard){
   }
   const bit=1<<hole;
   if(state.rounds[round]&bit)return 0;
+  if(Number.isFinite(par))rememberScore(state,shots,par);
   const credits=[100,50,35][shots-1]??20;
   state.rounds[round]=(state.rounds[round]||0)|bit;
   if(scorecard){state.scorebook??={};state.scorebook[round]=scorecard}

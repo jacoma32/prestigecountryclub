@@ -1,6 +1,6 @@
-const destinations={home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
+const destinations={mini:'Mini Putting',home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
-function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
+function door(t,id){if(id==='mini')return [92.5,-40];const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){
  if(t.driving)return cartPoint(t);
  if(t.area.id==='outside')return [t.location.x,t.location.z];
@@ -11,6 +11,7 @@ export function villageRoute(area,start,end,driving){
  const ring=area.roundabout,lake=area.lake,blocks=driving?[...area.blocks,...area.vehicleBlocks]:area.blocks;
  const onRoad=(x,z)=>area.roads.some(([l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b)||Math.abs(Math.hypot(x,z-ring.z)-25)<5;
  function open(x,z){
+  const g=area.practiceBoundary;if(g&&((x-g.x)/(g.rx+1))**2+((z-g.z)/(g.rz+1))**2<1)return false;
   if(x<-138||x>138||z<-81||z>106)return false;
   if(blocks.some(([l,r,t,b])=>x>l-.5&&x<r+.5&&z>t-.5&&z<b+.5))return false;
   if(driving&&Math.hypot(x,z-ring.z)<ring.island+1)return false;
