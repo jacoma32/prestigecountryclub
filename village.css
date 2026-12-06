@@ -133,3 +133,31 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 
 #activityDialog{box-sizing:border-box;width:min(42rem,94vw);max-height:94dvh;overflow:auto;background:#162e25;color:#fff4da;border:1px solid #b89d69;border-radius:.6rem;padding:1rem}
 #activityDialog::backdrop{background:#07140fd6}#activityDialog header{display:flex;align-items:center;justify-content:space-between}#activityTitle{margin:0;font:600 1.9rem 'Cormorant Garamond',serif}#activityField{display:block;width:100%;height:auto;touch-action:none}#activityDialog button{font:inherit;padding:.45rem .85rem;color:#18382d;background:#efe4cc;border-radius:.3rem;border:0}#pickerPad button{touch-action:none}#activityDialog [hidden]{display:none!important}
+
+#clubPhone{border-color:#60685f;background:#202622;padding:6px;box-shadow:0 18px 70px #0009,inset 0 0 0 1px #acb09e}
+#clubPhone .device-screen{display:flex;flex-direction:column;overflow:hidden;padding:.8rem .85rem .7rem;background:#f5f0e6}
+#clubPhone .device-screen header{gap:.45rem;flex:none;padding:.25rem 0 .6rem;border-bottom:1px solid #c8c7b5}
+#phoneHeading{flex:1;line-height:1.05}
+#phoneBody{display:grid;align-content:start;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:.65rem .15rem .6rem}
+#phoneBody>*{min-width:0}
+#phoneClose,#phoneBack{display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border-radius:50%;font:25px/1 Outfit,sans-serif}
+#phoneBack[hidden],#phoneNotice:empty{display:none}
+#clubPhone :focus-visible{outline:3px solid #ad7528;outline-offset:2px}
+#clubPhone[data-screen=home] .device-screen{background:linear-gradient(0deg,#122e24 12%,#0d291fe0 62%,#173624b3),url('./assets/prestige-gameplay.webp') center/cover;color:#fff4db}
+#clubPhone[data-screen=home] header{border:0}
+#clubPhone[data-screen=home] #phoneClose{background:#173d31;color:#fff3db;border-color:#9eaa87}
+.phone-member{display:grid;justify-items:center;gap:.4rem;padding:1rem 0 1.4rem}
+#phoneBody .phone-member img{width:clamp(64px,13dvh,104px);height:auto}
+.phone-member strong{font-size:1.2rem;overflow-wrap:anywhere}.phone-member span{color:#f2d796}
+.phone-launcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.05rem .2rem}
+#phoneBody .phone-launcher button{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.2rem 0;background:none;border:0;color:#fff8e6;font:500 .9rem Outfit,sans-serif}
+#phoneBody .phone-launcher canvas{display:block;width:3.55rem;height:3.55rem;max-width:82%;box-sizing:border-box;padding:.7rem;border:1px solid #ffffff4d;border-radius:16px;background:#406e5f;box-shadow:0 3px 6px #071a133d}
+#phoneBody [data-app=Map] canvas{background:#387786}#phoneBody [data-app=Scorebook] canvas{background:#555d79}#phoneBody [data-app=Achievements] canvas{background:#91632d}#phoneBody [data-app=Camera] canvas{background:#795968}
+#phoneBody>button,#phoneBody>select{min-height:44px;background:#fffdf6;border-color:#bdc3b6}
+#phoneBody>button:hover,#phoneBody>button:focus-visible{background:#e0e9dd}
+#phoneBody details,.achievement-row,.camera-gallery figure{background:#fffdf8;border:1px solid #d4d4c4;border-radius:10px;padding:.65rem}
+#phoneBody .achievement-row{display:flex;justify-content:space-between;gap:.7rem;margin:0}.achievement-row strong{color:#326449;white-space:nowrap}
+#phoneBody progress{width:100%;accent-color:#35694d}
+.camera-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.camera-gallery figure{margin:0;min-width:0}.camera-gallery img,.camera-gallery video{width:100%;display:block}.camera-gallery figcaption{font-size:.78rem;margin-top:.3rem}
+@media(max-height:500px){.phone-member{grid-template-columns:auto 1fr;justify-items:start;align-items:center;padding:0 .3rem .5rem}.phone-member img{grid-row:span 2}.phone-launcher{gap:.4rem}.camera-gallery{grid-template-columns:1fr}}

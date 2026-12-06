@@ -19,7 +19,21 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const date=v=>new Date(v).toLocaleString();
  function element(tag,txt){const el=document.createElement(tag);if(txt!=null)el.textContent=txt;body.append(el);return el}
  const ui={body,text:t=>element('p',t),button:(t,fn)=>{const b=element('button',t);b.type='button';b.onclick=async()=>{try{await fn()}catch(e){notice.textContent=e.message}};return b},select:rows=>{const s=element('select');for(const [v,t] of rows)s.add(new Option(t,v));return s}};
+ function appIcon(name){
+  const paths={
+   Shop:'M6 11h20l-2 15H8z M11 12V9a5 5 0 0 1 10 0v3',
+   Map:'M3 8l8-4 10 4 8-4v20l-8 4-10-4-8 4z M11 4v20 M21 8v20',
+   Scorebook:'M7 4h20v24H7z M4 9h6 M4 16h6 M4 23h6 M14 11h8 M14 16h8 M14 21h5',
+   Achievements:'M10 4h12v7a6 6 0 0 1-12 0z M10 7H5v3a5 5 0 0 0 6 5 M22 7h5v3a5 5 0 0 1-6 5 M16 18v7 M10 27h12',
+   Camera:'M4 10h6l2-4h8l2 4h6v16H4z M21 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0'
+  };
+  const icon=document.createElement('canvas');icon.width=icon.height=96;icon.setAttribute('aria-hidden','true');
+  const ctx=icon.getContext('2d');ctx.scale(3,3);ctx.strokeStyle='#fff9e6';ctx.lineWidth=1.8;ctx.lineJoin=ctx.lineCap='round';ctx.stroke(new Path2D(paths[name]));return icon;
+ }
  function clear(title){
+  dialog.dataset.screen=screen;
+  $('phoneBack').hidden=!apps.includes(screen)||driving();
+  body.scrollTop=0;
   ++version;while(urls.length)URL.revokeObjectURL(urls.pop());body.replaceChildren();notice.textContent='';heading.textContent=title;
  }
  function show(){game.cancelCharge();town.keys.clear();game.greenWalk?.keys.clear();if(!dialog.open)dialog.showModal()}
@@ -28,21 +42,30 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
  function home(){
   if(!owned())return;
   show();if(driving()){openApp('Map');return}
-  screen='home';clear('Prestige Phone');for(const app of apps)ui.button(app,()=>openApp(app));
+  screen='home';clear('Prestige Phone');
+  const member=element('div');member.className='phone-member';
+  const crest=document.createElement('img');crest.src='./assets/prestige-crest.webp';crest.alt='';
+  const name=document.createElement('strong');name.textContent='@'+username;
+  const balance=document.createElement('span');balance.textContent=(save.state.wallet?.credits||0).toLocaleString()+' coins';
+  member.append(crest,name,balance);
+  const grid=element('div');grid.className='phone-launcher';
+  for(const app of apps){const button=ui.button(app,()=>openApp(app));button.dataset.app=app;button.prepend(appIcon(app));grid.append(button)}
  }
  async function openApp(app){
   if(!owned()||driving()&&app!=='Map')return;
   screen=app;clear(app);
-  if(!driving())ui.button('← Apps',home);
+
   if(app==='Shop')shop();if(app==='Map'){if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;close()})}
   if(app==='Achievements'){
-   const rows=achievementRows(save.state);ui.text(rows.filter(r=>r.now>=r.goal).length+' of '+rows.length+' unlocked');
-   let section='';for(const r of rows){if(r.group!==section){section=r.group;element('h3',section)}ui.text((r.now>=r.goal?'✓ ':'')+r.name+' · '+r.now+'/'+r.goal)}
+   const rows=achievementRows(save.state),count=rows.filter(r=>r.now>=r.goal).length;
+   ui.text(count+' of '+rows.length+' unlocked');const meter=element('progress');meter.max=rows.length;meter.value=count;meter.setAttribute('aria-label','Achievements unlocked');
+   let section='';for(const r of rows){if(r.group!==section){section=r.group;element('h3',section)}const row=ui.text(r.name);row.className='achievement-row';const value=document.createElement('strong');value.textContent=r.now>=r.goal?'✓':r.now+'/'+r.goal;value.setAttribute('aria-label',r.now>=r.goal?'Unlocked':value.textContent);row.append(value)}
   }
   if(app==='Scorebook')scores(false);if(app==='Camera')await camera();
  }
  function shop(){
   const store=ui.select([['market','Village Market'],['gear','Prestige Pro Shop']]),items=ui.select([]),summary=ui.text('');
+  store.setAttribute('aria-label','Choose a shop');items.setAttribute('aria-label','Choose an item');
   const goods=()=>store.value==='gear'?phoneGear:marketGoods;
   const stock=()=>save.state.wallet||{};
   function available(i){return store.value==='gear'?!stock().owned?.includes(i.id):(!stock().market?.counts?.[i.id]||i.slot==='food')&&(i.slot!=='card'||stock().market?.finished?.includes(i.id))}
@@ -55,7 +78,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
  }
  function scores(accomplishments){
   const list=Object.values(save.state.wallet?.scorebook||{}).sort((a,b)=>b.date.localeCompare(a.date));
-  ui.button(accomplishments?'Round history':'Accomplishments',()=>{clear('Scorebook');ui.button('← Apps',home);scores(!accomplishments)});
+  ui.button(accomplishments?'Round history':'Accomplishments',()=>{clear('Scorebook');scores(!accomplishments)});
   if(!list.length){ui.text('Finish a 9- or 18-hole round to start your scorebook.');return}
   const total=r=>r.scores.reduce((a,b)=>a+b,0);
   if(accomplishments){
@@ -82,7 +105,8 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
    rec.start(1000);recorder=rec;$('stopFilm').hidden=false;close();
   });
   element('h3','Camera roll');const tag=version,all=await media.all();if(tag!==version)return;
-  for(const item of all.sort((a,b)=>b.date.localeCompare(a.date))){const el=element(item.kind==='photo'?'img':'video');el.src=url(item.blob);if(item.kind==='video'){el.controls=true;el.preload='metadata'}else el.alt='Photo from '+date(item.date);ui.text(date(item.date))}
+  if(!all.length){ui.text('Your photos and videos will appear here.');return}const gallery=element('div');gallery.className='camera-gallery';
+  for(const item of all.sort((a,b)=>b.date.localeCompare(a.date))){const el=element(item.kind==='photo'?'img':'video');el.src=url(item.blob);if(item.kind==='video'){el.controls=true;el.preload='metadata'}else el.alt='Photo from '+date(item.date);const card=document.createElement('figure'),caption=document.createElement('figcaption');caption.textContent=date(item.date);card.append(el,caption);gallery.append(card)}
  }
  function toast(message){const t=$('deviceToast');t.textContent=message;t.hidden=false;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,3200)}
  function stop(){if(recorder?.state==='recording')recorder.stop()}
@@ -190,6 +214,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(flags!==lastFlags){lastFlags=flags;$('phoneOpen').hidden=!owned();$('homeFrames').hidden=!atHome();$('townPhoneHint').hidden=!owned();$('homeFrameHint').hidden=!atHome();document.body.classList.toggle('owns-phone',owned());if(dialog.open&&driving()&&screen!=='Map')openApp('Map')}
  }
  $('routeHint').onclick=()=>{route=null;$('routeHint').hidden=true};
+ $('phoneBack').onclick=home;
  $('phoneOpen').onclick=home;$('homeFrames').onclick=frameShop;$('phoneClose').onclick=close;
  dialog.addEventListener('close',()=>{version++;while(urls.length)URL.revokeObjectURL(urls.pop())});
  window.addEventListener('keydown',e=>{
