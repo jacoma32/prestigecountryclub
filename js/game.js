@@ -1,3 +1,4 @@
+import {bankMiniBall} from './mini-links.js';
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cartshop1';
 import {clubChoice} from './locker.js?v=greenwalk1';
@@ -11,7 +12,7 @@ import {buildBag} from './golf-bag.js?v=shortgame1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=landmarks1';
+import {World,COURSES} from './world.js?v=minilinks1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -195,7 +196,7 @@ export class GolfGame{
   this.tee.visible=true;
   this.ball.position.copy(this.position);
  }
- startHole(index){this.ballMarked=false;this.lastPlayableShot=null;this.slowSwing=false;this.clearBag();this.index=index;if(this.world.courseId!==this.course||this.world.holeIndex!==index||!this.cartArrival)this.world.create(this.course,index);this.cartArrival=false;const hole=this.world.hole;this.ball.visible=true;this.resetBallToTee();this.vel.set(0,0,0);this.swinging=false;this.charging=false;this.swingTimer=0;this.charge=0;this.shots=0;this.aim=0;this.shotShape=0;this.flightShape=0;this.biteTimer=0;this.wind=(Math.random()-.5)*COURSES[this.course].wind*.5;this.started=true;this.modal=false;this.golfer.setVisible(true);this.applyClub(this.course==='range'?'driver':this.suggestClub());this.golfer.onShotEnd=()=>{if(this.started&&!this.greenWalk&&!this.swinging&&!this.modal&&!this.bagPhase)this.placeGolfer()};this.placeGolfer('tee');this.golfer.shot('tee');this.placing=true;
+ startHole(index){this.ballMarked=false;this.lastPlayableShot=null;this.slowSwing=false;this.clearBag();this.index=index;if(this.world.courseId!==this.course||this.world.holeIndex!==index||!this.cartArrival)this.world.create(this.course,index);this.cartArrival=false;const hole=this.world.hole;this.ball.visible=true;this.resetBallToTee();this.vel.set(0,0,0);this.swinging=false;this.charging=false;this.swingTimer=0;this.charge=0;this.shots=0;this.aim=0;this.shotShape=0;this.flightShape=0;this.biteTimer=0;this.wind=(Math.random()-.5)*COURSES[this.course].wind*.5;this.started=true;this.modal=false;this.golfer.setVisible(true);this.applyClub(this.course==='range'?'driver':this.suggestClub());this.golfer.onShotEnd=()=>{if(this.started&&!this.greenWalk&&!this.swinging&&!this.modal&&!this.bagPhase)this.placeGolfer()};if(this.course==='mini'){this.placing=false;this.tee.visible=false;this.position.y=this.world.ground(this.position.x,this.position.z)+BALL_RADIUS;this.ball.position.copy(this.position);this.placeGolfer()}else{this.placeGolfer('tee');this.golfer.shot('tee');this.placing=true}
   this.placementFinger=[...this.golfer.basePose.keys()].find(b=>b.name.endsWith('RightHandIndex3'));
   this.updatePlacement();this.orbit=0;this.moveCamera(0,true);if(this.coachActor){this.coachActor.setVisible(!!this.tutorial);this.positionCoach()}$('roundModal').classList.add('hidden');$('courseLabel').textContent=COURSES[this.course].name;$('holeLabel').textContent=`HOLE ${String(index+1).padStart(2,'0')} · ${hole.name.toUpperCase()}`;$('parLabel').textContent=hole.par;const range=this.course==='range';
   const stats=document.querySelector('.hole-stat');if(stats)stats.style.display=range?'none':'';
@@ -295,6 +296,7 @@ export class GolfGame{
   return best<Infinity;
  }
  openBag(){
+  if(this.course==='mini'){this.notify('PUTTER ONLY');return}
   if(this.ballMarked||this.powerBusy||this.placing||this.spectating)return;
   if(!this.started||this.swinging||this.charging||this.modal||this.bagPhase)return;
   this.placeGolfer();
@@ -437,7 +439,7 @@ export class GolfGame{
  }
  chooseClub(c){if(this.spectating)return;if(!CLUBS[c]||this.swinging||this.modal||this.bagPhase)return;this.applyClub(c);this.placeGolfer();this.refresh()}
  setShape(shape){if(this.greenWalk||this.spectating)return;if(this.club==='putter'||this.swinging||this.modal||this.bagPhase)return;this.shotShape=Math.max(-2,Math.min(2,Math.round(Number(shape)||0)));this.refresh()}
- aimDelta(d){if(this.greenWalk||this.spectating||this.placing)return;if(this.bagPhase||this.swinging||this.modal)return;this.aim=clamp(this.aim+d,-65,65);this.placeGolfer();this.refresh()}
+ aimDelta(d){if(this.greenWalk||this.spectating||this.placing)return;if(this.bagPhase||this.swinging||this.modal)return;this.aim=this.course==='mini'?((this.aim+d+540)%360)-180:clamp(this.aim+d,-65,65);this.placeGolfer();this.refresh()}
  refresh(){const c=CLUBS[this.club];$('clubLabel').textContent=c.name;$('windLabel').textContent=`${this.wind>0?'↗':'↖'} ${Math.abs(this.wind*2.2).toFixed(0)} MPH`;$('strokeLabel').textContent=Math.max(1,this.shots);const equippedClub=clubChoice(this.equipment,this.club);$('distanceClubName').textContent=equippedClub?.slot===this.club?equippedClub.name:c.name;const completedScore=this.scores.reduce((sum,strokes,i)=>sum+strokes-COURSES[this.course].holes[i].par,0);$('scoreLabel').textContent=completedScore===0?'E':completedScore>0?'+'+completedScore:String(completedScore);$('aimLabel').textContent=`${Math.round(this.aim)}°`;$('lieLabel').textContent=this.world.lie(this.position.x,this.position.z);$('distanceLabel').textContent=`${Math.round(this.distanceToPin())} YDS TO PIN`;if(this.club==='putter')$('distanceLabel').textContent=(this.distanceToPin()*3).toFixed(1)+' FT TO CUP';if(this.course==='range')$('distanceLabel').textContent='50–250 YD TARGETS';$('powerLabel').textContent=`${Math.round(this.charge*100)}%`;$('meterBar').style.width=`${this.charge*100}%`;const shapes=document.querySelector('.iron-shape');if(shapes)shapes.hidden=this.club==='putter';
  document.querySelectorAll('[data-shape]').forEach(button=>{
   const selected=Number(button.dataset.shape)===this.shotShape;
@@ -471,6 +473,7 @@ export class GolfGame{
   if(this.cartTrip)return;
   this.modal=true;
   $('roundModal').classList.add('hidden');
+  if(this.course==='mini'){next();return}
   this.cartTrip=new CartTrip(this,next,$('cartTrip'),nextIndex);
  }
  cancelCartTrip(){
@@ -553,7 +556,9 @@ export class GolfGame{
  advanceBall(state,dt){
   const {position,vel}=state;
   const airborne=state.carryYards===null||vel.y!==0||position.y>this.world.ground(position.x,position.z)+BALL_RADIUS+.015;
+  const ox=position.x,oz=position.z;
   this.advanceFlight(position,vel,dt,airborne,state.flightShape);
+  if(this.course==='mini')bankMiniBall(this.world.miniRails,position,vel,ox,oz);
   const path=this.world.onCartPath?.(position.x,position.z);
   const ground=this.world.ground(position.x,position.z)+BALL_RADIUS+(path?.048:0);
   const lie=path?'CART PATH':this.world.lie(position.x,position.z);

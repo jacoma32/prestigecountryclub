@@ -120,7 +120,7 @@ function update(change){
  };
  return navigator.locks?navigator.locks.request(walletKey,commit):Promise.resolve().then(commit);
 }
-export function award(round,hole,shots,finishedCourse,scorecard,par){
+export function award(round,hole,shots,finishedCourse,scorecard,par,mini=false){
  if(!Number.isInteger(shots)||shots<1||!Number.isInteger(hole)||hole<0||hole>17||!round)throw Error('Invalid hole result');
  return update(state=>{
   if(finishedCourse&&marketItem(finishedCourse)?.slot==='card'){
@@ -129,8 +129,11 @@ export function award(round,hole,shots,finishedCourse,scorecard,par){
   }
   const bit=1<<hole;
   if(state.rounds[round]&bit)return 0;
-  if(Number.isFinite(par))rememberScore(state,shots,par);
-  const credits=[100,50,35][shots-1]??20;
+  if(!mini&&Number.isFinite(par))rememberScore(state,shots,par);
+  const credits=mini?(shots===1?2:1):([100,50,35][shots-1]??20);
+  if(mini&&finishedCourse){const a=state.activities??={};a.miniRounds=(a.miniRounds||0)+1;
+   if(scorecard){const firstSix=scorecard.scores.slice(0,6).reduce((sum,n)=>sum+n,0);a.miniBest=Math.min(a.miniBest??Infinity,firstSix)}
+  }
   state.rounds[round]=(state.rounds[round]||0)|bit;
   if(scorecard){state.scorebook??={};state.scorebook[round]=scorecard}
   state.credits+=credits;

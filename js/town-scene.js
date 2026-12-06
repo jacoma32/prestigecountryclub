@@ -276,16 +276,9 @@ export function buildTown(town){
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
  exterior('cartshop','Prestige Cart Works',-72,81,19,12,99);
- // Six practice lanes flank a central path leading to the putting starter.
- for(let i=0;i<6;i++){
-  const x=89+(i%2)*7,z=-57+Math.floor(i/2)*6;
-  box(x,.1,z,5.6,.16,4.5,'#ac9572',true);box(x,.20,z,5.3,.08,4.2,'#598855');
-  column(x+1.6,.247,z-.8,.16,.015,'#24362a');column(x+1.6,.79,z-.8,.025,1.05,linen);
-  box(x+1.85,1.19,z-.8,.51,.28,.025,i%2?linen:brass);
- }
- box(92.5,.02,-44,1.7,.04,12,'#bda989');sign('CHAMPIONS MINI PUTTING',92.5,2.45,-40.8,5);
- for(const x of [90.4,94.6])column(x,1.18,-40.85,.09,2.36,wood);
- point(92.5,-40,'play six holes of mini putting',()=>town.action('mini'));
+ exterior('mini','Champions Mini Putting',92.5,-52,18,13,-32);
+ sign('MINI PUTTING',92.5,3.25,-43.7,5);
+ for(const side of [-1,1]){const x=92.5+side*6;box(x,3.05,-44.85,4.5,.15,1.5,'#638882');column(x,.85,-43.6,.34,1.7,'#cc8270');}
  exterior('realty','Prestige Realty',81,-8,13,10);
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
@@ -571,6 +564,11 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
+ interior('mini','Champions Mini Putting',16,13,'oak');
+ counter(0,-3.8,'MINI PUTTING','start a mini putting round',()=>town.action('mini'));
+ area.people.push({x:0,z:-5,name:'Kit'});
+ for(const side of [-1,1]){const x=side*5;box(x,.13,-1,2.85,.26,5.6,'#bca27d',true);box(x,.29,-1,2.65,.075,5.4,'#548461');column(x,.34,-3,.15,.02,'#20352c');}
+ sign('CHAMPIONS MINI PUTTING',0,2.9,-6.2,6);
  interior('cartshop','Prestige Cart Works',18,18,'slate');
  counter(0,-6.7,'CART WORKS','browse golf carts',()=>town.action('cartshop'));
  area.people.push({x:0,z:-7.75,name:'Jules'});

@@ -6,7 +6,7 @@ import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
 import {postcard} from './market-visuals.js?v=phone1';
 import {foodPower,powers} from './food-powers.js';
 import {mediaStore} from './phone-media.js';
-import {drawMap,followRoute,drawHole} from './phone-map.js?v=activities1';
+import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=minilinks1';
 
 export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const $=id=>document.getElementById(id),dialog=$('clubPhone'),body=$('phoneBody'),heading=$('phoneHeading'),notice=$('phoneNotice');
@@ -55,7 +55,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(!owned()||driving()&&app!=='Map')return;
   screen=app;clear(app);
 
-  if(app==='Shop')shop();if(app==='Map'){if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;close()})}
+  if(app==='Shop')shop();if(app==='Map'){if(route)ui.button('Stop directions',()=>{route=null;routeRibbon(town,null);openApp('Map')});if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;routeRibbon(town,route.path);close()})}
   if(app==='Achievements'){
    const rows=achievementRows(save.state),count=rows.filter(r=>r.now>=r.goal).length;
    ui.text(count+' of '+rows.length+' unlocked');const meter=element('progress');meter.max=rows.length;meter.value=count;meter.setAttribute('aria-label','Achievements unlocked');
@@ -206,8 +206,9 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
  }
  function tick(){
   if(route&&performance.now()-lastRouteTime>350){
-   lastRouteTime=performance.now();const hint=$('routeHint');hint.hidden=page()!=='home';
-   if(!hint.hidden){const cue=followRoute(town,route);hint.textContent=cue+' · ×';if(cue==='Arrived'){route=null;hint.hidden=true;toast('You have arrived.')}}
+   lastRouteTime=performance.now();
+   if(page()==='home'&&followRoute(town,route)){route=null;routeRibbon(town,null);toast('You have arrived.')}
+
   }
   if(driving()&&recorder)stop();
   const flags=[owned(),atHome(),page(),town.driving].join('/');

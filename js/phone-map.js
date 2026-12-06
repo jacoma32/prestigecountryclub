@@ -1,37 +1,61 @@
+import * as T from 'three';
 const destinations={mini:'Mini Putting',home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
-function door(t,id){if(id==='mini')return [92.5,-40];const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
+function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){
  if(t.driving)return cartPoint(t);
  if(t.area.id==='outside')return [t.location.x,t.location.z];
  return door(t,({gallery:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-export function villageRoute(area,start,end,driving){
- const ring=area.roundabout,lake=area.lake,blocks=driving?[...area.blocks,...area.vehicleBlocks]:area.blocks;
- const onRoad=(x,z)=>area.roads.some(([l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b)||Math.abs(Math.hypot(x,z-ring.z)-25)<5;
- function open(x,z){
-  const g=area.practiceBoundary;if(g&&((x-g.x)/(g.rx+1))**2+((z-g.z)/(g.rz+1))**2<1)return false;
-  if(x<-138||x>138||z<-81||z>106)return false;
-  if(blocks.some(([l,r,t,b])=>x>l-.5&&x<r+.5&&z>t-.5&&z<b+.5))return false;
-  if(driving&&Math.hypot(x,z-ring.z)<ring.island+1)return false;
-  const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz;
-  return Math.hypot(dx,dz)>lake.shape(Math.atan2(dz,dx))+.025;
+// Junctions follow the painted street centrelines, including the four roundabout exits.
+function roadSegments(){
+ const edges=[];
+ function street(...points){for(let i=1;i<points.length;i++)edges.push([points[i-1],points[i]])}
+ for(const z of [-74,99])street([-132,z],[0,z],[132,z]);
+ street([-132,-74],[-132,18],[-132,99]);street([132,-74],[132,-32],[132,18],[132,99]);
+ street([0,-74],[0,-32],[0,-7]);street([0,-32],[132,-32]);street([0,43],[0,99]);
+ street([-132,18],[-25,18]);street([25,18],[132,18]);
+ const circle=Array.from({length:48},(_,i)=>[Math.round(25*Math.cos(i*Math.PI/24)*1000)/1000,18+Math.round(25*Math.sin(i*Math.PI/24)*1000)/1000]);
+ street(...circle,circle[0]);return edges;
+}
+const streets=roadSegments();
+function snap(point){
+ let best;
+ streets.forEach(([a,b],i)=>{
+  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dz)/(dx*dx+dz*dz)));
+  const p=t===0?a:t===1?b:[a[0]+t*dx,a[1]+t*dz],gap=distance(point,p);
+  if(!best||gap<best.gap)best={i,t,p,gap};
+ });return best;
+}
+export function villageRoute(area,start,end){
+ const first=snap(start),last=snap(end),graph=new Map(),points=new Map();
+ function join(a,b){const k=a.join(),v=b.join();points.set(k,a);if(!graph.has(k))graph.set(k,[]);if(k!==v)graph.get(k).push([v,distance(a,b)])}
+ streets.forEach(([a,b],i)=>{
+  const stops=[{t:0,p:a},...[first,last].filter(s=>s.i===i),{t:1,p:b}].sort((u,v)=>u.t-v.t);
+  for(let j=1;j<stops.length;j++){join(stops[j-1].p,stops[j].p);join(stops[j].p,stops[j-1].p)}
+ });
+ const src=first.p.join(),dst=last.p.join(),cost=new Map([[src,0]]),prev=new Map(),todo=new Set(graph.keys());
+ while(todo.size){let here;for(const k of todo)if(cost.has(k)&&(here===undefined||cost.get(k)<cost.get(here)))here=k;
+  if(here===undefined)return [];if(here===dst)break;todo.delete(here);
+  for(const [k,len] of graph.get(here)){const next=cost.get(here)+len;if(next<(cost.get(k)??Infinity)){cost.set(k,next);prev.set(k,here)}}
  }
- const step=3,front=[{p:start,c:0,f:distance(start,end),prev:null}],best=new Map();
- while(front.length){
-  let k=0;for(let i=1;i<front.length;i++)if(front[i].f<front[k].f)k=i;
-  const n=front[k];front[k]=front[front.length-1];front.pop();
-  if(distance(n.p,end)<4.5){const path=[end];for(let v=n;v;v=v.prev)path.push(v.p);return path.reverse()}
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-   const x=n.p[0]+dx*step,z=n.p[1]+dz*step,key=Math.round(x)+','+Math.round(z);
-   if(!open(x,z)||!open(x-dx*1.5,z-dz*1.5))continue;
-   const cost=n.c+Math.hypot(dx,dz)*step*(driving&&!onRoad(x,z)?5:1);
-   if(cost>=(best.get(key)??Infinity))continue;
-   best.set(key,cost);front.push({p:[x,z],c:cost,f:cost+distance([x,z],end),prev:n});
-  }
+ const result=[];for(let k=dst;k!==undefined;k=prev.get(k))result.unshift(points.get(k));return result;
+}
+export function routeRibbon(town,path){
+ const group=town.areas.outside.group,old=town.routeLine;
+ if(old){old.removeFromParent();old.geometry.dispose();old.material.dispose();town.routeLine=null}
+ if(!path?.length)return;
+ const vertices=[];
+ for(let i=1;i<path.length;i++){
+  const [x,z]=path[i-1],[u,v]=path[i],len=Math.hypot(u-x,v-z);if(!len)continue;
+  const nx=(v-z)*.8/len,nz=(x-u)*.8/len;
+  const a=[x+nx,.105,z+nz],b=[x-nx,.105,z-nz],c=[u+nx,.105,v+nz],d=[u-nx,.105,v-nz];
+  vertices.push(...a,...b,...c,...b,...d,...c);
  }
- return [];
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ const line=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xf32d32,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+ group.add(line);town.routeLine=line;
 }
 export function drawMap(ui,town,onCourse,navigate){
  const select=ui.select(Object.entries({...destinations,cart:'Parked cart'})),canvas=document.createElement('canvas');
@@ -47,7 +71,7 @@ export function drawMap(ui,town,onCourse,navigate){
   for(const [l,r,t,b] of a.roads)c.fillRect(X(l),Y(t),X(r)-X(l),Y(b)-Y(t));
   c.beginPath();c.arc(X(0),Y(18),50,0,Math.PI*2);c.strokeStyle='#a4a49a';c.lineWidth=20;c.stroke();
   const lake=a.lake;c.fillStyle='#74aeb6';c.beginPath();for(let n=0;n<=100;n++){const angle=n*Math.PI/50,s=lake.shape(angle);c[n?'lineTo':'moveTo'](X(lake.x+lake.rx*s*Math.cos(angle)),Y(lake.z+lake.rz*s*Math.sin(angle)))}c.fill();
-  c.lineWidth=5;c.strokeStyle='#a45624';c.beginPath();path.forEach(([x,z],i)=>c[i?'lineTo':'moveTo'](X(x),Y(z)));c.stroke();
+  c.lineWidth=5;c.strokeStyle='#ed2b32';c.beginPath();path.forEach(([x,z],i)=>c[i?'lineTo':'moveTo'](X(x),Y(z)));c.stroke();
   c.font='bold 14px sans-serif';for(const [key,label] of Object.entries(destinations)){const p=door(town,key);dot(p,'#45513b',4);c.fillStyle='#223924';c.fillText(label,X(p[0])-20,Y(p[1])-8)}
   dot(cartPoint(town),'#e4a52c',7);dot(end,'#ab452e',6);dot(pos,'#144f8a',6);
   const origin=onCourse?'Village return point':town.area.id==='outside'?'You are here':town.area.label+' entrance';
@@ -58,21 +82,12 @@ export function drawMap(ui,town,onCourse,navigate){
 }
 
 export function followRoute(town,route){
+ if(town.area.id!=='outside')return false;
  const pos=position(town),end=route.id==='cart'?cartPoint(town):door(town,route.id);
- if(distance(pos,end)<5&&town.area.id==='outside')return 'Arrived';
- if(town.area.id!=='outside')return 'Exit '+town.area.label+' to follow your route.';
- if(!route.path.length)return 'Open Map to select a new route.';
- const nearest=route.path.reduce((best,p,i,arr)=>distance(pos,p)<distance(pos,arr[best])?i:best,0);
- if(distance(pos,route.path[nearest])>9||route.driving!==town.driving){
-  route.path=villageRoute(town.areas.outside,pos,end,town.driving);route.driving=town.driving;
-  if(!route.path.length)return 'Open Map to select a new route.';
-  return followRoute(town,route);
- }
- const next=route.path[Math.min(nearest+2,route.path.length-1)];
- const delta=Math.atan2(next[0]-pos[0],next[1]-pos[1])-town.heading;
- const degrees=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI;
- const cue=Math.abs(degrees)>145?'Turn around':degrees>25?'Turn left':degrees< -25?'Turn right':'Straight ahead';
- return cue+' · '+(destinations[route.id]||'Parked cart');
+ if(distance(pos,end)<5)return true;
+ const key=snap(pos).p.map(Math.round).join()+';'+end.map(Math.round).join();
+ if(route.last!==key){route.last=key;route.path=villageRoute(town.areas.outside,pos,end);routeRibbon(town,route.path)}
+ return false;
 }
 export function drawHole(ui,game){
  const w=game.world,canvas=document.createElement('canvas');canvas.width=350;canvas.height=240;canvas.className='phone-map';ui.text('Current hole · '+w.hole.name);ui.body.append(canvas);

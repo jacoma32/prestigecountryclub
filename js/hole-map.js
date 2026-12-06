@@ -44,6 +44,12 @@ export class HoleMap {
    }
   }
   ctx.putImageData(image,0,0);
+  if(world.current==='mini'){
+   ctx.fillStyle='#e4b08c';
+   for(const [x,z,w,d] of world.miniRails){
+    const [px,py]=this.project(x-w/2,z-d/2);ctx.fillRect(px/2,py/2,Math.max(1,w*scale/2),Math.max(1,d*scale/2));
+   }
+  }
   this.hole=hole;
   this.pin=this.project(holePosition.x,holePosition.z);
  }
