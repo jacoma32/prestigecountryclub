@@ -6,7 +6,7 @@ import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
 import {postcard} from './market-visuals.js?v=phone1';
 import {foodPower,powers} from './food-powers.js';
 import {mediaStore} from './phone-media.js';
-import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=minilinks1';
+import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=maporder1';
 
 export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const $=id=>document.getElementById(id),dialog=$('clubPhone'),body=$('phoneBody'),heading=$('phoneHeading'),notice=$('phoneNotice');

@@ -1,5 +1,5 @@
 import * as T from 'three';
-const destinations={mini:'Mini Putting',home:'Your home',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
+const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){
@@ -58,7 +58,7 @@ export function routeRibbon(town,path){
  group.add(line);town.routeLine=line;
 }
 export function drawMap(ui,town,onCourse,navigate){
- const select=ui.select(Object.entries({...destinations,cart:'Parked cart'})),canvas=document.createElement('canvas');
+ const select=ui.select(Object.entries({...destinations,cart:'My Cart'})),canvas=document.createElement('canvas');
  canvas.width=620;canvas.height=430;canvas.className='phone-map';ui.body.append(canvas);
  const status=ui.text(''),pos=position(town),a=town.areas.outside,c=canvas.getContext('2d');
  let planned;
