@@ -1,13 +1,13 @@
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import * as THREE from 'three';
 
-export function buildCart(){
+export function buildCart(model='classic',paint=0x244638){
  const cart=new THREE.Group();
  const box=(w,h,d,x,y,z,color)=>{
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
   mesh.position.set(x,y,z);cart.add(mesh);return mesh;
  };
- box(1.28,.28,2.05,0,.43,0,0x244638);
+ box(1.28,.28,2.05,0,.43,0,paint);
  box(1.18,.08,1.2,0,.34,.36,0x252c29);
  box(1.22,.16,.17,0,.48,1.04,0x333a37);
  for(const x of [-.44,.44])box(.19,.10,.035,x,.62,1.04,0xffeed0);
@@ -16,7 +16,7 @@ export function buildCart(){
  box(1.12,.14,.50,0,.76,-.18,0xbba989);
  box(1.12,.39,.10,0,.93,-.46,0xbba989);
  box(.86,.10,.52,0,.62,-.77,0x232825);
- box(1.18,.24,.55,0,.64,.67,0x244638);
+ box(1.18,.24,.55,0,.64,.67,paint);
  const steering=new THREE.Group();
  steering.position.set(-.26,1.14,.25);
  steering.rotation.x=-.36;
@@ -50,6 +50,27 @@ export function buildCart(){
    wheel.userData.rollSign=Math.sign(x);
    (cart.userData.rollingWheels??=[]).push(wheel);
   }
+ }
+ const trim=0x333a37;
+ if(model==='metro'){
+  box(1.12,.09,.77,0,1.68,-.67,0xeee3c8);
+  box(.98,.21,.24,0,.67,-.8,paint);
+ }else if(model==='utility'){
+  for(const x of [-.54,.54])box(.08,.25,.62,x,.78,-.77,paint);
+  box(1.15,.25,.08,0,.78,-1.04,paint);
+ }else if(model==='tour'){
+  box(1.24,.09,.65,0,1.65,-.93,0xeee3c8);
+  box(1.08,.16,.42,0,.74,-.85,0xbba989);
+  for(const x of [-.54,.54])box(.045,1,.045,x,1.12,-.98,trim);
+ }else if(model==='trail'){
+  for(const x of [-.62,.62])for(const z of [-.68,.68])box(.24,.09,.59,x,.48,z,trim);
+  box(1.09,.08,.10,0,1.75,.82,trim);
+  for(const x of [-.4,-.14,.14,.4])box(.15,.10,.08,x,1.81,.84,0xffe9b5);
+ }else if(model==='sport'){
+  const nose=box(1.13,.12,.45,0,.75,.8,paint);nose.rotation.x=.16;
+  for(const x of [-.25,.25])box(.085,.02,.39,x,.82,.78,0xe5dac6).rotation.x=.16;
+  box(1.17,.075,.24,0,.9,-.97,trim);
+  for(const x of [-.44,.44])box(.065,.26,.065,x,.77,-.97,trim);
  }
  return cart;
 }
@@ -92,7 +113,7 @@ export class CartTrip {
  constructor(game,next,overlay,nextIndex){
   Object.assign(this,{game,next,overlay,nextIndex,age:0});
   const {golfer,world,scene,bag}=game;
-  this.cart=buildCart();
+  this.cart=buildCart(game.cartStyle?.id,game.cartStyle?.color);
   const left=[...golfer.basePose.keys()].find(bone=>/LeftHand$/i.test(bone.name));
   this.leftGrip=left && fitPalm(left);
   this.seatPose=[];

@@ -1,5 +1,5 @@
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
-import {CartTrip} from './cart-trip.js?v=cart-polish1';
+import {CartTrip} from './cart-trip.js?v=cartshop1';
 import {clubChoice} from './locker.js?v=greenwalk1';
 import {CLUBS,clubStats} from './club-stats.js';
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';

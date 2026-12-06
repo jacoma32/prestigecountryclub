@@ -2,8 +2,8 @@ import {snackModel} from './market-visuals.js?v=phone1';
 import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
-import {buildCart,holdWheel} from './cart-trip.js?v=village1';
-import {buildTown} from './town-scene.js?v=playerMirror1';
+import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
+import {buildTown} from './town-scene.js?v=cartshop1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -215,11 +215,11 @@ export class Town {
   if(blocked)this.keys.clear();
   const held=dir=>Object.keys(keys).some(k=>keys[k]===dir&&this.keys.has(k));
   const gas=Number(held('forward'))-Number(held('back')),turn=Number(held('left'))-Number(held('right'));
-  this.heading+=turn*dt*(this.driving?1.55*Math.min(1,Math.abs(this.speed)/1.5)*Math.sign(this.speed):2.55);
+  this.heading+=turn*dt*(this.driving?(this.turnRate??1.55)*Math.min(1,Math.abs(this.speed)/1.5)*Math.sign(this.speed):2.55);
   const sprint=!this.driving&&gas>0&&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
   // A steering input can briefly outlast the throttle when the driver changes lanes.
   const coasting=this.driving&&!gas;
-  const goal=gas*(this.driving?(gas>0?11:4):sprint?6.1:3.4);
+  const goal=gas*(this.driving?(gas>0?(this.topSpeed??11):4):sprint?6.1:3.4);
   if(this.seat&&(gas||turn))this.seat=null;
   this.speed=T.MathUtils.damp(this.speed,goal,coasting?1.05:this.driving?3:12,dt);
   const pos=this.driving?this.car.position:this.location;

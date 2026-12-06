@@ -123,3 +123,10 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #realtyBody article{display:flex;flex-direction:column;padding:.6rem;border:1px solid #c9bdab;border-radius:6px}
 #realtyBody canvas{width:100%;height:auto}#realtyBody h3{margin:.55rem 0 0;font:600 1.35rem 'Cormorant Garamond',serif}
 #realtyBody p{margin:.4rem 0 .9rem}#realtyBody button{margin-top:auto}#realtyNotice:empty{display:none}
+
+#garageDialog{width:min(25rem,92vw);max-height:82dvh;overflow:auto;box-sizing:border-box;padding:1.25rem;background:#f2ece0;color:#183d30;border:1px solid #ae935b;border-radius:8px}
+#garageDialog::backdrop{background:#092017b8}#garageDialog header{display:flex;align-items:center;justify-content:space-between}#garageDialog h2{font:600 2rem 'Cormorant Garamond',serif;margin:.15rem 0 .6rem}
+#garageDialog label{display:block;margin:.55rem 0}#garageDialog select{display:block;width:100%;margin-top:.2rem}#garageDialog select,#garageDialog button{font:inherit;padding:.55rem;color:#17352c;background:#fffaf0;border:1px solid #a89c81;border-radius:4px}
+#garageDialog #garageBuy{background:#214737;color:white}#garageBuy:disabled{opacity:.6}#garageSwatch{display:inline-block;width:1.35rem;height:.85rem;border:1px solid #847e69;border-radius:3px;vertical-align:middle}#garageStatus:empty{display:none}
+
+#garagePreview{width:100%;height:auto;aspect-ratio:520/288;background:#dfd9c9;border-radius:5px}

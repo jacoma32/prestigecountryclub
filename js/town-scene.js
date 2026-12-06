@@ -1,3 +1,4 @@
+import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {furnishings,furnitureModel,footprint} from './furniture.js';
@@ -274,6 +275,7 @@ export function buildTown(town){
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
  exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
+ exterior('cartshop','Prestige Cart Works',-72,81,19,12,99);
  exterior('realty','Prestige Realty',81,-8,13,10);
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
@@ -312,7 +314,7 @@ export function buildTown(town){
  guidepost(8,-40,0,'Clubhouse Approach',[['Clubhouse · Champions Way',east],['Town Square',south],['North Ridge Road',north]]);
  guidepost(44,-40,cross,'Champions Way',[['Clubhouse',east],['Town Square via Approach',west]]);
  guidepost(-8,89,0,'Garden Avenue',[['Pro Shop · Fairway Drive',west],['Lakeside Walk',east],['Town Square',north]]);
- guidepost(-41,90,cross,'Fairway Drive',[['Pro Shop entrance',north],['Garden Avenue & Lake',east]]);
+ guidepost(-41,90,cross,'Fairway Drive',[['Cart Works',west],['Pro Shop entrance',north],['Garden Avenue & Lake',east]]);
  guidepost(72,90,cross,'Fairway Drive',[['Lakeside Walk',north],['Pro Shop',west]]);
  guidepost(-123,-65,.25*Math.PI,'North Ridge Road',[['Clubhouse Approach',east],['West Boundary Road',south]]);
  guidepost(122,-65,-.25*Math.PI,'North Ridge Road',[['Clubhouse Approach',west],['East Shore Drive',south]]);
@@ -324,7 +326,7 @@ export function buildTown(town){
  for(let i=0;i<88;i++){
   const x=random()*170-84,z=i%2===0?87+random()*5:-28-random()*15,h=3+random()*2;
   if(area.roads.some(([l,r,t,b])=>x>l-3&&x<r+3&&z>t-3&&z<b+3))continue;
-  if(Math.abs(x)<8||(x>30&&z>80)||(x>22&&z<0)||(x<-20&&x>-60&&z>80))continue;
+  if((Math.abs(x+72)<14&&Math.abs(z-81)<11)||Math.abs(x)<8||(x>30&&z>80)||(x>22&&z<0)||(x<-20&&x>-60&&z>80))continue;
   area.vehicleBlocks.push([x-.29,x+.29,z-.29,z+.29]);
   column(x,h*.5,z,.13,h,wood,.28);
   const leaf=mesh(crown,i%3===0?'#4a6940':'#395b3b',x,h+.6,z);leaf.scale.set(2.3,h*.6,2);
@@ -556,6 +558,10 @@ export function buildTown(town){
  point(-4.35,1.9,'sit in the gallery',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
  person(-2,-4,'Quinn',['Welcome to the champions gallery. The members lounge is downstairs.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.club,15,3.7,0));
+ interior('cartshop','Prestige Cart Works',18,18,'slate');
+ counter(0,-6.7,'CART WORKS','browse golf carts',()=>town.action('cartshop'));
+ area.people.push({x:0,z:-7.75,name:'Jules'});
+ displayCarts(group,area,point,sign,action=>town.action(action));
  interior('realty','Prestige Realty',17,14,'oak');
  counter(0,-3.65,'PRESTIGE REALTY','browse homes and renovations',()=>town.action('realty'));
  area.people.push({x:0,z:-4.85,name:'Reese'});
