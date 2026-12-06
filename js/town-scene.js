@@ -62,7 +62,7 @@ export function buildTown(town){
   g.textAlign='center';g.fillStyle='#f3e7ca';g.font='bold 51px Georgia';g.fillText(label,320,78,596);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const m=new T.Mesh(new T.PlaneGeometry(w,w*120/640),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
-  m.position.set(x,y,z);group.add(m);
+  m.position.set(x,y,z);group.add(m);return m;
  }
  function point(x,z,action,run,y=1.5){const p={x,z,y,action,run};area.points.push(p);return p}
  function person(x,z,name,lines){
@@ -467,7 +467,8 @@ export function buildTown(town){
  box(6.34,1.43,2,.11,2.57,1.55,'oak');
  const mirror=new Reflector(new T.PlaneGeometry(1.41,2.43),{color:0xf7f7f5,clipBias:.003,textureWidth:512,textureHeight:512,multisample:0});
  mirror.position.set(6.275,1.43,2);mirror.rotation.y=-Math.PI/2;mirror.userData.dynamic=true;group.add(mirror);
- point(3,-1,'change settings',()=>town.action('settings'));
+ sign('My Player',6.26,2.99,2,1.72).rotation.y=-Math.PI/2;
+ point(5.62,2,'change my player',()=>town.action('golfer'),1.95);
  interior('shop','Pro Shop',24,22,'oak');
  counter(-4,-3,'PRO SHOP','shop the catalog',()=>town.action('store'));
  // Enclosed launch-monitor bay with projected fairway, hitting mat and overhead sensor.

@@ -4,7 +4,7 @@ export function setupDecor(town,save,page,refresh){
  const home=town.areas.home,base=[...home.blocks],placed=[],dialog=document.getElementById('decorDialog'),body=document.getElementById('decorBody');
  const at=id=>town.area.id===id&&page()==='home';
  const stock=()=>save.state.furniture||{};
- const area=[-5.9,5.9,-4.8,4.65],reserved=[[-1.05,1.05,2.5,5],[-.72,.72,-4.85,-3.45],[2.48,3.55,-1.26,-.52],[1.34,1.96,-2.33,-1.67],[4.04,4.66,-2.33,-1.67]];
+ const area=[-5.9,5.9,-4.8,4.65],reserved=[[-1.05,1.05,2.5,5],[-.72,.72,-4.85,-3.45],[4.85,6.05,1.32,2.68],[1.34,1.96,-2.33,-1.67],[4.04,4.66,-2.33,-1.67]];
  function obstacles(all,skip){
   const x=town.location.x,z=town.location.z;
   const shapes=[...base,...reserved,[x-.33,x+.33,z-.33,z+.33]];
