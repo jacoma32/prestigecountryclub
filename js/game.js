@@ -1,5 +1,5 @@
-import {MiniWalk} from './mini-walk.js';
-import {bankMiniBall} from './mini-links.js';
+import {MiniWalk} from './mini-walk.js?v=pace1';
+import {bankMiniBall,miniCupCapture} from './mini-links.js?v=pace1';
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cartshop1';
 import {clubChoice} from './locker.js?v=greenwalk1';
@@ -13,7 +13,7 @@ import {buildBag} from './golf-bag.js?v=shortgame1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=minilinks1';
+import {World,COURSES} from './world.js?v=pace1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -557,10 +557,25 @@ export class GolfGame{
  }
  advanceBall(state,dt){
   const {position,vel}=state;
+  if(this.course==='mini'){
+   const pin=this.world.holePosition,ox=position.x,oz=position.z;
+   const height=(x,z)=>this.world.groundHeight(x,z),sample=.08;
+   vel.x-=9.81*(height(ox+sample,oz)-height(ox-sample,oz))/(2*sample)*dt;
+   vel.z-=9.81*(height(ox,oz+sample)-height(ox,oz-sample))/(2*sample)*dt;
+   const speed=Math.hypot(vel.x,vel.z);
+   // Carpet rolling resistance and a little speed-dependent drag.
+   const factor=speed?Math.max(0,1-(.61+.42*speed)*dt/speed):0;
+   vel.x*=factor;vel.z*=factor;vel.y=0;
+   position.x+=vel.x*dt;position.z+=vel.z*dt;
+   bankMiniBall(this.world.miniRails,position,vel,ox,oz);
+   position.y=this.world.ground(position.x,position.z)+BALL_RADIUS;
+   if(state.carryYards===null)state.carryYards=0;
+   if(miniCupCapture(pin,position.x,position.z,ox,oz,vel))return 'cup';
+   if(Math.hypot(vel.x,vel.z)<.006&&speed<.61*dt+.006)return 'rest';
+   return;
+  }
   const airborne=state.carryYards===null||vel.y!==0||position.y>this.world.ground(position.x,position.z)+BALL_RADIUS+.015;
-  const ox=position.x,oz=position.z;
   this.advanceFlight(position,vel,dt,airborne,state.flightShape);
-  if(this.course==='mini')bankMiniBall(this.world.miniRails,position,vel,ox,oz);
   const path=this.world.onCartPath?.(position.x,position.z);
   const ground=this.world.ground(position.x,position.z)+BALL_RADIUS+(path?.048:0);
   const lie=path?'CART PATH':this.world.lie(position.x,position.z);

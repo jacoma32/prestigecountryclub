@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {dressMini,miniHoles} from './mini-links.js';
+import {dressMini,miniHoles} from './mini-links.js?v=pace1';
 
 // Build the next putting lane beyond the current cup so the walk has a visible destination.
 export class MiniWalk {
@@ -38,6 +38,7 @@ export class MiniWalk {
    root.position.lerpVectors(this.pick,this.tee,u);root.rotation.y=Math.PI;
    if(u>=1){game.finishCartTrip();return}
   }
+  if(!this.leaving)root.position.y=game.world.ground(root.position.x,root.position.z);
   golfer.update(dt);
   if(t>=this.reach*.48){if(this.hand)this.hand.getWorldPosition(ball.position);else ball.visible=false}
   const target=root.position.clone().add(new T.Vector3(0,.85,-.45));

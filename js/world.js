@@ -1,4 +1,4 @@
-import {miniHoles,dressMini} from './mini-links.js';
+import {miniHoles,dressMini,miniHeight,miniCupRadius} from './mini-links.js?v=pace1';
 import {addCourseLandmark} from './course-landmarks.js';
 import {addPostcardCourses} from './postcard-courses.js';
 import {addRangeDecor} from './range-decor.js';
@@ -71,7 +71,7 @@ export class World{
   return THREE.MathUtils.lerp(a[column],b[column],t*t*(3-2*t))+span*t*(1-t)*((1-t)*left-t*right);
  }
  groundHeight(x,z){
-  if(this.current==='mini')return 0;
+  if(this.current==='mini')return miniHeight(this.hole,x,z);
   if(this.current==='range')return 0;
   const edge=Math.abs(x-this.fairwayX(z))-this.station(z,2);
   const outside=THREE.MathUtils.smoothstep(edge,1,42);
@@ -128,7 +128,7 @@ export class World{
   this.teePosition.set(0,.065,70);this.holePosition.set(h.route[1][1],.065,this.getGreenZ());
   this.green={x:this.holePosition.x,z:this.holePosition.z,rx:h.miniWidth,rz:3};
   dressMini(this);this.puttGrid=makePuttingGrid(this);if(this.puttGrid)this.root.add(this.puttGrid);
-  const cup=this.mesh(new THREE.CircleGeometry(.26,32),this.mat(0x17221d));cup.rotation.x=-Math.PI/2;cup.position.copy(this.holePosition);cup.position.y+=.004;
+  const cup=this.mesh(new THREE.CircleGeometry(miniCupRadius,40),this.mat(0x17221d));cup.rotation.x=-Math.PI/2;cup.position.copy(this.holePosition);cup.position.y+=.004;
   this.flag=new THREE.Group();const pole=this.mesh(new THREE.CylinderGeometry(.023,.027,2.15,10),this.mat(0xfff5de),this.flag);pole.position.y=1.075;
   const cloth=this.mesh(new THREE.PlaneGeometry(.73,.43,12,4),pinFlagMaterial(this.waterClock),this.flag);cloth.position.set(.37,1.91,0);
   this.flag.position.copy(this.holePosition);this.root.add(this.flag);return this;
@@ -296,5 +296,5 @@ export class World{
   const u=(x-gx)/(rx+margin),v=(z-gz)/(rz+margin);
   return Math.hypot(u,v)<this.greenEdge(Math.atan2(v,u));
  }
- ground(x,z){if(this.current==='mini')return .065;if((x/8)**2+((z-70)/6)**2<=1)return this.groundHeight(x,z)+.05;const lie=this.lie(x,z);return this.groundHeight(x,z)+(lie==='ROUGH'?0:lie==='GREEN'?GREEN_LIFT:lie==='FRINGE'?FRINGE_LIFT:lie==='BUNKER'?.10:lie==='WATER'?.08:.045)}
+ ground(x,z){if(this.current==='mini')return this.groundHeight(x,z)+.065;if((x/8)**2+((z-70)/6)**2<=1)return this.groundHeight(x,z)+.05;const lie=this.lie(x,z);return this.groundHeight(x,z)+(lie==='ROUGH'?0:lie==='GREEN'?GREEN_LIFT:lie==='FRINGE'?FRINGE_LIFT:lie==='BUNKER'?.10:lie==='WATER'?.08:.045)}
 }

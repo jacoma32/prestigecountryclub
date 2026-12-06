@@ -2,23 +2,42 @@ import * as T from 'three';
 const names=['Peppermint Gate','Clockwork Alley','Moon Portal','Ribbon Run','Copper Bells','Cloud Arch','Lantern Walk','Double Scoop','Golden Key','Pinwheel Parade','Mint Maze','Saturn Ring','Candy Crossing','Brass Arcade','Northern Lights','Coral Canyon','Royal Ribbon','The Grand Carousel'];
 export const miniHoles=names.map((name,i)=>{
  const length=11+(i*7%13),width=3.3+(i%3)*.55,pin=(i%3-1)*1.35;
- return {name,par:i%3===0?2:3,hint:'Bank a putt off the rails or find a gap.',route:[[0,0,width,0],[length,pin,width,0]],green:[width,3],water:[],sand:[],miniWidth:width};
+ return {name,contour:i%4,difficulty:i/17,par:i%3===0?2:3,hint:['Roll over the ridge with enough pace to clear the crest.','The lane banks sideways. Start your putt on the high side.','Control the pace over both rises.','The bank changes direction halfway down the lane.'][i%4],route:[[0,0,width,0],[length,pin,width,0]],green:[width,3],water:[],sand:[],miniWidth:width};
 });
 export function miniRails(h,i){
  const d=h.route[1][0],w=h.miniWidth,rails=[[-w-.12,70-d/2,.24,d+4],[w+.12,70-d/2,.24,d+4],[0,72.1,w*2+.48,.2],[0,67.9-d,w*2+.48,.2]];
  const n=1+i%3;
  for(let k=0;k<n;k++){
-  const side=(k+i)%2?1:-1,z=70-d*(k+1)/(n+1),span=w*(.68+(i%4)*.14);
+  const side=(k+i)%2?1:-1,z=70-d*(k+1)/(n+1),span=w*(.73+(i%4)*.14+i/42);
   rails.push([side*(w-span/2),z,span,.32]);
  }
  return rails;
+}
+// End slopes ease to zero so a ball can settle at the tee and beside the cup.
+export function miniHeight(h,x,z){
+ const t=Math.max(0,Math.min(1,(70-z)/h.route[1][0])),side=Math.max(-1,Math.min(1,x/h.miniWidth));
+ const wave=Math.sin(Math.PI*t)**2,amp=.32+.36*h.difficulty;
+ switch(h.contour){
+  case 0:return amp*wave;
+  case 1:return amp*wave*(.82+.76*side);
+  case 2:return amp*Math.sin(2*Math.PI*t)**2*(.72+.24*side);
+  default:return amp*wave*(.83+.78*side*Math.cos(Math.PI*t));
+ }
+}
+export const miniCupRadius=.105;
+export function miniCupCapture(pin,x,z,ox,oz,v){
+ const dx=x-ox,dz=z-oz,length=dx*dx+dz*dz;
+ const t=length?Math.max(0,Math.min(1,((pin.x-ox)*dx+(pin.z-oz)*dz)/length)):0;
+ const offset=Math.hypot(ox+dx*t-pin.x,oz+dz*t-pin.z);
+ const radius=miniCupRadius-.009;
+ return offset<radius && Math.hypot(v.x,v.z)<2.35*Math.sqrt(1-(offset/radius)**2);
 }
 export function bankMiniBall(rails,p,v,ox,oz){
  for(const [x,z,w,d] of rails){
   const a=w/2+.025,b=d/2+.025;
   if(Math.abs(p.x-x)>=a||Math.abs(p.z-z)>=b)continue;
-  if(Math.abs(ox-x)>=a){p.x=x+Math.sign(ox-x)*a;v.x*=-.82}
-  else if(Math.abs(oz-z)>=b){p.z=z+Math.sign(oz-z)*b;v.z*=-.82}
+  if(Math.abs(ox-x)>=a){p.x=x+Math.sign(ox-x)*a;v.x*=-.73;v.z*=.94}
+  else if(Math.abs(oz-z)>=b){p.z=z+Math.sign(oz-z)*b;v.z*=-.73;v.x*=.94}
  }
 }
 export function dressMini(world){
@@ -26,9 +45,22 @@ export function dressMini(world){
  const accents=[0xe58279,0x5196a0,0xa083c2,0xe2ac56,0x87b879,0x759ed1],color=accents[i%6];
  const shape=(geometry,c,x,y,z)=>{const m=world.mesh(geometry,world.mat(c));m.position.set(x,y,z);return m};
  const box=(x,y,z,w,h,d,c)=>shape(new T.BoxGeometry(w,h,d),c,x,y,z);
- box(0,.04,70-d/2,2*w,.05,d+4,0x519569);
+ // Deform both the carpet and its edging against the same surface used by the ball.
+ function contoured(geo,x,y,z,c,turf=false){
+  const v=geo.attributes.position,colors=[];
+  for(let n=0;n<v.count;n++){
+   const px=x+v.getX(n),pz=z+v.getZ(n);
+   v.setXYZ(n,px,y+v.getY(n)+miniHeight(h,px,pz),pz);
+   if(turf){const shade=.94+.045*Math.cos((70-pz)*Math.PI/1.4);colors.push(shade,shade,shade)}
+  }
+  geo.computeVertexNormals();const mat=world.mat(c);
+  if(turf){geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));mat.vertexColors=true}
+  world.mesh(geo,mat);
+ }
+ const carpet=new T.PlaneGeometry(2*w,d+4,16,Math.ceil((d+4)*4));carpet.rotateX(-Math.PI/2);
+ contoured(carpet,0,.065,70-d/2,0x519569,true);
  world.miniRails=miniRails(h,i);
- for(const [x,z,width,depth] of world.miniRails){box(x,.18,z,width,.29,depth,color);box(x,.34,z,width,.04,depth,0xffe9bf)}
+ for(const [x,z,width,depth] of world.miniRails){const nx=Math.ceil(width*2),nz=Math.ceil(depth*2);contoured(new T.BoxGeometry(width,.29,depth,nx,1,nz),x,.18,z,color);contoured(new T.BoxGeometry(width,.04,depth,nx,1,nz),x,.34,z,0xffe9bf)}
  const mid=70-d*.53;
  if(i%3===0){
   for(const side of [-1,1]){
