@@ -1,4 +1,4 @@
-import {setupGarage} from './cart-shop.js';
+import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
 import {setupPhone} from './club-phone.js?v=cartshop1';
@@ -139,7 +139,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id==='locker'){$('marketPurchases').open=false;$('lockerCartNotice').textContent=''}if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
 
 $('picnicBag').onclick=()=>{if(town.seat)openMarket(town,'picnic',()=>{renderGear();applyGear()})};
@@ -404,6 +404,7 @@ function renderGear(){
  $('creditBalance').textContent=state.credits+' COINS';
  $('creditBalance').ariaLabel=state.credits+' coins';
  if(page!=='store'&&page!=='locker')return;
+ if(page==='locker')garage.locker();
  if(page==='locker')openMarket(town,'pouch',()=>{applyGear();renderGear()},$('lockerMarket'));
  const view=page,list=$(view+'Items'),filters=$(view+'Categories');
  const filter=gearView[view],{slot}=filter;

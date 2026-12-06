@@ -55,13 +55,13 @@ export function setupGarage(town,game,save,refresh){
   display.removeFromParent();disposeCart(display);lastPicture=key;
  }
  function render(){
-  const {model,key,price}=selection(),active=(save.state.garage?.equipped||starter)===key;
+  const {model,price}=selection();
   picture(model,colors[paint.value]);
   document.getElementById('garageStats').textContent='Speed '+model.speed+'/10 · Control '+model.control+'/10';
   document.getElementById('garageBalance').textContent=(save.state.wallet?.credits||0)+' coins available';
   document.getElementById('garageSwatch').style.backgroundColor=colors[paint.value];
-  button.textContent=active?'Equipped':price?'Buy and equip · '+price+' coins':'Equip owned cart';
-  select.disabled=paint.disabled=busy;button.disabled=busy||active;
+  button.textContent=price?'Buy · '+price+' coins':'Owned';
+  select.disabled=paint.disabled=busy;button.disabled=busy||!price;
  }
  select.onchange=paint.onchange=()=>{status.textContent='';render()};
  button.onclick=async()=>{
@@ -70,10 +70,30 @@ export function setupGarage(town,game,save,refresh){
   try{await save.update(s=>{
    const cost=owns(s,key)?0:(model.price||220);if((s.wallet?.credits||0)<cost)throw Error('You need '+cost+' coins for this cart.');
    if(cost)s.wallet.credits-=cost;
-   const garage=s.garage??={};(garage.owned??={})[key]=true;garage.equipped=key;
-  });equip();refresh();status.textContent=model.name+' in '+paint.value+' is ready at your parking spot.'}
+   const garage=s.garage??={};(garage.owned??={})[key]=true;
+  });refresh();status.textContent=model.name+' in '+paint.value+' is in your Locker.'}
   catch(e){status.textContent=e.message}finally{busy=false;render()}
  };
  equip();
- return {open(id){if(busy||town.area.id!=='cartshop')return;const [current,c]=(save.state.garage?.equipped||starter).split(':');select.value=id||current;paint.value=c;status.textContent='';render();dialog.showModal()}};
+ function locker(){
+  const list=document.getElementById('lockerCarts'),equipped=save.state.garage?.equipped||starter;
+  list.replaceChildren();
+  for(const model of models)for(const color of Object.keys(colors)){
+   const key=model.id+':'+color;
+   if(!owns(save.state,key))continue;
+   const b=document.createElement('button');b.type='button';b.className='smallbtn';
+   b.textContent=model.name+' · '+color+' · '+(key===equipped?'Equipped':'Equip');
+   b.disabled=busy||key===equipped;list.append(b);
+   b.onclick=async()=>{
+    if(busy)return;busy=true;locker();
+    const notice=document.getElementById('lockerCartNotice');notice.textContent='';
+    try{await save.update(s=>{
+     if(!owns(s,key))throw Error('This cart is unavailable.');
+     (s.garage??={}).equipped=key;
+    });equip();notice.textContent=model.name+' in '+color+' equipped.'}
+    catch(e){notice.textContent=e.message}finally{busy=false;locker()}
+   };
+  }
+ }
+ return {locker,open(id){if(busy||town.area.id!=='cartshop')return;const [current,c]=(save.state.garage?.equipped||starter).split(':');select.value=id||current;paint.value=c;status.textContent='';render();dialog.showModal()}};
 }
