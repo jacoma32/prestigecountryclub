@@ -23,7 +23,7 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=minilinks1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=miniwalk1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
 import {OnlineRoom,partyLimit} from './online.js?v=minilinks1';
@@ -104,7 +104,7 @@ const town=new Town(game.golfer,action=>{
  if(action==='furniture'||action.startsWith('furniture:'))return decor.shop(action.split(':')[1]);
  if(action==='cartshop'||action.startsWith('cartshop:'))return garage.open(action.split(':')[1]);
  if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
- if(action==='mini'){if(room.connected)return openPartyPanel(room.role==='host'?'host':'guest');return chooseRound($('miniCourse'))}
+ if(action==='mini'){if(room.connected)return openPartyPanel(room.role==='host'?'host':'guest');if(savedRound('mini'))return showSoloPrompt(false,'mini');return chooseRound($('miniCourse'))}
  if(action==='picker')return openActivity(action);
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
@@ -118,7 +118,7 @@ const town=new Town(game.golfer,action=>{
  if(action==='fit'){openFitting();return}
  if(action==='courses'){
   if(room.connected){openPartyPanel(room.role==='host'?'host':'guest');return}
-  if(playerSave().state.soloRound){showPage('courses');showSoloPrompt();return}
+  if(savedRound('golf')){showPage('courses');showSoloPrompt();return}
   town.speak('Start your round','');
   for(const card of document.querySelectorAll('[data-course]:not(#miniCourse)')){
    const b=document.createElement('button');b.className='glass';b.textContent=card.querySelector('h3').textContent;
@@ -210,46 +210,57 @@ function openPlayGolf(){
 const soloDialog=$('soloRoundDialog');
 const soloStatus=$('soloRoundStatus');
 
+function savedRound(kind,state=playerSave().state){
+ const legacy=state.soloRound;
+ if(kind==='mini')return state.miniRound||(legacy?.course==='mini'?legacy:null);
+ return legacy?.course==='mini'?null:legacy;
+}
+function splitRoundSaves(state){
+ if(state.soloRound?.course==='mini'){state.miniRound??=state.soloRound;delete state.soloRound}
+}
 function saveSoloCheckpoint(id,scores,create=false){
- const {course,roundLength:length}=game;
+ const {course,roundLength:length}=game,key=course==='mini'?'miniRound':'soloRound';
  return playerSave().update(state=>{
-  if(create&&state.soloRound)throw Error('End or finish your saved round before starting another.');
-  if(!create&&(state.soloRound?.id!==id||state.soloRound.scores.length>=scores.length))return;
-  if(scores.length>=length)delete state.soloRound;
-  else state.soloRound={id,course,length,scores};
+  splitRoundSaves(state);
+  if(create&&state[key])throw Error('Finish or end your saved round first.');
+  if(!create&&(state[key]?.id!==id||state[key].scores.length>=scores.length))return;
+  if(scores.length>=length)delete state[key];
+  else state[key]={id,course,length,scores};
  });
 }
-
-function showSoloPrompt(leaving=false){
- const saved=playerSave().state.soloRound;
+let promptKind='golf',leavingRound=false;
+function showSoloPrompt(leaving=false,kind='golf'){
+ const saved=savedRound(kind);
  if(!saved||soloDialog.open)return;
+ promptKind=kind;leavingRound=leaving;
  const course=[...document.querySelectorAll('[data-course]')].find(button=>button.dataset.course===saved.course);
  if(!course)return;
- $('soloRoundTitle').textContent=leaving?'Leave your round?':'Continue your round?';
+ $('soloRoundTitle').textContent=leaving?'Leave your round?':kind==='mini'?'Continue your mini-putting round?':'Continue your round?';
  $('soloRoundDetails').textContent=course.querySelector('h3').textContent+' · Hole '+(saved.scores.length+1)+' of '+saved.length+' · Saved between holes';
  $('resumeSolo').hidden=leaving;
- $('keepSolo').textContent=leaving?'Save and leave':'Keep for later';
+ $('keepSolo').textContent=leaving?'Save and leave':kind==='mini'?'Round options':'Keep for later';
  soloStatus.textContent='';
  soloDialog.showModal();
 }
 $('resumeSolo').onclick=()=>{
- const saved=playerSave().state.soloRound;
+ const saved=savedRound(promptKind);
  soloDialog.close();
  if(saved)start(saved.course,false,saved.length,saved);
 };
 $('keepSolo').onclick=()=>{
  soloDialog.close();
  if(game.started&&page==='playing')showPage('home');
+ else if(promptKind==='mini'&&!leavingRound)chooseRound($('miniCourse'));
 };
 $('endSolo').onclick=async()=>{
- const id=playerSave().state.soloRound?.id;
+ const id=savedRound(promptKind)?.id,key=promptKind==='mini'?'miniRound':'soloRound';
  if(!id)return;
  const button=$('endSolo');
  button.disabled=$('keepSolo').disabled=$('resumeSolo').disabled=true;
  try{
-  await playerSave().update(state=>{if(state.soloRound?.id===id)delete state.soloRound});
+  await playerSave().update(state=>{splitRoundSaves(state);if(state[key]?.id===id)delete state[key]});
   soloDialog.close();
-  showPage(page==='playing'?'home':'courses');
+  if(promptKind==='mini'){showPage('home');if(!leavingRound)chooseRound($('miniCourse'))}else showPage(page==='playing'?'home':'courses');
  }catch{
   soloStatus.textContent='Could not end the saved round. Try again.';
  }finally{
@@ -263,12 +274,13 @@ for(const button of document.querySelectorAll('[data-round-length]')){
   $('playModeTitle').textContent='Are you playing by yourself or with friends?';
   $('roundLengths').hidden=true;
   $('playChoices').hidden=false;
+  $('playSolo').textContent=selectedCourse==='mini'&&savedRound('mini')?'Continue solo mini round':'By myself';
   $('playSolo').focus();
  };
 }
 $('playSolo').onclick=()=>{
  playMode.close();
- if(playerSave().state.soloRound){showSoloPrompt();return}
+ const kind=selectedCourse==='mini'?'mini':'golf';if(savedRound(kind)){if(kind==='mini'){if(room.room)endOnline();const saved=savedRound(kind);start('mini',false,saved.length,saved)}else showSoloPrompt(false,kind);return}
  if(room.room)endOnline();
  start(selectedCourse,selectedCourse!=='mini'&&!localStorage.getItem('prestiege-v4-tutorial-done'),selectedLength);
 };
@@ -281,7 +293,7 @@ for(const button of document.querySelectorAll('[data-course]')){
 }
 $('rangeTab').onclick=()=>{if(room.room)endOnline();start('range',false)};$('exitRound').onclick=()=>{
  if(game.course==='practice'){showPage('home');return}
- if(!onlineActive&&playerSave().state.soloRound?.id===game.roundId)showSoloPrompt(true);
+ const kind=game.course==='mini'?'mini':'golf';if(!onlineActive&&savedRound(kind)?.id===game.roundId)showSoloPrompt(true,kind);
  else showPage('home');
 };$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match){if(game.index===game.roundLength)start(game.course,false,game.roundLength);else game.actionNext();}else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>{game.cancelCharge();game.openBag()};
 $('closeBag').onclick=()=>game.returnFromBag(game.club);

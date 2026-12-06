@@ -1,3 +1,4 @@
+import {MiniWalk} from './mini-walk.js';
 import {bankMiniBall} from './mini-links.js';
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cartshop1';
@@ -207,7 +208,7 @@ export class GolfGame{
   return Math.hypot(pin.x-this.position.x,pin.z-this.position.z)*1.75;
  }
  suggestClub(lie=this.world.lie(this.position.x,this.position.z)){
-  if(lie==='GREEN')return 'putter';
+  if(this.course==='mini'||lie==='GREEN')return 'putter';
   const distance=this.distanceToPin();
   let closest='driver',gap=Infinity;
   for(const [id,club] of Object.entries(CLUBS)){
@@ -251,6 +252,7 @@ export class GolfGame{
  }
  positionBag(){
   if(!this.bag)return;
+  if(this.course==='mini'){this.bag.visible=false;return}
   this.bag.visible=true;this.showBagClubs(this.club);
   if(this.bagLie?.x===this.position.x&&this.bagLie.z===this.position.z)return;
   this.bagLie=this.position.clone();
@@ -473,7 +475,7 @@ export class GolfGame{
   if(this.cartTrip)return;
   this.modal=true;
   $('roundModal').classList.add('hidden');
-  if(this.course==='mini'){next();return}
+  if(this.course==='mini'){this.cartTrip=new MiniWalk(this,next,nextIndex);return}
   this.cartTrip=new CartTrip(this,next,$('cartTrip'),nextIndex);
  }
  cancelCartTrip(){
