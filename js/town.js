@@ -13,7 +13,7 @@ export class Town {
   this.actor=golfer;this.action=action;this.areas={};this.keys=new Set();
   this.scene=new T.Scene();this.scene.background=new T.Color(0xc4d8e0);this.scene.fog=new T.FogExp2(0xc4d8e0,.008);
   this.camera=new T.PerspectiveCamera(57,1,.08,300);this.target=v();
-  this.scene.add(new T.HemisphereLight(0xfff4dc,0x949781,2));
+  this.ambient=new T.HemisphereLight(0xfff4dc,0x949781,2);this.scene.add(this.ambient);
   const sun=new T.DirectionalLight(0xffe4bf,2.6);sun.castShadow=true;sun.shadow.mapSize.setScalar(1024);
   Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:100});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;
   this.sun=sun;this.scene.add(sun,sun.target);
@@ -41,6 +41,7 @@ export class Town {
   this.model=this.actor.model;this.hasPutt=this.actor.actions.has('putt');
   this.leftGrip?.socket.removeFromParent();
   const bones=[...this.actor.basePose.keys()];
+  this.headBone=bones.find(b=>/head$/i.test(b.name));
   this.hips=bones.find(b=>/hips$|pelvis$/i.test(b.name));
   const left=bones.find(b=>/LeftHand$/i.test(b.name));
   this.leftGrip=left&&fitPalm(left);
@@ -109,10 +110,36 @@ export class Town {
   this.actor.stanceGround=null;this.motion='';this.snap=true;
   this.clubName=this.actor.club.name||'TownHeldClub';this.actor.club.name=this.clubName;
  }
+ escortToTable(){
+  const room=this.area,host=room.host;
+  if(!host||room.escort||this.transition)return;
+  const side=(room.visits||0)%2?-1:1,row=side===1?-2.4:2.1;
+  room.visits=(room.visits||0)+1;
+  const chair=v(side*3.65,0,row);
+  const route=(start,end,lane)=>new T.CatmullRomCurve3([start,v(lane,0,3.65),v(lane,0,row+.65),end]);
+  const guestPath=route(this.location.clone(),chair,side*1.95);
+  const hostPath=route(v(host.x,0,host.z),v(chair.x,0,row-.9),side*1.42);
+  const duration=.42+Math.max(guestPath.getLength(),hostPath.getLength())/1.85;
+  room.escort={path:hostPath,u:0};
+  this.motionTo(chair,duration,()=>{
+   this.heading=side*Math.PI/2;this.seat=v(chair.x,.62,row);
+   room.escort.returning=true;this.action('dine:'+room.id);
+  });
+  this.transition.sample=u=>{
+   const elapsed=u*duration,guest=T.MathUtils.clamp((elapsed-.42)/(duration-.42),0,1);
+   room.escort.u=Math.min(1,elapsed/(duration-.42));
+   const tangent=guestPath.getTangentAt(guest);
+   this.heading=Math.atan2(tangent.x,tangent.z);
+   return guestPath.getPointAt(guest);
+  };
+ }
  eatDinner(meal){
   this.carrySnack(null);
   const fork=new T.Group(),steel=new T.MeshStandardMaterial({color:0xd5d4c3,metalness:.55,roughness:.31});
   const handle=new T.Mesh(new T.CylinderGeometry(.012,.017,.17,8),steel);handle.position.y=.07;fork.add(handle);
+  for(const x of [-.018,0,.018]){
+   const tine=new T.Mesh(new T.CylinderGeometry(.003,.004,.062,6),steel);tine.position.set(x,.171,0);fork.add(tine);
+  }
   const bite=new T.Mesh(new T.SphereGeometry(.043,10,7),new T.MeshStandardMaterial({color:meal.cut?0x965635:0xd9a659}));bite.position.y=.18;fork.add(bite);
   const serving=new T.Group(),dish=new T.MeshStandardMaterial({color:0xf4ead6,roughness:.32});
   const plate=new T.Mesh(new T.CylinderGeometry(.25,.18,.035,24),dish);serving.add(plate);
@@ -229,10 +256,20 @@ export class Town {
   let progress=0;
   if(transition){
    transition.age+=dt;progress=Math.min(1,transition.age/transition.seconds);
-   this.location.lerpVectors(transition.start,transition.end,T.MathUtils.smoothstep(progress,0,1));
+   if(transition.sample)this.location.copy(transition.sample(progress));
+   else this.location.lerpVectors(transition.start,transition.end,T.MathUtils.smoothstep(progress,0,1));
   }
   const a=this.area;
-  const indoors=a.id!=='outside';this.scene.background.set(indoors?0xd9cdb8:0xc4d8e0);this.scene.fog.density=indoors?0:.008;
+  const indoors=a.id!=='outside',tavern=a.id==='tavern';
+  this.ambient.intensity=tavern ? .47 : 2;this.sun.intensity=tavern ? .52 : 2.6;
+  this.scene.background.set(tavern?0x3e302c:indoors?0xd9cdb8:0xc4d8e0);this.scene.fog.density=indoors?0:.008;
+  if(a.firelight){
+   a.flames.forEach((flame,i)=>{
+    const flicker=Math.sin(this.time*6.3+i*2)+.5*Math.sin(this.time*10.7+i);
+    flame.scale.y=.24+.065*flicker;flame.rotation.z=.13*Math.sin(this.time*4+i);
+   });
+   a.firelight.intensity=30+3*Math.sin(this.time*7)+2*Math.sin(this.time*11);
+  }
   if(a.id==='outside')for(const [i,jet] of this.jets.entries())jet.drop.position.copy(jet.path.getPoint((this.time*.8+i/12)%1));
   if(blocked)this.keys.clear();
   const held=dir=>Object.keys(keys).some(k=>keys[k]===dir&&this.keys.has(k));
@@ -277,6 +314,21 @@ export class Town {
   }
   if(this.waveClock)this.waveClock.value=this.time;
   for(const npc of this.npcs)if(npc.area===a){
+   if(npc.person.host){
+    const escort=a.escort;
+    if(escort?.returning)escort.u=Math.max(0,escort.u-dt*1.85/escort.path.getLength());
+    const moving=escort&&(escort.returning?escort.u>0:escort.u<1);
+    const clip=this.actor.actions.get(moving?'walk':'idle')?.getClip();
+    if(clip&&npc.hostClip!==clip){
+     npc.mixer.stopAllAction();npc.mixer.clipAction(clip).reset().play();npc.hostClip=clip;
+    }
+    if(escort){
+     const at=escort.path.getPointAt(escort.u),dir=escort.path.getTangentAt(escort.u);
+     npc.root.position.x=at.x;npc.root.position.z=at.z;
+     npc.root.rotation.y=Math.atan2(dir.x,dir.z)+(escort.returning?Math.PI:0);
+     if(escort.returning&&escort.u===0){a.escort=null;npc.root.rotation.y=0}
+    }
+   }
    npc.mixer.update(dt);
    if(npc.person.lap!==undefined){
     const lake=a.lake,angle=this.time*.043+npc.person.lap*Math.PI*2;
@@ -302,7 +354,11 @@ export class Town {
    if(hand&&this.snackUntil>this.time&&this.seat){
     if(this.dinner){
      const elapsed=4.6-(this.snackUntil-this.time),lift=.5-.5*Math.cos(elapsed*Math.PI*2/2.3);
-     const target=actor.root.localToWorld(v(.16-.11*lift,1.02+.46*lift,.51-.31*lift));
+     const target=actor.root.localToWorld(v(.16,1.02,.51));
+     if(this.headBone){
+      const mouth=this.headBone.getWorldPosition(v()).add(v(.12*Math.sin(this.heading),-.055,.12*Math.cos(this.heading)));
+      mouth.y-=.13;target.lerp(mouth,lift);
+     }else target.lerp(actor.root.localToWorld(v(.05,1.48,.2)),lift);
      reachForClub(this.actor.palm,target,.95);
      this.snack.rotation.z=-.4*lift;
      this.portions.children.forEach((bite,i)=>{bite.visible=elapsed<(i+1)*1.45});
@@ -331,7 +387,7 @@ export class Town {
   const stand={x:pos.x,z:pos.z,y:1.6,action:'stand up',run:()=>{this.seat=null}};
   const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
   this.near=null;let best=3.15;
-  for(const p of points){const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best){this.near=p;best=dist}}
+  for(const p of points){if(a.escort&&p.action==='be seated')continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best){this.near=p;best=dist}}
   const hint=this.hint;hint.hidden=!this.near||blocked;
   if(!hint.hidden){
    const p=this.near,screen=v(p.x,p.y,p.z).project(this.camera);
