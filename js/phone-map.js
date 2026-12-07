@@ -1,11 +1,11 @@
 import * as T from 'three';
-const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
+const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){
  if(t.driving)return cartPoint(t);
  if(t.area.id==='outside')return [t.location.x,t.location.z];
- return door(t,({gallery:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
+ return door(t,({gallery:'club',tavern:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Junctions follow the painted street centrelines, including the four roundabout exits.

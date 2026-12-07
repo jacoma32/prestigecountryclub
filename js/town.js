@@ -86,6 +86,7 @@ export class Town {
     p.putter.rotateX(-.18);
    }
    if(p.seated){
+    if(p.yaw!==undefined)root.rotation.y=p.yaw;
     mixer.stopAllAction();
     root.traverse(b=>{if(!b.isBone)return;const n=b.name.toLowerCase();if(/upleg|thigh/.test(n))b.rotateX(-1.48);else if(/leftleg|rightleg|calf|shin/.test(n))b.rotateX(1.5)});
     const hip=bones.find(b=>/hips$|pelvis$/i.test(b.name));
@@ -108,7 +109,25 @@ export class Town {
   this.actor.stanceGround=null;this.motion='';this.snap=true;
   this.clubName=this.actor.club.name||'TownHeldClub';this.actor.club.name=this.clubName;
  }
+ eatDinner(meal){
+  this.carrySnack(null);
+  const fork=new T.Group(),steel=new T.MeshStandardMaterial({color:0xd5d4c3,metalness:.55,roughness:.31});
+  const handle=new T.Mesh(new T.CylinderGeometry(.012,.017,.17,8),steel);handle.position.y=.07;fork.add(handle);
+  const bite=new T.Mesh(new T.SphereGeometry(.043,10,7),new T.MeshStandardMaterial({color:meal.cut?0x965635:0xd9a659}));bite.position.y=.18;fork.add(bite);
+  const serving=new T.Group(),dish=new T.MeshStandardMaterial({color:0xf4ead6,roughness:.32});
+  const plate=new T.Mesh(new T.CylinderGeometry(.25,.18,.035,24),dish);serving.add(plate);
+  const portions=new T.Group();serving.add(portions);
+  for(let i=0;i<3;i++){
+   const food=new T.Mesh(new T.SphereGeometry(.072,10,8),new T.MeshStandardMaterial({color:[0xbd814e,0x799254,0xe8ba72][i]}));
+   food.scale.set(1,.66,.78);food.position.set((i-1)*.086,.047,(i%2)*.062);portions.add(food);
+  }
+  serving.position.set(this.seat.x+.83*Math.sin(this.heading),.90,this.seat.z+.83*Math.cos(this.heading));
+  this.area.group.add(serving);this.serving=serving;this.portions=portions;
+  this.actor.root.add(fork);this.snack=fork;this.dinner=true;this.snackUntil=this.time+4.6;
+ }
  carrySnack(item){
+  this.dinner=false;
+  this.serving?.removeFromParent();this.serving?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});this.serving=this.portions=null;
   this.snack?.removeFromParent();this.snack?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   this.snackUntil=0;this.snack=item?snackModel(item):null;
   if(this.snack){this.actor.root.add(this.snack);this.snack.position.set(.34,.88,.16)}
@@ -127,11 +146,12 @@ export class Town {
  }
  crossDoor(id){
   const entering=id!=='outside',room=entering?this.areas[id]:this.area;
-  const outside=this.areas.outside[room.id+'Door'];
+  const parentRoom=this.areas[room.parentRoom||'outside'];
+  const outside=parentRoom[room.id+'Door'];
   const from=entering?outside:room.door,to=entering?room.door:outside;
   const dir=entering?-1:1;
   // Align both doorways before crossing so the destination is visible through the opening.
-  const next=entering?room:this.areas.outside;
+  const next=entering?room:parentRoom;
   next.group.position.set(from.x-to.x,0,from.z-to.z);
   next.group.visible=true;
   to.hinge.rotation.y=1.45;
@@ -280,8 +300,16 @@ export class Town {
    this.snack.visible=!this.driving;
    const hand=this.actor.palm?.socket;
    if(hand&&this.snackUntil>this.time&&this.seat){
-    const target=actor.root.localToWorld(v(.09,1.05,.19));
-    reachForClub(this.actor.palm,target,.82*Math.sin(Math.PI*Math.min(1,(this.snackUntil-this.time)/3)));
+    if(this.dinner){
+     const elapsed=4.6-(this.snackUntil-this.time),lift=.5-.5*Math.cos(elapsed*Math.PI*2/2.3);
+     const target=actor.root.localToWorld(v(.16-.11*lift,1.02+.46*lift,.51-.31*lift));
+     reachForClub(this.actor.palm,target,.95);
+     this.snack.rotation.z=-.4*lift;
+     this.portions.children.forEach((bite,i)=>{bite.visible=elapsed<(i+1)*1.45});
+    }else{
+     const target=actor.root.localToWorld(v(.09,1.05,.19));
+     reachForClub(this.actor.palm,target,.82*Math.sin(Math.PI*Math.min(1,(this.snackUntil-this.time)/3)));
+    }
    }
    if(hand)this.snack.position.copy(actor.root.worldToLocal(hand.getWorldPosition(v())));
    if(this.snackUntil&&this.time>=this.snackUntil)this.carrySnack(null);

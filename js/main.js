@@ -1,3 +1,5 @@
+import {meals} from './meals.js';
+import {openDining} from './restaurant.js';
 import {setupDive} from './lake-dive.js';
 import {setupActivities} from './village-activities.js';
 import {setupGarage} from './cart-shop.js?v=locker1';
@@ -106,6 +108,7 @@ const town=new Town(game.golfer,action=>{
  if(action==='cartshop'||action.startsWith('cartshop:'))return garage.open(action.split(':')[1]);
  if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
  if(action==='mini'){if(room.connected)return openPartyPanel(room.role==='host'?'host':'guest');if(savedRound('mini'))return showSoloPrompt(false,'mini');return chooseRound($('miniCourse'))}
+ if(action.startsWith('dine:'))return openDining(town,action.split(':')[1],renderGear);
  if(action==='dive')return dive.open();
  if(action==='picker')return openActivity(action);
  if(action==='phone')return phone.buy();
@@ -168,6 +171,7 @@ $('usePower').onclick=async()=>{
  try{
   await activateFoodPower(round,hole,kind);
   if(game.roundId===round&&game.index===hole&&page==='playing'){
+   if(meals[kind])game.mealEffect=meals[kind];
    if(kind==='retry')game.replayShot();else game.notify(powers[kind].name.toUpperCase()+' ACTIVE');
   }
  }catch(error){game.notify(error.message)}finally{game.powerBusy=false}
@@ -691,8 +695,9 @@ function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elap
  const current=!onlineActive&&used?.hole===game.index?used.kind:null;
  const button=$('usePower');button.hidden=!(page==='playing'&&game.started&&!onlineActive&&!game.spectating&&game.course!=='range'&&ready&&!used);
  if(!button.hidden){button.disabled=game.powerBusy||!eligiblePower(ready);const label='Use '+powers[ready].name;if(button.textContent!==label)button.textContent=label}
+ game.mealEffect=meals[current]||null;
  game.slowSwing=current==='tempo';
- const read=current==='read'&&page==='playing'&&game.started&&game.club==='putter'&&!game.swinging&&!game.modal&&!game.cartTrip&&game.world.lie(game.position.x,game.position.z)==='GREEN';
+ const read=(current==='read'||game.mealEffect?.read)&&page==='playing'&&game.started&&game.club==='putter'&&!game.swinging&&!game.modal&&!game.cartTrip&&game.world.lie(game.position.x,game.position.z)==='GREEN';
  updatePuttGuide(game,read);
  $('guidePace').hidden=!read;if(read)$('guidePace').textContent='Putting line · '+game.puttGuidePower+'% power';
  const markerButton=$('markBall');markerButton.hidden=!canMark;

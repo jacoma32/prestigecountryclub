@@ -1,0 +1,51 @@
+// A meal applies to the hole where the player activates it.
+const shared=[
+ ['tomatoBisque','Roasted tomato bisque',32,{tempo:.36}],
+ ['beetSalad','Beet and goat cheese salad',36,{wind:.4}],
+ ['mushroomToast','Wild mushroom toast',42,{bonus:18}],
+ ['crabCake','Crab cakes with lemon aioli',65,{read:true,tempo:.35}],
+ ['ravioli','Ricotta ravioli',62,{wind:.6,tempo:.34}],
+ ['salmon','Citrus glazed salmon',75,{cut:1}],
+ ['risotto','Spring pea risotto',55,{read:true,bonus:12}],
+ ['chicken','Herb-roasted chicken',58,{wind:.25,bonus:15}],
+ ['tart','Lemon curd tart',45,{tempo:.31,bonus:10}],
+ ['mousse','Dark chocolate mousse',50,{read:true,wind:.35}]
+];
+const grille=[
+ ['chowder','Sweet corn chowder',39,{tempo:.33,wind:.75}],
+ ['burrata','Heirloom tomato burrata',49,{wind:.2}],
+ ['flatbread','Fig and arugula flatbread',54,{bonus:22}],
+ ['trout','Almond-crusted trout',72,{read:true,tempo:.29}],
+ ['scallops','Seared scallops',85,{cut:1,wind:.5}],
+ ['lamb','Rosemary lamb chops',98,{cut:1,bonus:12}],
+ ['gnocchi','Brown butter gnocchi',70,{tempo:.26}],
+ ['paella','Village seafood paella',145,{cut:2}],
+ ['galette','Warm peach galette',61,{read:true,wind:.55,bonus:8}],
+ ['sundae','Honeycomb sundae',53,{tempo:.36,bonus:16}]
+];
+const tavern=[
+ ['lobsterBisque','Lobster bisque',79,{wind:0}],
+ ['pear','Poached pear salad',54,{read:true,bonus:20}],
+ ['souffle','Twice-baked cheese soufflé',82,{cut:1,tempo:.34}],
+ ['duck','Cherry-glazed duck breast',96,{cut:1,read:true}],
+ ['halibut','Saffron-poached halibut',87,{wind:.15,tempo:.30}],
+ ['wellington','Mushroom Wellington',88,{cut:1,wind:.25}],
+ ['filet','Prestige filet mignon',175,{cut:2,tempo:.35}],
+ ['pasta','Black truffle tagliatelle',94,{read:true,wind:.3,tempo:.32}],
+ ['brulee','Vanilla bean crème brûlée',68,{bonus:28}],
+ ['pavlova','Summer berry pavlova',65,{read:true,tempo:.38,bonus:10}]
+];
+export const restaurants={grille:'Village Grille',tavern:'Prestige Tavern'};
+const dish=([id,name,price,effect])=>{
+ const perks=[];
+ if(effect.cut)perks.push('Take '+effect.cut+' off your hole score (minimum 1)');
+ if(effect.tempo)perks.push('slow the swing bar by '+Math.round((1-effect.tempo/.8)*100)+'%');
+ if(effect.wind!==undefined)perks.push('reduce wind push by '+Math.round((1-effect.wind)*100)+'%');
+ if(effect.read)perks.push('see the suggested putting line');
+ if(effect.bonus)perks.push('earn '+effect.bonus+' extra coins for finishing this hole');
+ const description=perks.join(' · ');
+ return {id:'meal-'+id,name,price,...effect,description:description[0].toUpperCase()+description.slice(1)+'.'};
+};
+const house=shared.map(dish);
+export const menus={grille:[...house,...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
+export const meals=Object.fromEntries([...menus.grille,...menus.tavern].map(m=>[m.id,m]));

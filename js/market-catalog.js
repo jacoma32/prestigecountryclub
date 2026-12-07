@@ -35,7 +35,7 @@ export function marketChange(wallet,id,action){
   if(!count)throw Error('Pick this up at the market first.');
   if(item.slot==='food'){
    if(m.readyPower)throw Error('Use your saved power-up before eating another food.');
-   m.counts[id]--;m.readyPower=foodPower(id);
+   m.counts[id]--;m.readyPower=foodPower(id);m.readyFood=id;
   }
   else m.selected[item.slot]=m.selected[item.slot]===id?null:id;
  }else throw Error('Unknown market action.');

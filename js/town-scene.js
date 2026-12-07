@@ -287,6 +287,8 @@ export function buildTown(town){
  sign('MINI PUTTING',92.5,3.25,-43.7,5);
  for(const side of [-1,1]){const x=92.5+side*6;box(x,3.05,-44.85,4.5,.15,1.5,'#638882');column(x,.85,-43.6,.34,1.7,'#cc8270');}
  exterior('realty','Prestige Realty',81,-8,13,10);
+ exterior('grille','Village Grille',116,-8,15,12);
+ for(const x of [111,121]){const shade=box(x,3,-1.4,3.8,.16,1.4,'#bd754b');shade.rotation.x=.14}
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
@@ -319,7 +321,7 @@ export function buildTown(town){
  for(const [x,z,a] of [[-36,26,cross],[36,26,cross],[8,-18,0],[-8,54,0]])guidepost(x,z,a,'Founders Circle · Exits',exits);
  guidepost(-61,9,cross,'Heritage Lane',[['Museum & Prestige Home',west],['Your Home & Town Square',east]]);
  guidepost(-121,26,cross,'Heritage Lane',[['Prestige Home & Museum',east],['West Boundary Road',west]]);
- guidepost(52,26,cross,'Market Street',[['Market, Realty & Frames',east],['Town Square',west]]);
+ guidepost(52,26,cross,'Market Street',[['Market, Frames & Village Grille',east],['Town Square',west]]);
  guidepost(121,9,cross,'Market Street',[['Frames, Realty & Market',west],['East Shore Drive',east]]);
  guidepost(8,-40,0,'Clubhouse Approach',[['Clubhouse · Champions Way',east],['Town Square',south],['North Ridge Road',north]]);
  guidepost(44,-40,cross,'Champions Way',[['Clubhouse & Mini Putting',east],['Town Square via Approach',west]]);
@@ -547,10 +549,13 @@ export function buildTown(town){
   town.openLocker=lockerDoor;
  });
  for(const x of [-12,-8]){couch(x,-7);couch(x,4)}
- for(const z of [-1,3,7])table(9,z);
- sign('MEMBERS LOUNGE',-9,2.9,-11.7,4.9);sign('DINING ROOM',10,2.4,7,3.2);
+ // The dining-room entrance faces the clubhouse carpet, clear of the gallery stairs.
+ for(const x of [6.75,11.25])box(x,1.55,7.4,2.5,3.1,.22,'oak',true);
+ box(9,3,7.4,2.1,.65,.22,'oak');
+ area.tavernDoor=door(9,7.4);point(9,8.9,'enter Prestige Tavern',()=>town.crossDoor('tavern')).door=true;
+ sign('MEMBERS LOUNGE',-9,2.9,-11.7,4.9);sign('PRESTIGE TAVERN',9,3.08,7.56,3.85);
  person(-8,-4,'Riley',['A draw curves less than a hook. Try both on the range.','A bunker takes distance off your shot.']);
- person(6,6,'Jamie',['Welcome to the dining room. The terrace tables catch the afternoon sun.']);
+
  for(const x of [-12,-8])point(x,5,'sit in the lounge',()=>{town.heading=0;town.seat=new T.Vector3(x,.62,4)});
  addRangeDecor(group,[-6,0,9],[-10,0,10]);
  area.blocks.push([-11.2,-8.8,8.5,11.8],[-7.4,-5.65,8.65,9.4]);
@@ -609,6 +614,44 @@ export function buildTown(town){
   if(item.kind!=='rug')area.blocks.push(footprint(item,x,z,0));
   point(x,z+item.d/2+.65,'inspect '+item.name.toLowerCase(),()=>town.action('furniture:'+item.id));
  });
+ for(const [id,name] of [['grille','Village Grille'],['tavern','Prestige Tavern']]){
+  const tavern=id==='tavern',accent=tavern?'#593539':'#446656';
+  interior(id,name,16,15,tavern?'marble':'oak');
+  if(tavern){area.parentRoom='club';area.points.at(-1).action='return to the clubhouse'}
+  box(0,.015,1,2.5,.025,10,accent);
+  for(const x of [-1.15,1.15])box(x,.032,1,.04,.012,10,brass);
+  box(0,.58,-5.3,8,1.16,.9,'oak',true);box(0,1.19,-5.3,8.3,.12,1.13,tavern?'marble':stone);
+  sign(name.toUpperCase(),0,2.9,-7.32,6.3);
+  for(const x of [-5,5]){
+   box(x,1.72,-7.15,3.1,.11,.52,wood);
+   for(let j=-2;j<=2;j++){column(x+j*.45,1.96,-7.13,.09,.38,accent);column(x+j*.45,2.18,-7.13,.045,.11,brass)}
+   for(const z of [-2.4,2.1,5.5]){
+    table(x,z);column(x,.84,z,1.01,.035,tavern?linen:'#c9a982');
+    for(const dx of [-.57,.57]){column(x+dx,.875,z,.25,.035,'#faf3df');box(x+dx,.901,z+.31,.27,.022,.12,accent)}
+    column(x,.98,z,.052,.25,brass);column(x,1.16,z,.043,.18,'#fff1bc');
+    for(const dx of [-1.35,1.35])box(x+dx+Math.sign(dx)*.28,.75,z,.09,.62,.62,accent);
+    const chair=x-Math.sign(x)*1.35;
+    point(chair,z,'sit and order at '+name,()=>{
+     town.location.set(chair,0,z);town.heading=x>0?Math.PI/2:-Math.PI/2;
+     town.seat=new T.Vector3(chair,.62,z);town.action('dine:'+id);
+    });
+   }
+   for(const z of [-3,3]){
+    box(x>0?7.85:-7.85,1.95,z,.14,1.56,2.15,brass);
+    box(x>0?7.73:-7.73,1.95,z,.1,1.4,2,accent);
+    const wall=x>0?7.64:-7.64;
+    box(wall,2.16,z,.06,.6,1.8,tavern?'#a49e85':'#c8ad88');
+    box(wall,1.8,z,.06,.18,1.8,tavern?'#67735c':'#778d80');
+    mesh(new T.SphereGeometry(.14,12,8),brass,wall+(x>0?-.055:.055),2.27,z+.48);
+    column(x,2.95,z,.40,.35,linen,.55);column(x,3.36,z,.034,.5,brass);
+   }
+  }
+  for(const [x,z,guest] of [[-5,-2.4,'Morgan'],[5,2.1,'Avery'],[-5,5.5,'Reese']]){
+   area.people.push({x:x+Math.sign(x)*1.35,z,name:guest,seated:true,yaw:x>0?-Math.PI/2:Math.PI/2});
+  }
+  person(0,-6.35,tavern?'Chef Jules':'Chef Robin',['Take a seat at any set table. The menu lists the power that comes with each dish.']);
+  person(2.35,4.5,tavern?'Ellis':'Maya',['Welcome! The inside chair at each table is ready for you.']);
+ }
  interior('frames','Prestige Frames',13,10,'oak');
  counter(0,-2.4,'PRESTIGE FRAMES','frame a photo or postcard',()=>town.action('frames'));
  area.people.push({x:0,z:-3.55,name:'Morgan'});

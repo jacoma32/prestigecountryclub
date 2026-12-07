@@ -1,3 +1,4 @@
+import {meals,menus} from './meals.js';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
@@ -103,6 +104,21 @@ function normalizeWallet(saved, readSlot, developer=false){
  }
  return state;
 }
+// Older saves kept only the power. Return its original picnic-counter equivalent.
+export function reservedSnack(stock){
+ return stock?.readyPower&&(stock.readyFood||({tempo:'lemonade',read:'tea',retry:'sandwich'})[stock.readyPower]);
+}
+export function orderMeal(venue,id,previous,previousSnack){
+ return update(w=>{
+  const stock=marketStock(w),meal=menus[venue]?.find(m=>m.id===id);
+  if(!meal)throw Error('That dish is not on this menu.');
+  if((stock.readyPower||null)!==previous||(reservedSnack(stock)||null)!==previousSnack)throw Error('Your ready food changed. Please choose again.');
+  if(stock.readyPower===id)throw Error('This meal is already ready to use.');
+  if(w.credits<meal.price)throw Error('You need '+meal.price+' coins for this dish.');
+  if(previousSnack)stock.counts[previousSnack]=(stock.counts[previousSnack]||0)+1;
+  w.credits-=meal.price;stock.readyPower=id;delete stock.readyFood;
+ });
+}
 export function activateFoodPower(round,hole,kind){return update(w=>spendPower(marketStock(w),round,hole,kind))}
 export function changeMarket(id,action){return update(w=>marketChange(w,id,action))}
 function update(change){
@@ -130,7 +146,9 @@ export function award(round,hole,shots,finishedCourse,scorecard,par,mini=false){
   const bit=1<<hole;
   if(state.rounds[round]&bit)return 0;
   if(!mini&&Number.isFinite(par))rememberScore(state,shots,par);
-  const credits=mini?(shots===1?2:1):([100,50,35][shots-1]??20);
+  const used=state.market?.powerRounds?.[round];
+  const mealBonus=used?.hole===hole?(meals[used.kind]?.bonus||0):0;
+  const credits=mealBonus+(mini?(shots===1?2:1):([100,50,35][shots-1]??20));
   if(mini&&finishedCourse){const a=state.activities??={};a.miniRounds=(a.miniRounds||0)+1;
    if(scorecard){const firstSix=scorecard.scores.slice(0,6).reduce((sum,n)=>sum+n,0);a.miniBest=Math.min(a.miniBest??Infinity,firstSix)}
   }
