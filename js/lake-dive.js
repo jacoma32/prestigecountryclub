@@ -171,28 +171,50 @@ function makeDiver(scene){
 export function setupDive(renderer,save,refresh,restore,town){
  const $=id=>document.getElementById(id),dialog=$('diveDialog'),view=$('diveView'),status=$('diveStatus'),meter=$('diveCount');
  const camera=new T.PerspectiveCamera(62,1,.03,65),ray=new T.Raycaster(),aim=new T.Vector2(),held=new Set();
- const position=new T.Vector3(),look=new T.Vector3();
+ const position=new T.Vector3(),look=new T.Vector3(),screen=new T.Vector3();
+ const pickupPrompt=$('divePickup'),reach=2.1;
+ let nearby=null,nextScan=0;
  let diver,lake,parent,busy=false,retry=null,yaw=0,pitch=-.40,height=1.1,lastW=0,lastH=0,pointer,px,py,startX,startY,dragged;
  const directions={KeyQ:'sink',KeyE:'rise',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
  function updateCount(){const count=save.state.wallet?.diveJob?.balls||0;meter.textContent=count%5+'/5 balls · '+(save.state.wallet?.credits||0)+' coins'}
  async function collect(ball){
   if(busy||!dialog.open)return;
-  if(retry&&retry.ball!==ball){status.textContent='Click the previous ball again to finish saving it.';return}
-  const event=retry?.event||crypto.randomUUID();busy=true;
+  if(retry&&retry.ball!==ball){status.textContent='Pick up the previous ball again to finish saving it.';return}
+  const event=retry?.event||crypto.randomUUID();busy=true;nearby=null;pickupPrompt.hidden=true;
   try{const earned=await save.update(s=>creditRecovery(s,event));lake.place(ball);retry=null;refresh();updateCount();status.textContent=earned?'Five balls recovered · +5 coins':'Golf ball recovered'}
   catch{retry={ball,event};status.textContent='Could not save the recovery. Try again.'}
-  finally{busy=false}
+  finally{busy=false;nextScan=0}
  }
  function leave(){if(!busy)dialog.close()}
  dialog.oncancel=e=>{e.preventDefault();leave()};$('diveExit').onclick=leave;
  dialog.onclose=()=>{held.clear();pointer=null;retry=null;parent.append(renderer.domElement);restore();town.keys.clear()};
  dialog.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){
+   e.preventDefault();e.stopPropagation();
+   if(!e.repeat&&!busy){scanNearby();if(nearby)collect(nearby)}
+   return;
+  }
   if(directions[e.code]){e.preventDefault();held.add(directions[e.code])}
  });
  window.addEventListener('keyup',e=>held.delete(directions[e.code]));window.addEventListener('blur',()=>held.clear());
  for(const b of dialog.querySelectorAll('[data-swim]')){
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.dataset.swim)};
   b.onlostpointercapture=()=>held.delete(b.dataset.swim);
+ }
+ function scanNearby(){
+  nearby=null;
+  let best=reach*reach;
+  for(const ball of lake.balls){
+   const distance=position.distanceToSquared(ball.position);
+   if(distance>best||(retry&&retry.ball!==ball))continue;
+   screen.copy(ball.position).project(camera);
+   if(Math.abs(screen.x)>1||Math.abs(screen.y)>1||Math.abs(screen.z)>1)continue;
+   aim.set(screen.x,screen.y);ray.setFromCamera(aim,camera);
+   ray.far=camera.position.distanceTo(ball.position)-ball.scale.x;
+   if(ray.intersectObjects([lake.rocks,lake.floor,diver.root],true).length)continue;
+   nearby=ball;best=distance;
+  }
+  pickupPrompt.hidden=!nearby;
  }
  function pickBall(x,y){
   const rect=view.getBoundingClientRect();
@@ -202,7 +224,7 @@ export function setupDive(renderer,save,refresh,restore,town){
   if(!hit)return;
   const obstacle=ray.intersectObjects([lake.rocks,lake.floor,diver.root],true)[0];
   if(obstacle&&obstacle.distance<hit.distance)return;
-  if(position.distanceTo(hit.object.position)>2.1){status.textContent='Swim a little closer to that ball.';return}
+  if(position.distanceTo(hit.object.position)>reach){status.textContent='Swim a little closer to that ball.';return}
   collect(hit.object);
  }
  view.onpointerdown=e=>{
@@ -222,7 +244,7 @@ export function setupDive(renderer,save,refresh,restore,town){
  };
  view.onpointercancel=view.onlostpointercapture=e=>{if(e.pointerId===pointer)pointer=null};
  function open(){
-  if(dialog.open||town.driving)return;lake??=buildLake();diver??=makeDiver(lake.scene);diver.reset();parent=renderer.domElement.parentElement;view.prepend(renderer.domElement);town.keys.clear();
+  if(dialog.open||town.driving)return;lake??=buildLake();diver??=makeDiver(lake.scene);diver.reset();nearby=null;pickupPrompt.hidden=true;nextScan=0;parent=renderer.domElement.parentElement;view.prepend(renderer.domElement);town.keys.clear();
   yaw=0;pitch=-.4;height=1.1;position.set(0,bed(0,12)+height,12);held.clear();lastW=lastH=0;status.textContent='Search the gravel and the edges of the weeds.';updateCount();dialog.showModal();view.focus();
  }
  function step(dt){
@@ -241,6 +263,13 @@ export function setupDive(renderer,save,refresh,restore,town){
   camera.position.y=Math.max(camera.position.y,bed(camera.position.x,camera.position.z)+.24);
   look.set(p.x-1.7*sin,p.y+1.7*Math.tan(pitch),p.z-1.7*cos);camera.lookAt(look);
   camera.updateMatrixWorld();lake.animate(dt);renderer.render(lake.scene,camera);
+  nextScan-=dt;
+  if(!busy&&nextScan<=0){scanNearby();nextScan=.12}
+  if(nearby){
+   screen.copy(nearby.position).project(camera);
+   pickupPrompt.style.left=((screen.x+1)*50)+'%';
+   pickupPrompt.style.top=((1-screen.y)*50)+'%';
+  }
   return true;
  }
  return {open,step};

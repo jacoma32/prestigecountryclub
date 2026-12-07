@@ -178,3 +178,7 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #diveDialog button:disabled{opacity:.55}
 #divePad,.dive-touch-help{display:none}
 .touch-golf #divePad{display:flex;gap:.25rem}.touch-golf .dive-keys{display:none}.touch-golf .dive-touch-help{display:block}
+
+#divePickup{position:absolute;transform:translate(-50%,calc(-100% - 10px));pointer-events:none;white-space:nowrap;padding:.25rem .5rem;border-radius:5px;background:#102b2ef0;color:#fff4dc;font-size:.82rem}
+#divePickup kbd{font-weight:bold;color:#ffe7a3}
+.touch-golf #divePickup{display:none}
