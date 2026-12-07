@@ -106,11 +106,74 @@ function buildLake(){
  return {scene,balls,rocks,floor,place,animate};
 }
 
+function makeDiver(scene){
+ const root=new T.Group(),body=new T.Group(),limbs=[];
+ scene.add(root);root.add(body);
+ const fabric=new T.MeshStandardMaterial({color:0x202b34,roughness:.83});
+ const trim=new T.MeshStandardMaterial({color:0xeaa341,roughness:.66});
+ const metal=new T.MeshStandardMaterial({color:0xafc4be,metalness:.48,roughness:.34});
+ const lens=new T.MeshStandardMaterial({color:0x7ecfce,metalness:.26,roughness:.15});
+ const sphere=new T.SphereGeometry(1,16,12);
+ function oval(parent,mat,x,y,z,w,h,d){
+  const part=new T.Mesh(sphere,mat);parent.add(part);
+  part.position.set(x,y,z);part.scale.set(w,h,d);return part;
+ }
+ function joint(parent,x,y,z){
+  const part=new T.Group();parent.add(part);part.position.set(x,y,z);return part;
+ }
+ oval(body,fabric,0,0,0,.23,.15,.42);
+ oval(body,fabric,0,.045,-.46,.15,.16,.16);
+ oval(body,lens,0,.065,-.585,.14,.075,.055);
+ oval(body,fabric,0,-.025,-.60,.074,.05,.05);
+ oval(body,metal,0,.19,.025,.12,.12,.34);
+ for(const z of [-.09,.16])oval(body,fabric,0,.19,z,.124,.124,.034);
+ const hose=new T.CatmullRomCurve3([new T.Vector3(.05,.20,-.28),new T.Vector3(.24,.13,-.32),new T.Vector3(.20,-.04,-.50),new T.Vector3(.04,-.025,-.60)]);
+ body.add(new T.Mesh(new T.TubeGeometry(hose,14,.014,6,false),fabric));
+ for(const side of [-1,1]){
+  const hip=joint(body,.115*side,0,.28),knee=joint(hip,0,0,.29);
+  oval(hip,fabric,0,0,.15,.095,.095,.20);oval(knee,fabric,0,0,.14,.072,.075,.19);
+  oval(knee,trim,0,-.035,.39,.105,.034,.21);
+  const shoulder=joint(body,.185*side,0,-.24),elbow=joint(shoulder,.07*side,-.05,-.21);
+  oval(shoulder,fabric,.045*side,-.025,-.105,.074,.075,.15);
+  oval(elbow,fabric,0,0,-.12,.055,.063,.17);oval(elbow,trim,0,0,-.255,.056,.039,.07);
+  limbs.push({side,hip,knee,shoulder,elbow});
+ }
+ const count=48,particles=Array.from({length:count},()=>({life:0,x:0,y:0,z:0,size:0}));
+ const bubbles=new T.InstancedMesh(sphere,new T.MeshPhongMaterial({color:0xaccfd1,specular:0xffffff,shininess:100,transparent:true,opacity:.47,depthWrite:false}),count);
+ bubbles.frustumCulled=false;scene.add(bubbles);
+ const transform=new T.Object3D(),mouth=new T.Vector3();
+ let phase=0,clock=0,cursor=0,next=0,effort=0;
+ function reset(){for(const bubble of particles)bubble.life=0;next=0;clock=0}
+ function animate(dt,moving,turn){
+  effort=T.MathUtils.damp(effort,moving?1:0,5,dt);clock+=dt;phase+=dt*(2+4*effort);
+  body.position.y=.035*Math.sin(phase*.5);body.rotation.z=.05*Math.sin(phase)-.10*turn;
+  for(const {side,hip,knee,shoulder,elbow} of limbs){
+   const kick=side*Math.sin(phase),sweep=side*Math.cos(phase);
+   hip.rotation.x=kick*(.10+.27*effort);knee.rotation.x=-Math.max(0,kick)*(.22+.43*effort);
+   shoulder.rotation.y=side*(.18+.30*(1+sweep)*effort);
+   shoulder.rotation.x=-.23+.14*kick;elbow.rotation.y=-side*(.2+.4*(1-sweep)*effort);
+  }
+  if(clock>=next){
+   mouth.set(.08,-.01,-.61);body.localToWorld(mouth);
+   const bubble=particles[cursor++%count];Object.assign(bubble,{life:2.8,x:mouth.x,y:mouth.y,z:mouth.z,size:.018+Math.random()*.026});
+   next=clock+(Math.sin(clock*2.7)>.15?.08:.55);
+  }
+  particles.forEach((p,i)=>{
+   p.life=Math.max(0,p.life-dt);p.y+=dt*(.63+p.size*5);p.x+=Math.sin(clock*2.4+i)*dt*.07;
+   transform.position.set(p.x,p.y,p.z);transform.scale.setScalar(p.life?p.size*(1+(2.8-p.life)*.19)*Math.min(1,p.life*4):0);
+   transform.updateMatrix();bubbles.setMatrixAt(i,transform.matrix);
+  });
+  bubbles.instanceMatrix.needsUpdate=true;
+ }
+ return {root,animate,reset};
+}
+
 export function setupDive(renderer,save,refresh,restore,town){
  const $=id=>document.getElementById(id),dialog=$('diveDialog'),view=$('diveView'),take=$('diveTake'),status=$('diveStatus'),meter=$('diveCount');
  const camera=new T.PerspectiveCamera(62,1,.03,65),ray=new T.Raycaster(),aim=new T.Vector2(),held=new Set();
- let lake,parent,target,busy=false,retry=null,yaw=0,pitch=-.40,height=1.1,lastW=0,lastH=0,pointer,px,py;
- const directions={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+ const position=new T.Vector3(),look=new T.Vector3();
+ let diver,lake,parent,target,busy=false,retry=null,yaw=0,pitch=-.40,height=1.1,lastW=0,lastH=0,pointer,px,py;
+ const directions={KeyQ:'sink',KeyE:'rise',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
  function updateCount(){const count=save.state.wallet?.diveJob?.balls||0;meter.textContent=count%5+'/5 balls · '+(save.state.wallet?.credits||0)+' coins'}
  async function collect(){
   if(busy||!dialog.open)return;const ball=retry?.ball||target;if(!ball)return;
@@ -135,20 +198,27 @@ export function setupDive(renderer,save,refresh,restore,town){
  view.onpointermove=e=>{if(e.pointerId!==pointer)return;yaw-=(e.clientX-px)*.006;pitch=clamp(pitch-(e.clientY-py)*.005,-1.32,.63);px=e.clientX;py=e.clientY};
  view.onlostpointercapture=()=>{pointer=null};
  function open(){
-  if(dialog.open||town.driving)return;lake??=buildLake();parent=renderer.domElement.parentElement;view.prepend(renderer.domElement);town.keys.clear();
-  yaw=0;pitch=-.4;height=1.1;camera.position.set(0,bed(0,12)+height,12);held.clear();lastW=lastH=0;status.textContent='Search the gravel and the edges of the weeds.';updateCount();take.disabled=true;dialog.showModal();view.focus();
+  if(dialog.open||town.driving)return;lake??=buildLake();diver??=makeDiver(lake.scene);diver.reset();parent=renderer.domElement.parentElement;view.prepend(renderer.domElement);town.keys.clear();
+  yaw=0;pitch=-.4;height=1.1;position.set(0,bed(0,12)+height,12);held.clear();lastW=lastH=0;status.textContent='Search the gravel and the edges of the weeds.';updateCount();take.disabled=true;dialog.showModal();view.focus();
  }
  function step(dt){
   if(!dialog.open)return false;
   const w=view.clientWidth,h=view.clientHeight;if(w&&h&&(w!==lastW||h!==lastH)){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();lastW=w;lastH=h}
   const turn=Number(held.has('left'))-Number(held.has('right')),speed=(Number(held.has('up'))-Number(held.has('down')))*2.7;
-  yaw+=turn*1.65*dt;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
-  const p=camera.position;p.x-=Math.sin(yaw)*speed*dt;p.z-=Math.cos(yaw)*speed*dt;
+  yaw+=turn*1.65*dt;
+  const p=position;p.x-=Math.sin(yaw)*speed*dt;p.z-=Math.cos(yaw)*speed*dt;
   const r=Math.hypot(p.x,p.z);if(r>radius){p.x*=radius/r;p.z*=radius/r}
   height=clamp(height+(Number(held.has('rise'))-Number(held.has('sink')))*dt,.36,3.9);
   p.y=T.MathUtils.damp(p.y,bed(p.x,p.z)+height,8,dt);
+  diver.root.position.copy(p);diver.root.rotation.y=yaw;diver.root.rotation.order='YXZ';diver.root.rotation.x=pitch*.19;
+  diver.animate(dt,!!speed||held.has('rise')||held.has('sink'),turn);
+  const back=2.15,side=.46,sin=Math.sin(yaw),cos=Math.cos(yaw);
+  camera.position.set(p.x+back*sin+side*cos,p.y+.82,p.z+back*cos-side*sin);
+  camera.position.y=Math.max(camera.position.y,bed(camera.position.x,camera.position.z)+.24);
+  look.set(p.x-1.7*sin,p.y+1.7*Math.tan(pitch),p.z-1.7*cos);camera.lookAt(look);
   camera.updateMatrixWorld();lake.animate(dt);renderer.render(lake.scene,camera);
-  ray.setFromCamera(aim,camera);ray.far=2.1;target=ray.intersectObjects(lake.balls,false)[0]?.object;
+  ray.setFromCamera(aim,camera);ray.far=5.1;target=ray.intersectObjects(lake.balls,false)[0]?.object;
+  if(target&&p.distanceTo(target.position)>2.1)target=null;
   if(target){const blockers=ray.intersectObjects([lake.rocks,lake.floor],false);if(blockers.length&&blockers[0].distance+.03<ray.ray.origin.distanceTo(target.position)-.071)target=null}
   take.disabled=busy||(!target&&!retry);take.textContent=retry?'Retry recovery':'Collect ball';view.classList.toggle('in-reach',!!target);
   return true;
