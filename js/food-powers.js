@@ -15,5 +15,5 @@ export function spendPower(stock,round,hole,expected){
  if(stock.powerRounds?.[round])throw Error('You already used a power-up this round.');
  if(stock.readyPower!==expected)throw Error('Eat or drink something from your locker first.');
  (stock.powerRounds??={})[round]={kind:expected,hole};
- delete stock.readyPower;delete stock.readyFood;
+ delete stock.mealPaid;delete stock.readyPower;delete stock.readyFood;
 }

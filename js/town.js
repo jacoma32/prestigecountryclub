@@ -264,9 +264,9 @@ export class Town {
    else this.location.lerpVectors(transition.start,transition.end,T.MathUtils.smoothstep(progress,0,1));
   }
   const a=this.area;
-  const indoors=a.id!=='outside',tavern=a.id==='tavern';
-  this.ambient.intensity=tavern ? .47 : 2;this.sun.intensity=tavern ? .52 : 2.6;
-  this.scene.background.set(tavern?0x3e302c:indoors?0xd9cdb8:0xc4d8e0);this.scene.fog.density=indoors?0:.008;
+  const indoors=a.id!=='outside',dim=a.id==='grille';
+  this.ambient.intensity=dim ? .47 : 2;this.sun.intensity=dim ? .52 : 2.6;
+  this.scene.background.set(dim?0x3e302c:indoors?0xd9cdb8:0xc4d8e0);this.scene.fog.density=indoors?0:.008;
   if(a.firelight){
    a.flames.forEach((flame,i)=>{
     const flicker=Math.sin(this.time*6.3+i*2)+.5*Math.sin(this.time*10.7+i);

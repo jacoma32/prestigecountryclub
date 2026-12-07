@@ -12,16 +12,16 @@ const shared=[
  ['mousse','Dark chocolate mousse',50,{read:true,wind:.35}]
 ];
 const grille=[
- ['chowder','Sweet corn chowder',39,{tempo:.33,wind:.75}],
- ['burrata','Heirloom tomato burrata',49,{wind:.2}],
- ['flatbread','Fig and arugula flatbread',54,{bonus:22}],
- ['trout','Almond-crusted trout',72,{read:true,tempo:.29}],
- ['scallops','Seared scallops',85,{cut:1,wind:.5}],
- ['lamb','Rosemary lamb chops',98,{cut:1,bonus:12}],
- ['gnocchi','Brown butter gnocchi',70,{tempo:.26}],
- ['paella','Village seafood paella',145,{cut:2}],
- ['galette','Warm peach galette',61,{read:true,wind:.55,bonus:8}],
- ['sundae','Honeycomb sundae',53,{tempo:.36,bonus:16}]
+ ['chowder','Blue crab and sweet corn velouté',102,{tempo:.33,wind:.75}],
+ ['burrata','Burrata with heirloom tomatoes and fig pearls',94,{wind:.2}],
+ ['flatbread','Wild mushroom and black truffle tart',112,{bonus:22}],
+ ['trout','Pistachio-crusted Arctic char',145,{read:true,tempo:.29}],
+ ['scallops','Diver scallops with saffron risotto',168,{cut:1,wind:.5}],
+ ['lamb','Herb-crusted rack of lamb',185,{cut:1,bonus:12}],
+ ['gnocchi','Morel gnocchi with aged Parmesan',132,{tempo:.26}],
+ ['paella','Butter-poached lobster and saffron paella',225,{cut:2}],
+ ['galette','White peach mille-feuille',98,{read:true,wind:.55,bonus:8}],
+ ['sundae','Vanilla bean parfait with spun honey',92,{tempo:.36,bonus:16}]
 ];
 const tavern=[
  ['lobsterBisque','Lobster bisque',79,{wind:0}],
@@ -47,5 +47,23 @@ const dish=([id,name,price,effect])=>{
  return {id:'meal-'+id,name,price,...effect,description:description[0].toUpperCase()+description.slice(1)+'.'};
 };
 const house=shared.map(dish);
-export const menus={grille:[...house,...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
+export const menus={grille:[...house.map(m=>({...m,price:m.price+25})),...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
 export const meals=Object.fromEntries([...menus.grille,...menus.tavern].map(m=>[m.id,m]));
+
+const previousGrillePrices={
+ 'meal-chowder':39,
+ 'meal-burrata':49,
+ 'meal-flatbread':54,
+ 'meal-trout':72,
+ 'meal-scallops':85,
+ 'meal-lamb':98,
+ 'meal-gnocchi':70,
+ 'meal-paella':145,
+ 'meal-galette':61,
+ 'meal-sundae':53
+};
+export function mealRefund(stock){
+ const id=stock?.readyPower;
+ if(!meals[id])return 0;
+ return stock.mealPaid??previousGrillePrices[id]??meals[id].price;
+}

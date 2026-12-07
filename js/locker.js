@@ -1,4 +1,4 @@
-import {meals,menus} from './meals.js';
+import {mealRefund,meals,menus} from './meals.js';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
@@ -108,15 +108,16 @@ function normalizeWallet(saved, readSlot, developer=false){
 export function reservedSnack(stock){
  return stock?.readyPower&&(stock.readyFood||({tempo:'lemonade',read:'tea',retry:'sandwich'})[stock.readyPower]);
 }
-export function orderMeal(venue,id,previous,previousSnack){
+export function orderMeal(venue,id,previous,previousSnack,quotedRefund){
  return update(w=>{
   const stock=marketStock(w),meal=menus[venue]?.find(m=>m.id===id);
   if(!meal)throw Error('That dish is not on this menu.');
-  if((stock.readyPower||null)!==previous||(reservedSnack(stock)||null)!==previousSnack)throw Error('Your ready food changed. Please choose again.');
+  const refund=mealRefund(stock);
+  if(refund!==quotedRefund||(stock.readyPower||null)!==previous||(reservedSnack(stock)||null)!==previousSnack)throw Error('Your ready food changed. Please choose again.');
   if(stock.readyPower===id)throw Error('This meal is already ready to use.');
-  if(w.credits<meal.price)throw Error('You need '+meal.price+' coins for this dish.');
+  if(w.credits+refund<meal.price)throw Error('You need '+(meal.price-refund-w.credits)+' more coins after the refund.');
   if(previousSnack)stock.counts[previousSnack]=(stock.counts[previousSnack]||0)+1;
-  w.credits-=meal.price;stock.readyPower=id;delete stock.readyFood;
+  w.credits+=refund-meal.price;stock.mealPaid=meal.price;stock.readyPower=id;delete stock.readyFood;
  });
 }
 export function activateFoodPower(round,hole,kind){return update(w=>spendPower(marketStock(w),round,hole,kind))}

@@ -1,4 +1,4 @@
-import {menus,restaurants,meals} from './meals.js';
+import {mealRefund,menus,restaurants,meals} from './meals.js';
 import {wallet,orderMeal,reservedSnack} from './locker.js?v=minilinks1';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
 
@@ -7,7 +7,7 @@ export function openDining(town,venue,refresh){
  const status=dialog.querySelector('[role=status]'),order=dialog.querySelector('.dining-order'),back=dialog.querySelector('.dining-back');
  const balance=dialog.querySelector('.dining-balance');
  const entries=menus[venue];
- let selected=null,pending=false,previous=null,snack=null;
+ let selected=null,pending=false,previous=null,snack=null,refund=0;
  dialog.querySelector('h2').textContent=restaurants[venue];
  function message(text){status.textContent=text}
  function browse(){
@@ -23,12 +23,12 @@ export function openDining(town,venue,refresh){
    card.append(title,price,detail);list.append(card);
    card.onclick=()=>{
     selected=dish;const current=wallet(),stock=current.market;
-    previous=stock?.readyPower||null;snack=reservedSnack(stock)||null;
-    const swap=snack?'Your '+marketItem(snack).name+' will go back in your locker. ':meals[previous]?'This replaces your unused meal power from '+meals[previous].name+'. ':'';
+    refund=mealRefund(stock);previous=stock?.readyPower||null;snack=reservedSnack(stock)||null;
+    const swap=snack?'Your '+marketItem(snack).name+' will go back in your locker. ':meals[previous]?'This meal will replace your '+meals[previous].name+'. You’ll get all '+refund+' coins back when you confirm. ':'';
     list.hidden=true;order.hidden=back.hidden=false;const alreadyReady=previous===dish.id;
-    order.disabled=current.credits<dish.price||alreadyReady;
-    order.textContent='Order and eat · '+dish.price+' coins';
-    message(swap+dish.name+' — '+dish.description+(alreadyReady?' This meal is already ready to use.':order.disabled?' You need more coins for this dish.':''));back.focus();
+    order.disabled=current.credits+refund<dish.price||alreadyReady;
+    order.textContent=refund?'Replace meal and eat':'Order and eat · '+dish.price+' coins';
+    message((alreadyReady?'':swap)+dish.name+' · '+dish.price+' coins. '+dish.description+(refund&&!alreadyReady&&!order.disabled?' Balance after order: '+(current.credits+refund-dish.price)+' coins.':'')+(alreadyReady?' This meal is already ready to use.':order.disabled?' You need more coins for this dish.':''));back.focus();
    };
   });
  }
@@ -39,7 +39,7 @@ export function openDining(town,venue,refresh){
   if(!selected||pending)return;
   pending=true;back.disabled=close.disabled=order.disabled=true;
   try{
-   await orderMeal(venue,selected.id,previous,snack);
+   await orderMeal(venue,selected.id,previous,snack,refund);
    dialog.close();town.eatDinner(selected);refresh();
   }catch(error){browse();message(error.message)}
   finally{pending=false;back.disabled=close.disabled=false}

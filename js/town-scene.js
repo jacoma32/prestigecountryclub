@@ -622,8 +622,8 @@ export function buildTown(town){
   if(tavern){area.parentRoom='club';area.points.at(-1).action='return to the clubhouse'}
   box(0,.015,1,2.5,.025,10,accent);
   for(const x of [-1.15,1.15])box(x,.032,1,.04,.012,10,brass);
-  if(tavern){
-   box(0,.58,-5.3,8,1.16,.9,'oak',true);box(0,1.19,-5.3,8.3,.12,1.13,'marble');
+  box(4.9,.58,-5.7,3.4,1.16,.85,'oak',true);box(4.9,1.19,-5.7,3.58,.12,1.05,tavern?'marble':stone);
+  if(!tavern){
    for(const x of [-5,5]){
     const glow=new T.PointLight(0xffb45e,23,12,2);glow.position.set(x,2.45,.8);group.add(glow);
     for(const z of [-2.4,2.1,5.5]){
@@ -631,9 +631,9 @@ export function buildTown(town){
      candle.scale.y=1.55;candle.position.set(x,1.28,z);group.add(candle);
     }
    }
-  }else{
-   box(4.9,.58,-5.7,3.4,1.16,.85,'oak',true);box(4.9,1.19,-5.7,3.58,.12,1.05,stone);
-   box(0,1.75,-7.02,4.5,3.5,.62,'brick');
+  }
+  {
+   box(0,1.75,-7.02,4.5,3.5,.62,tavern?'marble':'brick');
    box(0,.86,-6.66,2.75,1.55,.1,'#312921');
    for(const x of [-1.63,1.63])box(x,.85,-6.43,.52,1.64,.7,stone,true);
    box(0,1.75,-6.42,3.95,.27,.9,'oak');box(0,.14,-6.27,4.1,.28,1.45,'slate',true);
@@ -646,7 +646,7 @@ export function buildTown(town){
    }
    area.firelight=new T.PointLight(0xff932f,32,13,2);area.firelight.position.set(0,1.1,-5.8);group.add(area.firelight);
   }
-  sign(name.toUpperCase(),0,2.9,-7.32,6.3);
+  sign(name.toUpperCase(),0,2.75,-6.68,4);
   for(const x of [-5,5]){
    box(x,1.72,-7.15,3.1,.11,.52,wood);
    for(let j=-2;j<=2;j++){column(x+j*.45,1.96,-7.13,.09,.38,accent);column(x+j*.45,2.18,-7.13,.045,.11,brass)}
@@ -674,7 +674,7 @@ export function buildTown(town){
   for(const [x,z,guest] of [[-5,-2.4,'Morgan'],[5,2.1,'Avery'],[-5,5.5,'Reese']]){
    area.people.push({x:x+Math.sign(x)*1.35,z,name:guest,seated:true,yaw:x>0?-Math.PI/2:Math.PI/2});
   }
-  person(tavern?0:4.9,-6.35,tavern?'Chef Jules':'Chef Robin',['Our host by the entrance will show you to your table.']);
+  person(4.9,-6.35,tavern?'Chef Jules':'Chef Robin',['Our host by the entrance will show you to your table.']);
   area.host={x:1.75,z:4.58,name:tavern?'Ellis':'Maya',host:true};area.people.push(area.host);
   // Keep the approach on the aisle side, with the staff behind the lectern.
   box(1.95,.10,5.45,1.44,.20,.90,wood,true);
