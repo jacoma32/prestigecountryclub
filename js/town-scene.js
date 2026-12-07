@@ -617,6 +617,8 @@ export function buildTown(town){
  for(const [id,name] of [['grille','Village Grille'],['tavern','Prestige Tavern']]){
   const tavern=id==='tavern',accent=tavern?'#593539':'#446656';
   interior(id,name,16,15,tavern?'marble':'oak');
+  area.diningTables=[];
+  const staff=tavern?'host':'hostess';
   if(tavern){area.parentRoom='club';area.points.at(-1).action='return to the clubhouse'}
   box(0,.015,1,2.5,.025,10,accent);
   for(const x of [-1.15,1.15])box(x,.032,1,.04,.012,10,brass);
@@ -653,7 +655,11 @@ export function buildTown(town){
     for(const dx of [-.57,.57]){column(x+dx,.875,z,.25,.035,'#faf3df');box(x+dx,.901,z+.31,.27,.022,.12,accent)}
     column(x,.98,z,.052,.25,brass);column(x,1.16,z,.043,.18,'#fff1bc');
     for(const dx of [-1.35,1.35])box(x+dx+Math.sign(dx)*.28,.75,z,.09,.62,.62,accent);
-    // The host assigns chairs at unoccupied tables beside the center aisle.
+    area.diningTables.push({x,z});
+    for(const dx of [-1.35,1.35]){
+     const hint=point(x+dx,z,'talk to the '+staff,()=>town.speak(name,'Please check in at the hostess stand beside the entrance. We’ll walk you to an empty table.'));
+     hint.notice='Talk to the '+staff;hint.range=1.65;
+    }
    }
    for(const z of [-3,3]){
     box(x>0?7.85:-7.85,1.95,z,.14,1.56,2.15,brass);
@@ -669,10 +675,18 @@ export function buildTown(town){
    area.people.push({x:x+Math.sign(x)*1.35,z,name:guest,seated:true,yaw:x>0?-Math.PI/2:Math.PI/2});
   }
   person(tavern?0:4.9,-6.35,tavern?'Chef Jules':'Chef Robin',['Our host by the entrance will show you to your table.']);
-  area.host={x:.85,z:5.15,name:tavern?'Ellis':'Maya',host:true};area.people.push(area.host);
-  box(1.76,.49,5.45,.63,.98,.55,'oak',true);box(1.76,1.03,5.45,.72,.10,.63,brass);
-  const book=box(1.76,1.115,5.45,.42,.06,.35,linen);book.rotation.y=-.13;
-  point(area.host.x,area.host.z,'be seated',()=>town.escortToTable());
+  area.host={x:1.75,z:4.58,name:tavern?'Ellis':'Maya',host:true};area.people.push(area.host);
+  // Keep the approach on the aisle side, with the staff behind the lectern.
+  box(1.95,.10,5.45,1.44,.20,.90,wood,true);
+  box(1.95,.66,5.45,1.27,1.02,.76,'oak',true);
+  box(1.95,1.21,5.45,1.53,.11,.98,brass,true);
+  box(1.95,.75,5.844,1.12,.69,.035,accent);
+  sign('HOSTESS STAND',1.95,.88,5.875,1.14);
+  sign('PLEASE WAIT TO BE SEATED',1.95,.59,5.875,1.12);
+  const book=box(1.9,1.29,5.45,.56,.06,.40,linen);book.rotation.y=-.14;
+  column(2.44,1.36,5.45,.105,.12,brass,.13);
+  area.checkIn=point(.83,5.48,'be seated',()=>town.escortToTable());
+  area.checkIn.range=1.8;
  }
  interior('frames','Prestige Frames',13,10,'oak');
  counter(0,-2.4,'PRESTIGE FRAMES','frame a photo or postcard',()=>town.action('frames'));

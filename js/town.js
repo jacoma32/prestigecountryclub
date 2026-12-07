@@ -112,12 +112,16 @@ export class Town {
  }
  escortToTable(){
   const room=this.area,host=room.host;
-  if(!host||room.escort||this.transition)return;
-  const side=(room.visits||0)%2?-1:1,row=side===1?-2.4:2.1;
+  if(!host||this.seat||room.escort||this.transition||!room.checkIn)return;
+  if(Math.hypot(this.location.x-room.checkIn.x,this.location.z-room.checkIn.z)>room.checkIn.range)return;
+  const vacant=room.diningTables.filter(table=>!room.people.some(guest=>
+   guest.seated&&Math.abs(guest.z-table.z)<.8&&Math.abs(guest.x-table.x)<1.8));
+  if(!vacant.length){this.speak(host.name,'All tables are occupied. Please check back shortly.');return}
+  const table=vacant[(room.visits||0)%vacant.length],side=Math.sign(table.x),row=table.z;
   room.visits=(room.visits||0)+1;
   const chair=v(side*3.65,0,row);
   const route=(start,end,lane)=>new T.CatmullRomCurve3([start,v(lane,0,3.65),v(lane,0,row+.65),end]);
-  const guestPath=route(this.location.clone(),chair,side*1.95);
+  const guestPath=new T.CatmullRomCurve3([this.location.clone(),v(.68,0,4.18),v(side*2,0,row),chair]);
   const hostPath=route(v(host.x,0,host.z),v(chair.x,0,row-.9),side*1.42);
   const duration=.42+Math.max(guestPath.getLength(),hostPath.getLength())/1.85;
   room.escort={path:hostPath,u:0};
@@ -387,11 +391,11 @@ export class Town {
   const stand={x:pos.x,z:pos.z,y:1.6,action:'stand up',run:()=>{this.seat=null}};
   const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
   this.near=null;let best=3.15;
-  for(const p of points){if(a.escort&&p.action==='be seated')continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best){this.near=p;best=dist}}
+  for(const p of points){if(a.escort&&p===a.checkIn)continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best&&dist<=(p.range??3.15)){this.near=p;best=dist}}
   const hint=this.hint;hint.hidden=!this.near||blocked;
   if(!hint.hidden){
    const p=this.near,screen=v(p.x,p.y,p.z).project(this.camera);
-   hint.textContent=this.touch ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action;
+   hint.textContent=p.notice||(this.touch ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action);
    hint.style.left=T.MathUtils.clamp(50+screen.x*50,17,83)+'%';hint.style.top=T.MathUtils.clamp(50-screen.y*50,17,78)+'%';
   }
   $('townPlace').textContent=a.label;
