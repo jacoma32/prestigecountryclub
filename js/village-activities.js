@@ -1,92 +1,135 @@
-const courses=[
- {name:'Opening Gate',tee:[90,200],cup:[535,200],rails:[[300,24,16,120],[300,250,16,126]]},
- {name:'Dogleg',tee:[82,310],cup:[530,80],rails:[[245,128,24,248]]},
- {name:'Twin Bridges',tee:[78,82],cup:[550,310],rails:[[205,24,20,180],[390,198,20,178]]},
- {name:'Bank Shot',tee:[88,305],cup:[480,305],rails:[[284,156,22,220]]},
- {name:'The Switchback',tee:[74,310],cup:[550,95],rails:[[188,140,20,236],[374,24,20,207]]},
- {name:'Home Stretch',tee:[80,200],cup:[548,200],rails:[[190,110,20,180],[340,24,18,122],[340,254,18,122],[460,151,16,98]]}
-];
-const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+import * as T from 'three';
+import {World} from './world.js?v=rangecrew1';
+import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
+
 export function payout(total,count){return Math.floor((total+count)/10)-Math.floor(total/10)}
-export function setupActivities(save,refresh){
- const $=id=>document.getElementById(id),dialog=$('activityDialog'),canvas=$('activityField'),g=canvas.getContext('2d'),note=$('activityNote'),action=$('activityAction'),keys=new Set();
- let mode='',frame,last=0,balls,cart,session,index,ball,aim,shots,total,done,busy=false,pending,error='',lastStatus='';
- function say(message){if(lastStatus!==message){note.textContent=message;lastStatus=message}}
- function field(){g.fillStyle='#467747';g.fillRect(0,0,640,400);for(let i=0;i<8;i+=2){g.fillStyle='#548354';g.fillRect(i*80,0,80,400)}}
- function disc(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
- function scatter(){return {x:30+Math.random()*580,y:32+Math.random()*336}}
- async function commit(){
-  if(!pending||busy)return;busy=true;error='';const batch=pending;
-  try{await save.update(s=>{
-   const w=s.wallet??={credits:0,owned:[],equipped:{},rounds:{}},a=w.activities??={};
-   if(a.lastEvent===batch.id)return;
-   if(batch.kind==='picker'){const n=a.balls||0;w.credits+=payout(n,batch.count);a.balls=n+batch.count}
-   else{a.miniRounds=(a.miniRounds||0)+1;a.miniBest=Math.min(a.miniBest??Infinity,batch.score)}
-   a.lastEvent=batch.id;
-  });pending=null;refresh()}
-  catch(e){error='Progress could not be saved. Press Retry.'}
-  finally{busy=false;action.hidden=mode==='picker'&&!error;action.textContent=error?'Retry':done?'Play again':'Putt'}
- }
- function picker(dt){
-  if(!pending&&!error){
-   const turn=Number(keys.has('right'))-Number(keys.has('left')),gas=Number(keys.has('up'))-Number(keys.has('down'));
-   cart.angle+=turn*2.8*dt;cart.x=clamp(cart.x+Math.sin(cart.angle)*gas*130*dt,23,617);cart.y=clamp(cart.y-Math.cos(cart.angle)*gas*130*dt,23,377);
-   let count=0;for(let i=0;i<balls.length;i++)if(Math.hypot(balls[i].x-cart.x,balls[i].y-cart.y)<23){balls[i]=scatter();count++}
-   if(count){session+=count;pending={id:crypto.randomUUID(),kind:'picker',count};commit()}
+function pickerRig(){
+ const cart=buildCart('utility',0x496145),steel=new T.MeshStandardMaterial({color:0x8d9891,metalness:.56,roughness:.42}),rubber=new T.MeshStandardMaterial({color:0x303733,roughness:.86});
+ function bar(x,y,z,w,h,d){const m=new T.Mesh(new T.BoxGeometry(w,h,d),steel);m.position.set(x,y,z);cart.add(m);return m}
+ // Front gang picker: three rows of spaced rubber discs feed wire baskets.
+ const discs=new T.InstancedMesh(new T.CylinderGeometry(.22,.22,.05,24),rubber,39);
+ const rail=new T.Object3D(),rollers=[];cart.add(discs);
+ for(let gang=-1;gang<=1;gang++){
+  const cx=gang*1.3,z=gang===0?2.02:1.86;
+  bar(cx,.36,1.40,1.25,.065,.06);bar(cx,.46,1.57,.07,.07,.52);
+  for(const side of [-1,1])bar(cx+side*.59,.36,z,.05,.35,.06);
+  for(let i=-6;i<=6;i++){
+   rail.position.set(cx+i*.095,.225,z);rail.rotation.z=Math.PI/2;rail.updateMatrix();discs.setMatrixAt((gang+1)*13+i+6,rail.matrix);
   }
-  field();for(const b of balls){disc(b.x+1,b.y+2,3.7,'#345634');disc(b.x,b.y,3.5,'#fffbed')}
-  g.save();g.translate(cart.x,cart.y);g.rotate(cart.angle);
-  g.fillStyle='#252f28';for(const x of [-11,7])for(const y of [-12,6])g.fillRect(x,y,5,9);
-  g.fillStyle='#bd883e';g.fillRect(-9,-14,18,30);g.fillStyle='#e9ddba';g.fillRect(-10,-5,20,14);
-  g.fillStyle='#343c38';g.fillRect(-20,-19,40,5);for(let x=-18;x<20;x+=4)g.fillRect(x,-22,2,7);g.restore();
+  for(let i=-5;i<=5;i++)bar(cx+i*.11,.32,z-.23,.016,.24,.016);
+  for(let i=0;i<3;i++)bar(cx,.22+i*.095,z-.24,1.18,.015,.018);
+  const hub=new T.Group();hub.position.set(cx,.225,z);cart.add(hub);
+  for(const side of [-1,1]){
+   const end=new T.Mesh(new T.CylinderGeometry(.164,.164,.025,16),steel);
+   end.rotation.z=Math.PI/2;end.position.x=side*.63;hub.add(end);
+   const spoke=new T.Mesh(new T.BoxGeometry(.03,.24,.024),rubber);spoke.position.x=side*.65;hub.add(spoke);
+  }
+  rollers.push(hub);
+ }
+ for(const x of [-.57,.57]){
+  bar(x,1.3,.15,.025,.028,1.43);
+  for(let i=0;i<8;i++)bar(x,1.21,-.55+i*.18,.014,.82,.014);
+ }
+ for(let i=-4;i<=4;i++)bar(i*.128,1.22,.79,.012,.79,.013);
+ for(let i=0;i<4;i++)bar(0,.87+i*.21,.79,1.13,.012,.013);
+ bar(0,.4,1.2,2.84,.08,.08);
+ cart.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});return {cart,rollers};
+}
+
+export function setupRangePicker(renderer,town,save,refresh,restore){
+ const $=id=>document.getElementById(id),dialog=$('activityDialog'),view=$('pickerView'),keys=new Set();
+ const camera=new T.PerspectiveCamera(54,1,.08,1100),follow=new T.Vector3(),target=new T.Vector3(),tmp=new T.Vector3(),axis=new T.Vector3(1,0,0),bend=new T.Quaternion(),ballPose=new T.Object3D();
+ const dirs={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+ let scene,world,cart,rollers,light,field,parent,actorParent,heading,speed,steer,shift,collected,saved,busy,error,closing,width,height;
+ const balls=[],joints=[];
+ function build(){
+  scene=new T.Scene();world=new World(scene,'range');
+  scene.add(new T.HemisphereLight(0xc3e8ff,0x55513e,1.4));
+  light=new T.DirectionalLight(0xffe7c7,2.2);light.castShadow=true;
+  Object.assign(light.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:125});light.shadow.camera.updateProjectionMatrix();light.shadow.mapSize.setScalar(town.touch?512:1024);light.shadow.bias=-.0002;scene.add(light,light.target);
+  ({cart,rollers}=pickerRig());scene.add(cart);
+  field=new T.InstancedMesh(new T.SphereGeometry(.088,12,8),new T.MeshStandardMaterial({color:0xfffcdb,roughness:.43}),240);field.frustumCulled=false;field.castShadow=true;scene.add(field);
+ }
+ function scatter(i,initial){
+  const near=initial&&i<12;
+  let x,z;
+  do{x=near?3+Math.random()*6:(Math.random()-.5)*42;z=near?43+Math.random()*13:58-Math.random()*155}
+  while(!near&&(Math.hypot(x-cart.position.x,z-cart.position.z)<8||world.rangePosts.some(post=>Math.hypot(x-post.x,z-post.z)<2.5)));
+  balls[i]??=new T.Vector3();balls[i].set(x,world.ground(x,z)+.088,z);ballPose.position.copy(balls[i]);ballPose.updateMatrix();field.setMatrixAt(i,ballPose.matrix);
+ }
+ function status(){
   const n=save.state.wallet?.activities?.balls||0;
-  say(error||('Collected this shift: '+session+' · '+(n%10)+'/10 toward the next coin'+(busy?' · Saving…':'')));
+  $('pickerStats').textContent=collected+' balls this shift · '+n%10+'/10 toward next coin';
+  $('activityNote').textContent=error?'Could not save. Your pickup is ready to retry.':closing?'Saving your shift…':'';
+  $('pickerRetry').hidden=!error;
  }
- function startHole(){const h=courses[index];ball={x:h.tee[0],y:h.tee[1],vx:0,vy:0};shots=0;aim=Math.atan2(h.cup[1]-ball.y,h.cup[0]-ball.x);action.textContent='Putt'}
- function moving(){return Math.hypot(ball.vx,ball.vy)>0}
- function simulate(dt,h){
-  const ox=ball.x,oy=ball.y;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
-  if(ball.x<29||ball.x>611){ball.vx*=-.78;ball.x=clamp(ball.x,29,611)}
-  if(ball.y<29||ball.y>371){ball.vy*=-.78;ball.y=clamp(ball.y,29,371)}
-  for(const [x,y,w,d] of h.rails){
-   if(ball.x>x-5&&ball.x<x+w+5&&ball.y>y-5&&ball.y<y+d+5){
-    if(ox<=x-5||ox>=x+w+5){ball.x=ox;ball.vx*=-.78}else{ball.y=oy;ball.vy*=-.78}
+ async function flush(){
+  if(busy||error)return;
+  busy=true;
+  try{
+   while(saved<collected){
+    const count=collected;
+    await save.update(s=>{
+     const w=s.wallet??={credits:0,owned:[],equipped:{},rounds:{}},a=w.activities??={},ledger=a.pickerShifts??={};
+     const delta=count-(ledger[shift]||0);if(delta<=0)return;
+     const total=a.balls||0;w.credits+=payout(total,delta);a.balls=total+delta;ledger[shift]=count;
+    });
+    saved=count;refresh();
    }
-  }
-  const v=Math.hypot(ball.vx,ball.vy),f=v?Math.max(0,1-66*dt/v):0;ball.vx*=f;ball.vy*=f;
-  if(Math.hypot(ball.x-h.cup[0],ball.y-h.cup[1])<9&&v<165){
-   total+=shots;index++;if(index<courses.length){startHole();return true}
-   done=true;ball.vx=ball.vy=0;pending={kind:'mini',id:crypto.randomUUID(),score:total};commit();return true;
-  }
-  return false;
+  }catch{error=true;closing=false}
+  finally{busy=false;status();if(closing&&!error)dialog.close()}
  }
- function putting(dt){
-  let h=courses[Math.min(index,5)];
-  if(!done&&moving()){for(let i=0;i<4;i++)if(simulate(dt/4,h))break}
-  h=courses[Math.min(index,5)];if(!done&&!moving())aim+=(Number(keys.has('right'))-Number(keys.has('left')))*1.5*dt;
-  field();g.strokeStyle='#d3c09d';g.lineWidth=6;g.strokeRect(21,21,598,358);
-  g.fillStyle='#d3c09d';for(const r of h.rails)g.fillRect(...r);
-  disc(...h.cup,10,'#142d21');if(!done&&!moving()){g.strokeStyle='#eee9ce';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(ball.x,ball.y);g.lineTo(ball.x+60*Math.cos(aim),ball.y+60*Math.sin(aim));g.stroke();g.setLineDash([])}
-  disc(ball.x,ball.y,5,'white');action.disabled=busy||(!done&&moving());
-  say(error||(done?'Six holes complete · '+total+' strokes'+(busy?' · Saving…':''):'Hole '+(index+1)+'/6 · '+h.name+' · Strokes '+shots+' · Total '+(total+shots)));
- }
- function loop(t){if(!dialog.open)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(mode==='picker')picker(dt);else putting(dt);frame=requestAnimationFrame(loop)}
- function fire(){if(error){commit();return}if(mode!=='mini'||busy)return;if(done){open('mini');return}if(moving())return;shots++;const speed=50+Number($('puttPower').value)*3.5;ball.vx=speed*Math.cos(aim);ball.vy=speed*Math.sin(aim)}
- action.onclick=fire;
- const dirs={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
- dialog.addEventListener('keydown',e=>{if(e.target===$('puttPower'))return;if(dirs[e.code]){e.preventDefault();keys.add(dirs[e.code])}else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)fire()}});
+ function end(){closing=true;keys.clear();error=false;status();flush()}
+ $('activityExit').onclick=end;dialog.oncancel=e=>{e.preventDefault();end()};$('pickerRetry').onclick=()=>{error=false;flush()};
+ dialog.onclose=()=>{keys.clear();actorParent.add(town.actor.root);if(town.snack)town.snack.visible=true;town.motion='';town.snap=true;town.keys.clear();parent.append(renderer.domElement);restore()};
+ dialog.addEventListener('keydown',e=>{if(dirs[e.code]){e.preventDefault();keys.add(dirs[e.code])}});
  window.addEventListener('keyup',e=>keys.delete(dirs[e.code]));window.addEventListener('blur',()=>keys.clear());
- for(const b of dialog.querySelectorAll('[data-drive]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.drive)};b.onlostpointercapture=()=>keys.delete(b.dataset.drive)}
- canvas.onpointerdown=e=>{if(mode!=='mini'||done||moving())return;const r=canvas.getBoundingClientRect();aim=Math.atan2((e.clientY-r.top)*400/r.height-ball.y,(e.clientX-r.left)*640/r.width-ball.x)};
- function leave(){if(busy){say('Saving progress…');return}if(pending){if(!window.confirm('Leave without saving this last result?'))return;pending=null}dialog.close()}
- $('activityExit').onclick=leave;dialog.oncancel=e=>{e.preventDefault();leave()};dialog.onclose=()=>{cancelAnimationFrame(frame);keys.clear()};
- function open(kind){
-  if(busy||pending)return;cancelAnimationFrame(frame);keys.clear();mode=kind;done=false;error='';lastStatus='';session=index=total=0;
-  $('activityTitle').textContent=kind==='picker'?'Range ball pickup':'Champions Mini Putting';
-  $('activityHelp').textContent=kind==='picker'?'Drive the picker with WASD, arrows, or the buttons. Every 10 balls earns 1 coin.':'Tap the green or use left and right to aim. Choose power, then putt.';
-  $('pickerPad').hidden=kind!=='picker';$('miniPower').hidden=kind!=='mini';action.hidden=kind==='picker';action.disabled=false;
-  if(kind==='picker'){balls=Array.from({length:44},scatter);cart={x:320,y:355,angle:0}}else startHole();
-  if(!dialog.open)dialog.showModal();last=performance.now();frame=requestAnimationFrame(loop)
+ for(const b of dialog.querySelectorAll('[data-drive]')){
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.drive)};
+  b.onlostpointercapture=()=>keys.delete(b.dataset.drive);
  }
- return open;
+ function open(){
+  if(dialog.open||busy)return;if(!scene)build();
+  shift=crypto.randomUUID();collected=saved=speed=steer=width=height=0;closing=error=false;heading=Math.PI;
+  cart.position.set(6,world.ground(6,59),59);cart.rotation.y=heading;
+  for(let i=0;i<field.count;i++)scatter(i,true);field.instanceMatrix.needsUpdate=true;
+  parent=renderer.domElement.parentElement;actorParent=town.actor.root.parent;
+  scene.add(town.actor.root);if(town.snack)town.snack.visible=false;town.actor.animate('idle',true);joints.length=0;
+  for(const [bone,rest] of town.actor.basePose){
+   const n=bone.name.toLowerCase(),angle=/upleg|thigh/.test(n)?-1.42:/leftleg|rightleg|calf|shin/.test(n)?1.55:/leftarm|rightarm/.test(n)?-.7:0;
+   if(angle)joints.push([bone,rest.clone().multiply(bend.setFromAxisAngle(axis,angle))]);
+  }
+  view.append(renderer.domElement);dialog.showModal();view.focus();town.keys.clear();keys.clear();status();
+  camera.position.set(6,4.1,65.3);follow.copy(camera.position);
+ }
+ function step(dt){
+  if(!dialog.open)return false;
+  if(width!==view.clientWidth||height!==view.clientHeight){width=view.clientWidth;height=view.clientHeight;renderer.setSize(width,height);camera.aspect=width/Math.max(height,1);camera.updateProjectionMatrix()}
+  const gas=Number(keys.has('up'))-Number(keys.has('down')),turn=Number(keys.has('left'))-Number(keys.has('right'));
+  const goal=closing||error?0:gas*(gas>0?10:4);
+  speed=T.MathUtils.damp(speed,goal,gas?(Math.sign(speed)!==gas?5:1.65):1.12,dt);
+  steer=T.MathUtils.damp(steer,turn,7,dt);heading+=steer*1.45*Math.min(1,Math.abs(speed)/2)*Math.sign(speed)*dt;
+  const sn=Math.sin(heading),cs=Math.cos(heading),p=cart.position,x=p.x+sn*speed*dt,z=p.z+cs*speed*dt;
+  if(Math.abs(x)<=23&&z>=-100&&z<=60&&!world.rangePosts.some(post=>Math.hypot(x-post.x,z-post.z)<2.25))p.set(x,world.ground(x,z),z);
+  else speed=0;
+  cart.rotation.y=heading;
+  for(const tire of cart.userData.rollingWheels)tire.rotateY(tire.userData.rollSign*speed*dt/.221);
+  for(const axle of cart.userData.frontWheels)axle.rotation.y=steer*.32;
+  cart.userData.steering.rotation.z=-steer*.55;for(const hub of rollers)hub.rotation.x+=speed*dt/.225;
+  const actor=town.actor;actor.update(dt);actor.club.visible=false;actor.root.rotation.y=heading;actor.root.position.copy(p);
+  for(const [bone,pose] of joints)bone.quaternion.copy(pose);
+  if(town.hips){cart.localToWorld(tmp.set(-.26,.86,-.18));actor.root.position.add(tmp.sub(town.hips.getWorldPosition(target)))}
+  if(actor.palm?.arm){const side=actor.root.worldToLocal(actor.palm.arm[1].getWorldPosition(tmp)).x>0?1:-1;holdWheel(actor.palm,cart.userData.steering,side,1);holdWheel(town.leftGrip,cart.userData.steering,-side,1)}
+  let gained=0;
+  if(!closing&&!error)balls.forEach((b,i)=>{
+   const dx=b.x-p.x,dz=b.z-p.z,lateral=dx*cs-dz*sn,forward=dx*sn+dz*cs;
+   if(Math.abs(lateral)<=1.95&&Math.abs(forward-(Math.abs(lateral)<.65?2.02:1.86))<.36){gained++;scatter(i,false)}
+  });
+  if(gained){collected+=gained;field.instanceMatrix.needsUpdate=true;status();flush()}
+  follow.lerp(tmp.set(p.x-sn*6.5,p.y+3.75,p.z-cs*6.5),1-Math.exp(-dt*5));
+  camera.position.copy(follow);camera.lookAt(p.x+sn*2,p.y+.75,p.z+cs*2);
+  light.position.set(p.x-24,p.y+40,p.z+17);light.target.position.copy(p);
+  renderer.render(scene,camera);return true;
+ }
+ return {open,step};
 }

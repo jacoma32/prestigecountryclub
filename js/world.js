@@ -50,7 +50,7 @@ const clamp=THREE.MathUtils.clamp;
 const rand=(n)=>{const x=Math.sin(n*178.126+78.77)*42375.935;return x-Math.floor(x)};
 const FRINGE_WIDTH=1.25,FRINGE_LIFT=.046,GREEN_LIFT=.055;
 export class World{
- constructor(scene){this.waterClock={value:0};this.scene=scene;this.root=new THREE.Group();scene.add(this.root);this.tmp=new THREE.Vector3();this.current='royal';this.holeIndex=0;this.hole={yards:278,par:4,curve:0};this.length=158;this.holePosition=new THREE.Vector3(0,0,0);this.teePosition=new THREE.Vector3(0,0,0);this.fairways=[];this.bunkers=[];this.water=[];this.green=null;this.flag=null;this.grassTexture=this.makeGrassTexture(false);this.fairwayTexture=this.makeGrassTexture(true);this.create('royal',0)}
+ constructor(scene,initialCourse='royal'){this.waterClock={value:0};this.scene=scene;this.root=new THREE.Group();scene.add(this.root);this.tmp=new THREE.Vector3();this.current='royal';this.holeIndex=0;this.hole={yards:278,par:4,curve:0};this.length=158;this.holePosition=new THREE.Vector3(0,0,0);this.teePosition=new THREE.Vector3(0,0,0);this.fairways=[];this.bunkers=[];this.water=[];this.green=null;this.flag=null;this.grassTexture=this.makeGrassTexture(false);this.fairwayTexture=this.makeGrassTexture(true);this.create(initialCourse,0)}
  makeGrassTexture(fairway=false){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle=fairway?'#6f9857':'#3e6840';x.fillRect(0,0,512,512);let seed=fairway?91:27;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let i=0;i<12500;i++){const a= fairway?`rgba(${80+Math.floor(rnd()*55)},${112+Math.floor(rnd()*60)},${48+Math.floor(rnd()*34)},${.08+rnd()*.2})`:`rgba(${20+Math.floor(rnd()*50)},${55+Math.floor(rnd()*55)},${24+Math.floor(rnd()*30)},${.08+rnd()*.24})`;x.fillStyle=a;const w=1+rnd()*3;x.fillRect(rnd()*512,rnd()*512,w,.7+rnd()*2)}const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(fairway?2:22,fairway?3:22);tex.anisotropy=8;return tex}
  mat(color,rough=1){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0})}
  mesh(geo,mat,par=this.root){const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;m.castShadow=true;par.add(m);return m}
@@ -264,10 +264,12 @@ export class World{
   sign.position.set(x,this.groundHeight(x,z)+.9,z);sign.userData.targetMap=map;
  }
  rangeTargets(){
+  this.rangePosts=[];
   addRangeDecor(this.root,[-2.7,.06,69],[10,.05,62]);
   for(const [yards,x,color] of [[50,-6,0xe7bd63],[100,7,0xd98566],[150,0,0x8bbacd],[200,-9,0xc691af],[250,8,0xe5d999]]){
    const z=70-Math.sqrt((yards/1.75)**2-x*x);
    this.surfaceEllipse(x,z,4.8,4.8,this.mat(color),.09,false,.86);
+   (this.rangePosts??=[]).push({x,z});
    const post=this.mesh(new THREE.CylinderGeometry(.08,.08,2.4,8),this.mat(0xe9ede7));
    post.position.set(x,1.2,z);
    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;
