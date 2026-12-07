@@ -161,3 +161,8 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 .camera-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .camera-gallery figure{margin:0;min-width:0}.camera-gallery img,.camera-gallery video{width:100%;display:block}.camera-gallery figcaption{font-size:.78rem;margin-top:.3rem}
 @media(max-height:500px){.phone-member{grid-template-columns:auto 1fr;justify-items:start;align-items:center;padding:0 .3rem .5rem}.phone-member img{grid-row:span 2}.phone-launcher{gap:.4rem}.camera-gallery{grid-template-columns:1fr}}
+
+#diveDialog{padding:0;background:#103b37;color:#f7f2dc;border:1px solid #a69870;width:min(62rem,98vw);max-width:98vw;max-height:96dvh;border-radius:10px;overflow:auto}
+#diveDialog::backdrop{background:#071d1be8}#diveDialog header{display:flex;align-items:center;gap:.6rem;padding:.45rem .85rem}#diveTitle{font:600 clamp(1.2rem,4vw,1.8rem) 'Cormorant Garamond',serif;margin:0 auto 0 0}
+#diveView{position:relative;height:min(58dvh,540px);overflow:hidden;touch-action:none}#diveView canvas{display:block}#diveView span{position:absolute;top:50%;left:50%;width:8px;height:8px;border:1.5px solid #fffa;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}#diveView.in-reach span{border:2px solid #ffe475}
+.dive-foot{padding:.4rem .85rem}.dive-foot p{margin:.3rem 0;font-size:.9rem}#divePad{display:flex;gap:.3rem;flex-wrap:wrap}#diveDialog button{touch-action:none;font:inherit;min-height:38px;padding:.35rem .7rem;border:0;border-radius:5px;background:#e7e0c8;color:#16453a}#diveDialog button:disabled{opacity:.58}

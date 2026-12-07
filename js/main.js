@@ -1,3 +1,4 @@
+import {setupDive} from './lake-dive.js';
 import {setupActivities} from './village-activities.js';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
@@ -12,7 +13,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=minilinks1';
+import {Town} from './town.js?v=dives1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -105,6 +106,7 @@ const town=new Town(game.golfer,action=>{
  if(action==='cartshop'||action.startsWith('cartshop:'))return garage.open(action.split(':')[1]);
  if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
  if(action==='mini'){if(room.connected)return openPartyPanel(room.role==='host'?'host':'guest');if(savedRound('mini'))return showSoloPrompt(false,'mini');return chooseRound($('miniCourse'))}
+ if(action==='dive')return dive.open();
  if(action==='picker')return openActivity(action);
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
@@ -130,6 +132,7 @@ const town=new Town(game.golfer,action=>{
  if(boutique)Object.assign(gearView.store,{slot:'shirt',brand:'',clubType:''});
  showPage(boutique?'store':action);
 });
+const dive=setupDive(renderer,playerSave(),()=>renderGear(),sizeCanvas,town);
 const openActivity=setupActivities(playerSave(),()=>renderGear());
 const garage=setupGarage(town,game,playerSave(),()=>renderGear());
 const realty=setupRealty(town,playerSave(),()=>renderGear());
@@ -677,7 +680,7 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elapsed=game.clock.getDelta();if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elapsed=game.clock.getDelta();if(dive.step(Math.min(elapsed,.05)))return;if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];

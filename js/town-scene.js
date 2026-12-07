@@ -271,6 +271,13 @@ export function buildTown(town){
   const a=k*.89,r=.83*Math.sqrt(random()),w=lake.shape(a);
   box(lake.x+lake.rx*w*r*Math.cos(a),.08,lake.z+lake.rz*w*r*Math.sin(a),1+random()*1.8,.008,.025,'#80a5a3');
  }
+ // Recovery stand on the outer side of the lakeside path.
+ box(87,.49,88,3.4,.98,1.4,'oak',true);box(87,1.02,88,3.6,.10,1.55,stone);
+ for(const x of [85.45,88.55])column(x,1.64,87.42,.075,3.28,wood);
+ box(87,3.22,88,3.8,.16,2.3,pine);sign('LAKE BALL RECOVERY',87,2.78,88.65,3.45);
+ for(const x of [86.1,86.52]){column(x,1.43,87.9,.16,.76,'#97a5a2');column(x,1.86,87.9,.055,.12,brass)}
+ mesh(new T.TorusGeometry(.35,.09,10,32),'#d87b46',88.12,.59,88.74);
+ point(87,89.57,'dive for balls',()=>town.action('dive'));
  sign('LAKESIDE WALK',77,1.6,88,4);column(77,.7,87.9,.09,1.4,wood);
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
