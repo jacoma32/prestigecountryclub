@@ -391,7 +391,7 @@ export class Town {
   const stand={x:pos.x,z:pos.z,y:1.6,action:'stand up',run:()=>{this.seat=null}};
   const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
   this.near=null;let best=3.15;
-  for(const p of points){if(a.escort&&p===a.checkIn)continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best&&dist<=(p.range??3.15)){this.near=p;best=dist}}
+  for(const p of points){if(p.serviceKey&&!this.service?.available(p.serviceKey))continue;if(p.notice&&a.id==='grille'&&this.service?.available('table1'))continue;if(a.escort&&p===a.checkIn)continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best&&dist<=(p.range??3.15)){this.near=p;best=dist}}
   const hint=this.hint;hint.hidden=!this.near||blocked;
   if(!hint.hidden){
    const p=this.near,screen=v(p.x,p.y,p.z).project(this.camera);

@@ -1,3 +1,5 @@
+import {setupCaddie} from './caddie-job.js';
+import {setupService} from './grille-service.js';
 import {meals} from './meals.js';
 import {openDining} from './restaurant.js';
 import {setupDive} from './lake-dive.js';
@@ -110,6 +112,8 @@ const town=new Town(game.golfer,action=>{
  if(action==='mini'){if(room.connected)return openPartyPanel(room.role==='host'?'host':'guest');if(savedRound('mini'))return showSoloPrompt(false,'mini');return chooseRound($('miniCourse'))}
  if(action.startsWith('dine:'))return openDining(town,action.split(':')[1],renderGear);
  if(action==='dive')return dive.open();
+ if(action==='caddie')return caddie.open();
+ if(action.startsWith('service:'))return town.service.act(action.slice(8));
  if(action==='picker')return picker.open();
  if(action==='phone')return phone.buy();
  if(action==='frames')return phone.frameShop();
@@ -136,6 +140,8 @@ const town=new Town(game.golfer,action=>{
  showPage(boutique?'store':action);
 });
 const dive=setupDive(renderer,playerSave(),()=>renderGear(),sizeCanvas,town);
+const caddie=setupCaddie(renderer,town,playerSave(),renderGear,sizeCanvas);
+town.service=setupService(town,playerSave(),renderGear);
 const picker=setupRangePicker(renderer,town,playerSave(),renderGear,sizeCanvas);
 const garage=setupGarage(town,game,playerSave(),()=>renderGear());
 const realty=setupRealty(town,playerSave(),()=>renderGear());
@@ -684,7 +690,7 @@ $('onlineCopy').onclick=async()=>{const url=new URL(location.href);url.search=''
 const inviteCode=new URL(location.href).searchParams.get('party');
 if(/^[A-Z0-9]{6}$/i.test(inviteCode||'')){openPartyPanel('guest');$('onlineJoinCode').value=inviteCode;onlineStatus.textContent='You have a clubhouse invitation. Select Join game.'}
 const sunOffset=new THREE.Vector3(-39,53,27);
-function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elapsed=game.clock.getDelta();if(picker.step(Math.min(elapsed,.05))||dive.step(Math.min(elapsed,.05)))return;if(page==='home'){town.step(renderer,Math.min(elapsed,.2));phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
+function loop(){requestAnimationFrame(loop);phone.tick();decor.tick();const elapsed=game.clock.getDelta();if(caddie.step(Math.min(elapsed,.05))||picker.step(Math.min(elapsed,.05))||dive.step(Math.min(elapsed,.05)))return;if(page==='home'){town.step(renderer,Math.min(elapsed,.2));town.service.tick();phone.afterRender();$('picnicBag').hidden=!town.seat;return}const dt=Math.min(elapsed,.05);if(match)match.update(dt);else game.update(dt);const course=game.world.current;
  if(sun.userData.course!==course){
   sun.userData.course=course;
   const settings=course==='dunes'?[-45,38,26,0xffddaa,2.14]:course==='misty'?[-24,12,-64,0xffbb85,1.75]:course==='ocean'?[-48,34,16,0xffe4bc,2.15]:course==='summit'?[29,55,-38,0xfff2df,2.02]:[-39,43,27,0xffdfb3,2.08];

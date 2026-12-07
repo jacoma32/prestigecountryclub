@@ -539,6 +539,7 @@ export function buildTown(town){
  }
  column(0,.38,1,1.15,.76,'#343f39');column(0,.84,1,.96,.16,brass);area.people.push({x:0,z:1,y:.92,statue:true});
  area.blocks.push([-1.1,1.1,-.1,2.1]);
+ counter(-13,-11,'CADDIE DESK','start a caddie shift',()=>town.action('caddie'));
  counter(0,-7,'START YOUR ROUND','start your round',()=>town.action('courses'));
  counter(9,-5,'PCC OUTFITTER','shop PCC gear',()=>town.action('boutique'));
  for(let i=0;i<7;i++){box(5+i,1.13,-11,.91,2.26,.48,wood,true);box(5+i+.27,1,-10.73,.055,.18,.06,brass)}
@@ -618,6 +619,15 @@ export function buildTown(town){
   const tavern=id==='tavern',accent=tavern?'#593539':'#446656';
   interior(id,name,16,15,tavern?'marble':'oak');
   area.diningTables=[];
+  function staffPoint(x,z,label,key){
+   const p=point(x,z,label,()=>town.action('service:'+key));
+   p.serviceKey=key;
+  }
+  if(!tavern){
+   counter(-5,-6.35,'GRILLE STAFF','start a serving shift',()=>town.action('service:desk'));
+   staffPoint(4.9,-4.58,'check the kitchen ticket','kitchen');
+   sign('KITCHEN PICKUP',4.9,1.65,-5.83,2.25);
+  }
   const staff=tavern?'host':'hostess';
   if(tavern){area.parentRoom='club';area.points.at(-1).action='return to the clubhouse'}
   box(0,.015,1,2.5,.025,10,accent);
@@ -656,6 +666,11 @@ export function buildTown(town){
     column(x,.98,z,.052,.25,brass);column(x,1.16,z,.043,.18,'#fff1bc');
     for(const dx of [-1.35,1.35])box(x+dx+Math.sign(dx)*.28,.75,z,.09,.62,.62,accent);
     area.diningTables.push({x,z});
+    if(!tavern){
+     const n=area.diningTables.length;
+     sign('TABLE '+n,x,1.03,z+.34,.6);
+     staffPoint(x-Math.sign(x)*1.48,z,'serve table '+n,'table'+n);
+    }
     for(const dx of [-1.35,1.35]){
      const hint=point(x+dx,z,'talk to the '+staff,()=>town.speak(name,'Please check in at the hostess stand beside the entrance. We’ll walk you to an empty table.'));
      hint.notice='Talk to the '+staff;hint.range=1.65;
