@@ -40,6 +40,24 @@ export function bankMiniBall(rails,p,v,ox,oz){
   else if(Math.abs(oz-z)>=b){p.z=z+Math.sign(oz-z)*b;v.z*=-.73;v.x*=.94}
  }
 }
+// Place each feature between two rail stations. Its stone plinth is also its collision footprint.
+export function laneFeatures(h,i){
+ const count=1+i%3,station=Math.floor(count/2)+.5;
+ const z=70-h.route[1][0]*station/(count+1),side=i%2?1:-1;
+ if(i%3===0)return [-1,1].map(k=>({kind:'arch',x:k*1.05,z,r:.34}));
+ if(i%3===1)return [{kind:'tower',x:side*.68,z,r:.58}];
+ return [-1,1].map(k=>({kind:'lantern',x:k*(1.22+i*.012),z:z+k*.48,r:.33}));
+}
+export function bankFeature(posts,p,v,ballRadius){
+ for(const post of posts){
+  const dx=p.x-post.x,dz=p.z-post.z,dist=Math.hypot(dx,dz),limit=post.r+ballRadius;
+  if(dist>=limit)continue;
+  const nx=dist?dx/dist:1,nz=dist?dz/dist:0;
+  p.x=post.x+nx*limit;p.z=post.z+nz*limit;
+  const inward=v.x*nx+v.z*nz;
+  if(inward<0){v.x=.95*(v.x-inward*nx)-.68*inward*nx;v.z=.95*(v.z-inward*nz)-.68*inward*nz}
+ }
+}
 export function dressMini(world){
  const i=world.holeIndex,h=world.hole,d=world.length,w=h.miniWidth;
  const accents=[0xe58279,0x5196a0,0xa083c2,0xe2ac56,0x87b879,0x759ed1],color=accents[i%6];
@@ -61,6 +79,35 @@ export function dressMini(world){
  contoured(carpet,0,.065,70-d/2,0x519569,true);
  world.miniRails=miniRails(h,i);
  for(const [x,z,width,depth] of world.miniRails){const nx=Math.ceil(width*2),nz=Math.ceil(depth*2);contoured(new T.BoxGeometry(width,.29,depth,nx,1,nz),x,.18,z,color);contoured(new T.BoxGeometry(width,.04,depth,nx,1,nz),x,.34,z,0xffe9bf)}
+ const posts=world.miniPosts=laneFeatures(h,i);
+ const stone=0xcebea0,metal=0x465652,glass=0xffcf7c;
+ function drum(x,y,z,top,bottom,height,c){return shape(new T.CylinderGeometry(top,bottom,height,24),c,x,y,z)}
+ const archY=1.12+Math.max(...posts.map(p=>miniHeight(h,p.x,p.z)));
+ for(const {kind,x,z,r} of posts){
+  const y=.065+miniHeight(h,x,z);
+  drum(x,y+.085,z,r,r,.20,stone);drum(x,y+.225,z,r*.83,r*.93,.10,0x988775);
+  if(kind==='arch'){
+   drum(x,(archY+y+.25)/2,z,.22,.26,archY-y-.25,stone);
+   drum(x,archY-.07,z,.30,.28,.14,0xac987b);
+  }else if(kind==='tower'){
+   drum(x,y+.98,z,.30,.47,1.46,0xe6d5ae);
+   drum(x,y+1.18,z,.355,.37,.14,color);
+   drum(x,y+1.75,z,.40,.33,.13,metal);
+   drum(x,y+2.00,z,.25,.25,.41,glass);
+   for(let j=0;j<6;j++){const a=j*Math.PI/3;drum(x+.26*Math.cos(a),y+2,z+.26*Math.sin(a),.026,.026,.45,metal)}
+   shape(new T.ConeGeometry(.42,.34,12),color,x,y+2.37,z);
+  }else{
+   drum(x,y+.68,z,.068,.095,.85,metal);drum(x,y+1.11,z,.22,.11,.14,metal);
+   drum(x,y+1.34,z,.19,.16,.35,glass);shape(new T.ConeGeometry(.28,.24,8),metal,x,y+1.63,z);
+  }
+ }
+ if(posts[0].kind==='arch'){
+  for(let j=0;j<11;j++){
+   const a=(j+.5)*Math.PI/11;
+   const block=box(1.05*Math.cos(a),archY+1.05*Math.sin(a),posts[0].z,.32,j===5?.34:.27,.44,j===5?0xe8d8b5:stone);
+   block.rotation.z=a+Math.PI/2;
+  }
+ }
  const mid=70-d*.53;
  if(i%3===0){
   for(const side of [-1,1]){

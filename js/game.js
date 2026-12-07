@@ -1,5 +1,5 @@
-import {MiniWalk} from './mini-walk.js?v=pace1';
-import {bankMiniBall,miniCupCapture} from './mini-links.js?v=pace1';
+import {MiniWalk} from './mini-walk.js?v=lanepieces1';
+import {bankMiniBall,miniCupCapture,bankFeature} from './mini-links.js?v=lanepieces1';
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cartshop1';
 import {clubChoice} from './locker.js?v=greenwalk1';
@@ -13,7 +13,7 @@ import {buildBag} from './golf-bag.js?v=shortgame1';
 import {contactTime} from './shot-pose.js?v=approach2';
 import {curveAcceleration} from './irons.js?v=irons1';
 import * as THREE from 'three';
-import {World,COURSES} from './world.js?v=pace1';
+import {World,COURSES} from './world.js?v=lanepieces1';
 import {Golfer} from './actors.js?v=brandgear1';
 const clamp=THREE.MathUtils.clamp,$=id=>document.getElementById(id);
 const SHAPES=['HOOK','DRAW','STRAIGHT','FADE','SLICE'];
@@ -568,6 +568,7 @@ export class GolfGame{
    vel.x*=factor;vel.z*=factor;vel.y=0;
    position.x+=vel.x*dt;position.z+=vel.z*dt;
    bankMiniBall(this.world.miniRails,position,vel,ox,oz);
+   bankFeature(this.world.miniPosts,position,vel,BALL_RADIUS);
    position.y=this.world.ground(position.x,position.z)+BALL_RADIUS;
    if(state.carryYards===null)state.carryYards=0;
    if(miniCupCapture(pin,position.x,position.z,ox,oz,vel))return 'cup';

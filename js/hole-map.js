@@ -45,6 +45,8 @@ export class HoleMap {
   }
   ctx.putImageData(image,0,0);
   if(world.current==='mini'){
+   ctx.fillStyle='#dac9a9';
+   for(const post of world.miniPosts){const [x,y]=this.project(post.x,post.z);ctx.beginPath();ctx.arc(x/2,y/2,Math.max(1.3,post.r*scale/2),0,Math.PI*2);ctx.fill()}
    ctx.fillStyle='#e4b08c';
    for(const [x,z,w,d] of world.miniRails){
     const [px,py]=this.project(x-w/2,z-d/2);ctx.fillRect(px/2,py/2,Math.max(1,w*scale/2),Math.max(1,d*scale/2));

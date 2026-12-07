@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {dressMini,miniHoles} from './mini-links.js?v=pace1';
+import {dressMini,miniHoles} from './mini-links.js?v=lanepieces1';
 
 // Build the next putting lane beyond the current cup so the walk has a visible destination.
 export class MiniWalk {

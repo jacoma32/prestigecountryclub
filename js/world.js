@@ -1,4 +1,4 @@
-import {miniHoles,dressMini,miniHeight,miniCupRadius} from './mini-links.js?v=pace1';
+import {miniHoles,dressMini,miniHeight,miniCupRadius} from './mini-links.js?v=lanepieces1';
 import {addCourseLandmark} from './course-landmarks.js';
 import {addPostcardCourses} from './postcard-courses.js';
 import {addRangeDecor} from './range-decor.js';
