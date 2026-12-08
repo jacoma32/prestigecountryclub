@@ -17,7 +17,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=dives1';
+import {Town} from './town.js?v=townfronts1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -428,12 +428,39 @@ function openFitting(){
   finally{equipment.disabled=club.disabled=stat.disabled=false}
  };
 }
+let savingBag=false;
+function renderBag(state){
+ const panel=$('lockerBag'),focused=document.activeElement?.dataset.bagSlot;
+ const owned=state.owned.map(itemById).filter(Boolean);
+ const set=itemById(state.equipped.clubs);
+ panel.replaceChildren();
+ for(const [slot,label] of Object.entries({clubs:'Full set',driver:'Driver',wood:'Fairway wood',hybrid:'Hybrid',irons:'Irons',wedges:'Wedges',putter:'Putter'})){
+  const row=document.createElement('label'),title=document.createElement('span'),select=document.createElement('select');
+  title.textContent=label;select.dataset.bagSlot=slot;
+  if(slot!=='clubs')select.add(new Option('From set · '+(set?.name||'Starter set'),''));
+  const options=owned.filter(i=>i.slot===slot).sort((a,b)=>a.name.localeCompare(b.name));
+  for(const item of options)select.add(new Option(item.name,item.id));
+  select.value=state.equipped[slot]||'';select.disabled=savingBag||select.length<2;
+  select.onchange=async()=>{
+   if(savingBag)return;const choice=select.value;savingBag=true;
+   panel.querySelectorAll('select').forEach(s=>s.disabled=true);
+   try{
+    if(choice)await wear(choice);else await unequip(slot);
+    applyGear();if(room.connected)room.send({type:'appearance',profile:playerCard()});
+    $('lockerBagNotice').textContent=label+' equipped · '+(itemById(choice)?.name||set?.name||'Starter set');
+   }catch(error){$('lockerBagNotice').textContent=error.message}
+   finally{savingBag=false;renderGear();panel.querySelector('[data-bag-slot="'+slot+'"]')?.focus()}
+  };
+  row.append(title,select);panel.append(row);
+ }
+ if(focused)panel.querySelector('[data-bag-slot="'+focused+'"]')?.focus();
+}
 function renderGear(){
  const state=wallet();
  $('creditBalance').textContent=state.credits+' COINS';
  $('creditBalance').ariaLabel=state.credits+' coins';
  if(page!=='store'&&page!=='locker')return;
- if(page==='locker')garage.locker();
+ if(page==='locker'){renderBag(state);garage.locker()}
  if(page==='locker')openMarket(town,'pouch',()=>{applyGear();renderGear()},$('lockerMarket'));
  const view=page,list=$(view+'Items'),filters=$(view+'Categories');
  const filter=gearView[view],{slot}=filter;

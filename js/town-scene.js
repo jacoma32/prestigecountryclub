@@ -20,7 +20,7 @@ export function buildTown(town){
  function surface(kind){
   const c=document.createElement('canvas');c.width=c.height=256;
   const g=c.getContext('2d');
-  g.fillStyle={marble:'#e8e3d8',road:'#55575a',lawn:'#719153',brick:'#b49377',oak:'#8d694f',slate:'#485551'}[kind];g.fillRect(0,0,256,256);
+  g.fillStyle={marble:'#e8e3d8',road:'#55575a',lawn:'#719153',brick:'#b49377',oak:'#8d694f',slate:'#485551',stucco:'#f5ebdd',siding:'#d8cbb1'}[kind];g.fillRect(0,0,256,256);
   for(let i=0;i<4300;i++){
    g.fillStyle=random()>.5?'rgba(255,255,240,.10)':'rgba(22,29,23,.12)';
    g.fillRect(random()*256,random()*256,kind==='oak'?15:2,kind==='lawn'?4:1);
@@ -30,6 +30,7 @@ export function buildTown(town){
    for(let y=0;y<=260;y+=8){x+=Math.sin(y/39+i)*3+random()*6;g.lineTo(x,y)}
    g.lineWidth=.3+random();g.strokeStyle='rgba(94,104,99,.32)';g.stroke();
   }
+  if(kind==='siding')for(let y=0;y<256;y+=24){g.fillStyle='#88775e';g.fillRect(0,y,256,2);g.fillStyle='#ece0c5';g.fillRect(0,y+2,256,1)}
   if(kind==='brick')for(let y=0;y<256;y+=16){g.fillStyle='#c8b9a6';g.fillRect(0,y,256,1);for(let x=(y%32?16:0);x<256;x+=32)g.fillRect(x,y,1,16)}
   if(kind==='slate'){
    g.strokeStyle='rgba(23,32,33,.65)';g.lineWidth=2;
@@ -42,7 +43,7 @@ export function buildTown(town){
   map.repeat.set(kind==='lawn'?42:kind==='road'?18:kind==='marble'?7:3,kind==='lawn'?29:kind==='road'?2:3);
   return new T.MeshStandardMaterial({map,roughness:kind==='marble'?.26:.88});
  }
- for(const key of ['marble','road','lawn','brick','oak','slate'])materials.set(key,surface(key));
+ for(const key of ['marble','road','lawn','brick','oak','slate','stucco','siding'])materials.set(key,surface(key));
  function mat(color){
   if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:color===brass?.35:.72,metalness:color===brass?.55:0}));
   return materials.get(color);
@@ -122,6 +123,32 @@ export function buildTown(town){
  function ellipse(x,z,rx,rz,inner,color,height){
   const m=mesh(new T.RingGeometry(inner,1,96),color,x,height,z);m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);
  }
+ // Each sign has a trade mark that remains recognizable at street distance.
+ const fronts={
+  shop:['siding','#94aa93','#173d32','#fff2d2','Clubs & fittings','M8 46L36 10 M35 10l7 4 M14 44l5 5-6 4-7-4z'],
+  club:['stucco','#fff5d8','#17372e','#f6dfa0','Members clubhouse','M10 14l10 9 9-15 9 15 9-9-5 26H15z M16 46h25'],
+  market:['siding','#d3a360','#622f26','#fff5d9','Groceries & picnic counter','M6 24h44l-6 23H12z M15 24l11-16 13 16 M20 30v10 M30 30v10 M39 30v10'],
+  cartshop:['brick','#c39d8a','#273948','#ffeeb7','Carts & accessories','M5 13h35 M12 14v18h22l7 6H8v-6 M35 15v16 M13 42a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M34 42a4 4 0 1 0 8 0a4 4 0 1 0 -8 0'],
+  mini:['stucco','#f7c39c','#225b60','#fff2c2','Adventure putting','M16 45V9l22 7-22 7 M7 47q10-6 21 0 M42 41a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
+  realty:['siding','#a9bac8','#243c54','#fff6df','Homes & renovations','M5 27L28 8l22 19 M12 24v23h31V24 M24 46V32h10v14'],
+  grille:['stucco','#e7b69d','#522c30','#fff0cf','Lakeside dining','M13 8v13q0 9 8 9t8-9V8 M21 8v40 M43 8q-10 10-8 24h8 M43 8v40'],
+  frames:['oak','#c8a388','#503826','#fff3d1','Custom framing','M6 9h43v37H6z M12 15h31v25H12z M14 36l10-11 7 7 5-5 6 8'],
+  furniture:['siding','#aeb49b','#39452f','#fff1cb','Furniture & furnishings','M11 31V17q0-6 7-6h20q7 0 7 6v14 M7 26v16h42V26 M13 31h30 M13 43v5 M43 43v5'],
+  museum:['brick','#c2aaa1','#432f37','#fff1cb','Golf history','M5 19L28 7l23 12z M9 44h38 M6 49h44 M15 24v15 M27 24v15 M40 24v15'],
+  studio:['oak','#a99880','#56324c','#fff3dc','Custom apparel','M17 10l-12 8 6 10 7-4v24h21V24l7 4 5-10-13-8q-10 12-21 0z'],
+  ballshop:['siding','#a1b787','#193f47','#fff5cf','Tour golf balls','M9 27a18 18 0 1 0 36 0a18 18 0 1 0 -36 0 M18 30q3 5 6 1 M26 36q3 5 6 0 M32 27q4 5 7 0']
+ };
+ function shopSign(id,label,x,y,z,width){
+  const [, ,bg,ink,subtitle,icon]=fronts[id];
+  const c=document.createElement('canvas');c.width=1536;c.height=320;const ctx=c.getContext('2d');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.strokeRect(10,10,1516,300);
+  ctx.save();ctx.translate(44,58);ctx.scale(3.5,3.5);ctx.lineWidth=2.8;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(new Path2D(icon));ctx.restore();
+  ctx.fillStyle=ink;ctx.font='bold 112px '+(['museum','club','grille','frames'].includes(id)?'Georgia':'Arial');ctx.fillText(label,255,160,1235);
+  ctx.font='bold 55px Arial';ctx.fillText(subtitle,258,246,1220);
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const plate=new T.Mesh(new T.PlaneGeometry(width,width*c.height/c.width),new T.MeshBasicMaterial({map:texture,toneMapped:false}));
+  plate.position.set(x,y,z);group.add(plate);
+ }
  function exterior(id,label,x,z,w,d,street=18){
   const front=z+d/2;
   if(id==='home'){
@@ -132,12 +159,14 @@ export function buildTown(town){
    point(x,front+1.8,'enter Home',()=>town.crossDoor('home')).door=true;
    return;
   }
-  box(x,2,z-d/2,w,4,.2,'brick');for(const side of [-1,1]){
-   box(x+side*w/2,2,z,.2,4,d,'brick');
-   box(x+side*(w/4+.48),2,front,(w-1.92)/2,4,.2,id==='home'?'#c4c4ad':'brick');
+  const [finish,color]=fronts[id],wall='facade-'+id;
+  const plaster=materials.get(finish).clone();plaster.color.set(color);materials.set(wall,plaster);
+  box(x,2,z-d/2,w,4,.2,wall);for(const side of [-1,1]){
+   box(x+side*w/2,2,z,.2,4,d,wall);
+   box(x+side*(w/4+.48),2,front,(w-1.92)/2,4,.2,wall);
   }
   area.blocks.push([x-w/2,x+w/2,z-d/2,front-.2]);
-  box(x,3.35,front,1.94,1.3,.22,'brick');
+  box(x,3.35,front,1.94,1.3,.22,wall);
   
   box(x,4.28,z,w+1,.1,d+1,pine);
   if(id==='home'||id==='club'){box(x-w*.28,4.95,z-1,.8,2.2,.95,'brick');box(x-w*.28,6.1,z-1,.99,.15,1.13,stone)}
@@ -173,6 +202,15 @@ export function buildTown(town){
    }
   }
   if(id==='club'){
+   // A full upper storey rises above the existing entrance and carriage porch.
+   box(x,5.72,z,w-.6,3.1,d-.7,wall);box(x,7.33,z,w+.5,.22,d+.4,linen);
+   roof.position.y=8.34;
+   for(const dx of [-18,-14,-10,-6,-2,2,6,10,14,18]){
+    box(x+dx,5.8,front-.30,1.82,1.72,.18,'#455e65');
+    box(x+dx,5.8,front-.17,.08,1.73,.07,linen);box(x+dx,5.8,front-.17,1.84,.07,.07,linen);
+    box(x+dx,4.90,front-.20,2.07,.12,.30,stone);
+   }
+   box(x,8.85,z,3.6,1.8,3.6,linen);const cupola=mesh(new T.ConeGeometry(3.2,2.1,4),pine,x,10.72,z);cupola.rotation.y=Math.PI/4;
    box(x,3.65,front+1.7,14,.4,4,stone);
    for(const dx of [-6,-4,4,6]){column(x+dx,1.83,front+3,.34,3.35,stone,.41);column(x+dx,.20,front+3,.53,.35,stone)}
    area.vehicleBlocks.push([x-7,x+7,front,front+3.6]);
@@ -183,7 +221,26 @@ export function buildTown(town){
    box(wx,2,front+.19,.09,1.68,.09,linen);box(wx,2,front+.19,2.5,.09,.09,linen);
    column(x+s*2.15,1.64,front+1.55,.16,3.2,stone,.22);
   }
-  box(x,3.31,front+.88,5.1,.27,2.45,stone);sign(label,x,3.68,front+(id==='club'?3.77:.19),id==='shop'||id==='club'?8.2:Math.min(6.2,w*.68));
+  if(['market','frames','furniture','realty','grille'].includes(id)){
+   for(const side of [-1,1]){
+    const wx=x+side*w*.31;
+    if(id==='market'||id==='grille'){
+     for(let i=0;i<7;i++){
+      const canopy=box(wx+(i-3)*.47,2.94,front+.69,.47,.10,1.18,i%2?linen:fronts[id][2]);canopy.rotation.x=.19;
+      box(wx+(i-3)*.47,2.75,front+1.27,.47,.22,.06,i%2?linen:fronts[id][2]);
+     }
+    }else{
+     for(const dx of [-1.53,1.53])box(wx+dx,2,front+.2,.42,1.71,.11,fronts[id][2]);
+     box(wx,1.04,front+.28,3.52,.18,.42,wood);
+    }
+   }
+  }
+  if(id==='cartshop'){
+   const wx=x+w*.3;box(wx,1.52,front+.29,4,2.82,.13,'#849396');
+   for(let j=0;j<9;j++)box(wx,.32+j*.29,front+.38,3.9,.04,.06,'#44565d');
+  }
+  for(const dx of [-1.9,1.9])box(x+dx,3.65,front+1.03,.10,.13,2.08,wood);
+  box(x,3.31,front+.88,5.1,.27,2.45,stone);shopSign(id,label,x,id==='club'?4.15:4.05,front+(id==='club'?3.84:2.16),id==='club'?13.6:Math.min(13,w*.91));
   box(x,.025,(front+street-6)/2,3,.05,Math.abs(street-6-front),'#b7aa92');
   area.vehicleBlocks.push([x-w*.365,x+w*.365,front,front+2]);
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
@@ -281,7 +338,7 @@ export function buildTown(town){
  sign('LAKESIDE WALK',77,1.6,88,4);column(77,.7,87.9,.09,1.4,wood);
  person(-8,30,'Avery',['The bronze golfer stands above the fountain. Follow the west road for the golf museum.','The lakeside path makes a full loop.']);
  exterior('home','Home',-45,-5,10,10);exterior('shop','Prestige Pro Shop',-41,77,21,15,99);
- exterior('club','Prestige Clubhouse',54,-52,34,20,-32);exterior('market','Market',65,-8,9,9);
+ exterior('club','Prestige Clubhouse',54,-54,46,24,-32);exterior('market','Market',65,-8,9,9);
  exterior('cartshop','Prestige Cart Works',-72,81,19,12,99);
  exterior('mini','Champions Mini Putting',92.5,-52,18,13,-32);
  sign('MINI PUTTING',92.5,3.25,-43.7,5);
@@ -406,7 +463,7 @@ export function buildTown(town){
  function kiosk(x,z,title,action,canopy){
   box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
   for(const dx of [-1.55,1.55])column(x+dx,1.8,z,.06,1.55,brass);
-  box(x,2.59,z,3.95,.19,2.45,canopy);sign(title,x,2.29,z+.74,3.15);
+  box(x,2.59,z,3.95,.19,2.45,canopy);shopSign(action,title,x,2.65,z+1.26,3.9);
   point(x,z+1.55,action==='studio'?'design a shirt or hat':'shop golf balls',()=>town.action(action));
  }
  kiosk(-10,16,'MEMBER STUDIO','studio','#715240');kiosk(10,16,'BALL SHOP','ballshop',pine);
