@@ -1,5 +1,6 @@
+import {addCreekCourses} from './willow-directory.js';
 import {miniHoles,dressMini,miniHeight,miniCupRadius} from './mini-links.js?v=lanepieces1';
-import {addCourseLandmark} from './course-landmarks.js';
+import {addCourseLandmark} from './course-landmarks.js?v=willow1';
 import {addPostcardCourses} from './postcard-courses.js';
 import {addRangeDecor} from './range-decor.js';
 import {makePuttingGrid} from './putting-grid.js?v=equipment1';
@@ -35,6 +36,7 @@ dunes:{name:'THE DUNES',type:'desert',sky:0xb4cee0,fog:0xdfbd95,grass:0xd8ab73,r
 };
 extendCourses(COURSES);
 addPostcardCourses(COURSES);
+addCreekCourses(COURSES);
 protectGreens(COURSES);
 COURSES.mini={...COURSES.royal,name:'Champions Mini Putting',sky:0xb5dce4,wind:0,holes:miniHoles};
 COURSES.range={...COURSES.royal,name:'DRIVING RANGE',wind:0,holes:[{

@@ -1,3 +1,4 @@
+import {buildCreekOutside,furnishCreek} from './willow-town.js';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -472,7 +473,7 @@ export function buildTown(town){
   mesh(geo,'#70855d',0,0,0).material.side=T.DoubleSide;
  }
  bank(westEdge-15,northEdge,eastEdge+15,northEdge,0,-1);bank(eastEdge+15,southEdge,westEdge-15,southEdge,0,1);
- bank(westEdge,southEdge+15,westEdge,northEdge-15,-1,0);bank(eastEdge,northEdge-15,eastEdge,southEdge+15,1,0);
+ bank(westEdge,southEdge+15,westEdge,northEdge-15,-1,0);bank(eastEdge,northEdge-15,eastEdge,11,1,0);bank(eastEdge,25,eastEdge,southEdge+15,1,0);
  for(const [x,z,name] of [[-9.7,10.22,'Sam'],[8.3,10.22,'Pat'],[10.7,25.22,'Leslie'],[73.3,87.22,'Jules'],[-9.7,18.12,'Chris'],[9.7,18.12,'Jo'],[54.7,83.12,'Robin']]){
   area.people.push({x,z,name,seated:true});
  }
@@ -523,6 +524,7 @@ export function buildTown(town){
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
  guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
+ buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank});
  const outdoors=area;
  function interior(id,label,w,d,floor){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);
@@ -563,6 +565,7 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
+ furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);
  staircase('EQUIPMENT GALLERY',()=>town.moveTo(town.areas.museumUpper,0,6,Math.PI));
@@ -724,15 +727,15 @@ export function buildTown(town){
   if(item.kind!=='rug')area.blocks.push(footprint(item,x,z,0));
   point(x,z+item.d/2+.65,'inspect '+item.name.toLowerCase(),()=>town.action('furniture:'+item.id));
  });
- for(const [id,name] of [['grille','Village Grille'],['tavern','Prestige Tavern']]){
-  const tavern=id==='tavern',accent=tavern?'#593539':'#446656';
+ for(const [id,name] of [['grille','Village Grille'],['tavern','Prestige Tavern'],['willowDining','The Mill Kitchen']]){
+  const tavern=id==='tavern',accent=tavern?'#593539':id==='willowDining'?'#446576':'#446656';
   interior(id,name,16,15,tavern?'marble':'oak');
   area.diningTables=[];
   function staffPoint(x,z,label,key){
    const p=point(x,z,label,()=>town.action('service:'+key));
    p.serviceKey=key;
   }
-  if(!tavern){
+  if(id==='grille'){
    counter(-5,-6.35,'GRILLE STAFF','start a serving shift',()=>town.action('service:desk'));
    staffPoint(4.9,-4.58,'check the kitchen ticket','kitchen');
    sign('KITCHEN PICKUP',4.9,1.65,-5.83,2.25);
@@ -742,7 +745,7 @@ export function buildTown(town){
   box(0,.015,1,2.5,.025,10,accent);
   for(const x of [-1.15,1.15])box(x,.032,1,.04,.012,10,brass);
   box(4.9,.58,-5.7,3.4,1.16,.85,'oak',true);box(4.9,1.19,-5.7,3.58,.12,1.05,tavern?'marble':stone);
-  if(!tavern){
+  if(id==='grille'){
    for(const x of [-5,5]){
     const glow=new T.PointLight(0xffb45e,23,12,2);glow.position.set(x,2.45,.8);group.add(glow);
     for(const z of [-2.4,2.1,5.5]){
@@ -775,7 +778,7 @@ export function buildTown(town){
     column(x,.98,z,.052,.25,brass);column(x,1.16,z,.043,.18,'#fff1bc');
     for(const dx of [-1.35,1.35])box(x+dx+Math.sign(dx)*.28,.75,z,.09,.62,.62,accent);
     area.diningTables.push({x,z});
-    if(!tavern){
+    if(id==='grille'){
      const n=area.diningTables.length;
      sign('TABLE '+n,x,1.03,z+.34,.6);
      staffPoint(x-Math.sign(x)*1.48,z,'serve table '+n,'table'+n);

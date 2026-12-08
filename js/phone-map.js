@@ -1,11 +1,13 @@
+import {merchants,venues,creekRows,creekAvenues} from './willow-directory.js';
 import * as T from 'three';
 const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
+for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){const d=t.areas.outside[id+'Door'];return [d.x,d.z+3]}
 function position(t){
  if(t.driving)return cartPoint(t);
  if(t.area.id==='outside')return [t.location.x,t.location.z];
- return door(t,({gallery:'club',tavern:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
+ return door(t,({willowSuite:'willowInn',gallery:'club',tavern:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Junctions follow the painted street centrelines, including the four roundabout exits.
@@ -17,7 +19,10 @@ function roadSegments(){
  street([0,-74],[0,-32],[0,-7]);street([0,-32],[132,-32]);street([0,43],[0,99]);
  street([-132,18],[-25,18]);street([25,18],[132,18]);
  const circle=Array.from({length:48},(_,i)=>[Math.round(25*Math.cos(i*Math.PI/24)*1000)/1000,18+Math.round(25*Math.sin(i*Math.PI/24)*1000)/1000]);
- street(...circle,circle[0]);return edges;
+ street(...circle,circle[0]);street([132,18],[269,18]);
+ for(const z of creekRows)street(...creekAvenues.map(x=>[x,z]));
+ for(const x of creekAvenues)street(...creekRows.map(z=>[x,z]));
+ return edges;
 }
 const streets=roadSegments();
 function snap(point){
@@ -65,14 +70,16 @@ export function drawMap(ui,town,onCourse,navigate){
  function paint(){
   const id=select.value,end=id==='cart'?cartPoint(town):door(town,id);
   const path=villageRoute(a,pos,end,town.driving);planned={id,path,driving:town.driving};
-  const X=x=>310+x*2.06,Y=z=>39+(z+78)*1.93;
+  const wide=pos[0]>140||end[0]>140;
+  const X=x=>wide?14+(x+140)*.82:310+x*2.06,Y=z=>wide?117+(z+83)*1.10:39+(z+78)*1.93;
   function dot(p,color,r){c.fillStyle=color;c.beginPath();c.arc(X(p[0]),Y(p[1]),r,0,Math.PI*2);c.fill()}
   c.fillStyle='#dce4c8';c.fillRect(0,0,620,430);c.fillStyle='#a4a49a';
   for(const [l,r,t,b] of a.roads)c.fillRect(X(l),Y(t),X(r)-X(l),Y(b)-Y(t));
-  c.beginPath();c.arc(X(0),Y(18),50,0,Math.PI*2);c.strokeStyle='#a4a49a';c.lineWidth=20;c.stroke();
+  c.beginPath();c.arc(X(0),Y(18),wide?20:50,0,Math.PI*2);c.strokeStyle='#a4a49a';c.lineWidth=20;c.stroke();
   const lake=a.lake;c.fillStyle='#74aeb6';c.beginPath();for(let n=0;n<=100;n++){const angle=n*Math.PI/50,s=lake.shape(angle);c[n?'lineTo':'moveTo'](X(lake.x+lake.rx*s*Math.cos(angle)),Y(lake.z+lake.rz*s*Math.sin(angle)))}c.fill();
+  if(wide){c.strokeStyle='#74aeb6';c.lineWidth=12;c.beginPath();for(let z=-82;z<=108;z+=2)c[z===-82?'moveTo':'lineTo'](X(488+3*Math.sin(z*.038)),Y(z));c.stroke()}
   c.lineWidth=5;c.strokeStyle='#ed2b32';c.beginPath();path.forEach(([x,z],i)=>c[i?'lineTo':'moveTo'](X(x),Y(z)));c.stroke();
-  c.font='bold 14px sans-serif';for(const [key,label] of Object.entries(destinations)){const p=door(town,key);dot(p,'#45513b',4);c.fillStyle='#223924';c.fillText(label,X(p[0])-20,Y(p[1])-8)}
+  c.font='bold 14px sans-serif';for(const [key,label] of Object.entries(destinations)){if(wide&&key!==id&&!['home','willowClub','willowInn'].includes(key))continue;const p=door(town,key);dot(p,'#45513b',4);c.fillStyle='#223924';c.fillText(label,X(p[0])-20,Y(p[1])-8)}
   dot(cartPoint(town),'#e4a52c',7);dot(end,'#ab452e',6);dot(pos,'#144f8a',6);
   const origin=onCourse?'Village return point':town.area.id==='outside'?'You are here':town.area.label+' entrance';
   status.textContent=origin+' (blue) · Cart (gold). '+(distance(pos,end)<5?'You are at your destination.':(town.driving?'Drive':'Walk')+' along the highlighted route to '+select.selectedOptions[0].textContent+'.');

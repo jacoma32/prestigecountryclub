@@ -1,13 +1,15 @@
+import {merchants,creekGoods} from './willow-directory.js';
+import {creekExperience} from './creek-experiences.js';
 import {setupCaddie} from './caddie-job.js';
 import {setupService} from './grille-service.js';
-import {meals} from './meals.js';
-import {openDining} from './restaurant.js';
+import {meals} from './meals.js?v=willow1';
+import {openDining} from './restaurant.js?v=willow1';
 import {setupDive} from './lake-dive.js';
 import {setupRangePicker} from './village-activities.js?v=rangecrew1';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
-import {setupPhone} from './club-phone.js?v=starterreplays2';
+import {setupPhone} from './club-phone.js?v=willow1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
@@ -17,7 +19,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=porchsigns2';
+import {Town} from './town.js?v=willow1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -28,11 +30,11 @@ import {poloTile} from './polo-patterns.js?v=playergear1';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {lightClubs} from './club-model.js?v=proshop1';
 import * as THREE from 'three';
-import {GolfGame,shopFullPowerDistance} from './game.js?v=lanepieces1';
+import {GolfGame,shopFullPowerDistance} from './game.js?v=willow1';
 import {SoundEngine} from './sound.js?v=settings1';
 import {applyTextSize,readPreferences,savePreferences} from './preferences.js?v=developer1';
-import {OnlineRoom,partyLimit} from './online.js?v=minilinks1';
-import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=minilinks1';
+import {OnlineRoom,partyLimit} from './online.js?v=willow1';
+import {walletKey,wallet,catalog,gearSections,clubTypes,itemById,award,buy,wear,unequip,clubLoadout,clubChoice,fitClub,fittingStats,activateFoodPower} from './locker.js?v=willow1';
 import {HoleMap} from './hole-map.js?v=lanepieces1';
 import {golfDevice,bindTouchGolf} from './device-controls.js?v=mobileonly1';
 import {loadPlayerSave,playerSave} from './player-save.js?v=giftbatch1';
@@ -104,8 +106,16 @@ const developerRemaining=playerSave().developerUntil-Date.now();
 if(developerRemaining>0)developerTimer=setTimeout(()=>{applyGear();renderGear();},developerRemaining+50);
 const preview = document.querySelector('#golfer .preview');
 const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel);
-let boutique=false,ballsOnly=false;
+let boutique=false,ballsOnly=false,creekStore=null;
 const town=new Town(game.golfer,action=>{
+ creekStore=null;
+ if(action.startsWith('creek:'))return creekExperience(town,action.slice(6),renderGear);
+ if(action.startsWith('brand:')){
+  const id=action.slice(6),brand=merchants.find(m=>m.id===id)?.brand||creekGoods.find(i=>i.store===id)?.brand;
+  creekStore={id,brand};boutique=ballsOnly=false;
+  const first=catalog.find(i=>i.brand===brand);
+  Object.assign(gearView.store,{slot:Object.hasOwn(clubTypes,first.slot)?'clubs':first.slot,brand:'',clubType:''});showPage('store');return;
+ }
  if(action==='furniture'||action.startsWith('furniture:'))return decor.shop(action.split(':')[1]);
  if(action==='cartshop'||action.startsWith('cartshop:'))return garage.open(action.split(':')[1]);
  if(action==='realty'||action.startsWith('realty:'))return realty.open(action.split(':')[1]);
@@ -125,11 +135,12 @@ const town=new Town(game.golfer,action=>{
  if(action==='settings'){location.assign('./settings.html?from=clubhouse');return}
  if(action==='range'){$('rangeTab').click();return}
  if(action==='fit'){openFitting();return}
- if(action==='courses'){
+ if(action==='courses'||action==='willowCourses'){
   if(room.connected){openPartyPanel(room.role==='host'?'host':'guest');return}
   if(savedRound('golf')){showPage('courses');showSoloPrompt();return}
   town.speak('Start your round','');
   for(const card of document.querySelectorAll('[data-course]:not(#miniCourse)')){
+   if(card.dataset.course.startsWith('willow-')!==(action==='willowCourses'))continue;
    const b=document.createElement('button');b.className='glass';b.textContent=card.querySelector('h3').textContent;
    b.onclick=()=>{$('villageDialog').close();chooseRound(card)};$('villageBody').append(b);
   }
@@ -155,7 +166,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id==='locker'){$('marketPurchases').open=false;$('lockerCartNotice').textContent=''}if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id!=='store')creekStore=null;if(id==='locker'){$('marketPurchases').open=false;$('lockerCartNotice').textContent=''}if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
 
 $('picnicBag').onclick=()=>{if(town.seat)openMarket(town,'picnic',()=>{renderGear();applyGear()})};
@@ -476,7 +487,7 @@ function renderGear(){
   button.hidden=(ballsOnly&&view==='store'&&button.dataset.category!=='ball')||boutique&&view==='store'&&!['bag','hat','shirt','ball'].includes(button.dataset.category);
   button.setAttribute('aria-pressed',String(button.dataset.category===slot));
  }
- if(view==='store')$('store').querySelector('h2').textContent=boutique?'PCC OUTFITTER':ballsOnly?'BALL SHOP':'PRESTIGE PRO SHOP';
+ if(view==='store')$('store').querySelector('h2').textContent=creekStore?creekStore.brand:boutique?'PCC OUTFITTER':ballsOnly?'BALL SHOP':'PRESTIGE PRO SHOP';
  gearPreviews.disconnect();
  list.replaceChildren();
  const typeSelect=$(view+'ClubType');
@@ -489,6 +500,7 @@ function renderGear(){
  const inventory=view==='locker'?state.owned.map(itemById).filter(Boolean):catalog;
  const items=inventory.filter(item=>{
   const matches=slot==='clubs'?Object.hasOwn(clubTypes,item.slot)&&(!filter.clubType||item.slot===filter.clubType):item.slot===slot;
+  if(view==='store'&&(creekStore?item.brand!==creekStore.brand||item.store&&item.store!==creekStore.id:item.store))return false;
   return matches&&(view==='locker'||boutique||item.brand!=='PCC'||item.slot!=='ball')&&(!boutique||view!=='store'||item.brand==='PCC')&&(view==='locker'||ballsOnly||item.brand);
  });
  const brandSelect=$(view+'Brand');

@@ -1,4 +1,5 @@
-import {mealRefund,meals,menus} from './meals.js';
+import {creekGear} from './willow-directory.js';
+import {mealRefund,meals,menus} from './meals.js?v=willow1';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
@@ -15,7 +16,7 @@ export const clubTypes={clubs:'Complete sets',driver:'Drivers',wood:'Fairway woo
 const legacyDefaults={shirt:'custom',ball:'white',hat:'club-cap',bag:'club-bag',clubs:'club-set'};
 const defaults=Object.fromEntries(brandedGear.filter(item=>item.price===0).map(item=>[item.slot,item.id]));
 export const catalog=[
- ...brandedGear,
+ ...brandedGear,...creekGear,
  ...brandedGear.filter(i=>i.slot==='ball').flatMap(i=>[['Yellow','#f3df3a'],['Pink','#f184b5']].map(([color,hex])=>({...i,id:i.id+'-'+color.toLowerCase(),name:i.name+' · '+color,color:hex,price:Math.max(20,i.price)}))),
  {id:'pcc-village-cap',slot:'hat',brand:'PCC',name:'Members Crest Cap',price:75,color:'#214534'},
  {id:'pcc-village-polo',slot:'shirt',brand:'PCC',name:'Founders Stripe Polo',price:125,color:'#e5ddc7',pattern:'pinstripe',design:'stripes'},
@@ -241,3 +242,20 @@ export function deliverItem(store,id){return update(w=>{
   w.credits-=item.price+deliveryFee;w.owned.push(id);
  }
 })}
+
+export function changeCreekStay(op){
+ return update(w=>{
+  const c=w.creek??={};
+  if(op==='book'&&!c.booked){if(w.credits<35)throw Error('You need 35 coins to book a suite.');w.credits-=35;c.booked=true}
+  else if(op==='checkout'&&c.booked)c.booked=false;
+  else if(op==='rest'&&c.booked)c.nights=(c.nights||0)+1;
+  else if(op==='shift'&&!c.shift)c.shift=1;
+  else if(op==='delivery1'&&c.shift===1)c.shift=2;
+  else if(op==='delivery2'&&c.shift===2)c.shift=3;
+  else if(op==='pay'&&c.shift===3){c.shift=0;w.credits+=16}
+  else if(op==='trail')c.trail=true;
+  else if(op==='sighting'&&c.trail){c.trail=false;c.sightings=(c.sightings||0)+1;w.credits+=5}
+  else if(op==='fish'){c.catchCount=(c.catchCount||0)+1;w.credits+=4}
+  else throw Error('Your assignment or booking has changed. Check at the desk.');
+ });
+}

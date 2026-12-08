@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=porchsigns2';
+import {buildTown} from './town-scene.js?v=willow1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -317,6 +317,7 @@ export class Town {
    }
   }
   if(this.waveClock)this.waveClock.value=this.time;
+  if(this.millWheel&&a.id==='outside')this.millWheel.rotation.z=this.time*.22;
   for(const npc of this.npcs)if(npc.area===a){
    if(npc.person.host){
     const escort=a.escort;
@@ -377,6 +378,7 @@ export class Town {
   const forward=v(Math.sin(this.heading),0,Math.cos(this.heading));
   const target=v(pos.x,1.25+floor,pos.z).addScaledVector(forward,.85);
   const eye=v(pos.x,floor+(this.driving?4.3:3.15),pos.z).addScaledVector(forward,this.driving?-7:-4.9);
+  if(a.id==='outside'&&pos.x>143&&pos.x<245){eye.z=T.MathUtils.clamp(eye.z,12.4,23.6);eye.y=Math.min(eye.y,5.7)}
   if(a.id!=='outside'){
    eye.x=T.MathUtils.clamp(eye.x,a.bounds[0]+.12,a.bounds[1]-.12);
    eye.z=T.MathUtils.clamp(eye.z,a.bounds[2]+.12,a.bounds[3]-.12);
@@ -398,7 +400,7 @@ export class Town {
    hint.textContent=p.notice||(this.touch ? p.action[0].toUpperCase()+p.action.slice(1) : 'Space to '+p.action);
    hint.style.left=T.MathUtils.clamp(50+screen.x*50,17,83)+'%';hint.style.top=T.MathUtils.clamp(50-screen.y*50,17,78)+'%';
   }
-  $('townPlace').textContent=a.label;
+  $('townPlace').textContent=a.id==='outside'&&pos.x>140?(pos.x<246?'Willow Creek Highway':'Willow Creek'):a.label;
   renderer.render(this.scene,this.camera);
   if(transition&&progress===1){this.transition=null;transition.finish()}
  }

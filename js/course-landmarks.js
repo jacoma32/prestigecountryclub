@@ -40,6 +40,16 @@ export function addCourseLandmark(world){
   for(const [xx,zz,h,r] of [[-4,1,14,3],[1,-1,9,3.2],[5,0,6,2.2]]){
    tower(xx,h*.22,zz,r*.8,r,h*.44,0xb97546,6);tower(xx,h*.50,zz,r*.67,r*.81,h*.13,0xe0a770,6);tower(xx,h*.78,zz,r*.32,r*.67,h*.44,0xac623e,6)
   }break;
+ case 'willow-bends':
+  for(const xx of [-5,5])for(const zz of [-2,2])tower(xx,1.3,zz,.27,.38,2.6,stone);
+  box(0,2.68,0,13,.35,5,wood);for(const zz of [-2.3,2.3]){beam([-6,4,zz],[6,4,zz],.13,wood);for(const xx of [-6,-3,0,3,6])beam([xx,2.7,zz],[xx,4,zz],.1,wood)}break;
+ case 'willow-bluffs':
+  for(const xx of [-2,2])for(const zz of [-2,2])beam([xx*1.4,0,zz*1.4],[xx,7,zz],.25,wood);
+  box(0,7,0,6,.42,6,wood);box(0,8,0,4.3,1.8,4.3,stone);tower(0,9.6,0,.2,4,1.8,slate,4);break;
+ case 'willow-meadow':
+  box(0,3,0,6,6,5,stone);tower(0,7,0,.2,5,2.4,red,4).rotation.y=Math.PI/4;
+  for(let n=0;n<10;n++){const a=n*Math.PI/5;beam([3,2.7,2.7],[3+2.5*Math.cos(a),2.7+2.5*Math.sin(a),2.7],.13,wood)}
+  mesh(new T.TorusGeometry(2.5,.16,8,32),wood,3,2.7,2.7);break;
  case 'royal-sky':
   for(let row=0;row<2;row++)for(let k=0;k<4;k++){const xx=row*5-2.5,zz=k*4-6;tower(xx,1.45,zz,.26,.36,3,wood);crown(xx,4,zz,2.25,0xb78288);for(let j=0;j<3;j++)crown(xx+Math.cos(j*2)*1.3,4.45,zz+Math.sin(j*2)*1.3,1.05,0xf0c1c6)}break;
  case 'ocean-sky':

@@ -35,7 +35,7 @@ const tavern=[
  ['brulee','Vanilla bean crème brûlée',68,{bonus:28}],
  ['pavlova','Summer berry pavlova',65,{read:true,tempo:.38,bonus:10}]
 ];
-export const restaurants={grille:'Village Grille',tavern:'Prestige Tavern'};
+export const restaurants={willowDining:'The Mill Kitchen',grille:'Village Grille',tavern:'Prestige Tavern'};
 const dish=([id,name,price,effect])=>{
  const perks=[];
  if(effect.cut)perks.push('Take '+effect.cut+' off your hole score (minimum 1)');
@@ -47,8 +47,10 @@ const dish=([id,name,price,effect])=>{
  return {id:'meal-'+id,name,price,...effect,description:description[0].toUpperCase()+description.slice(1)+'.'};
 };
 const house=shared.map(dish);
-export const menus={grille:[...house.map(m=>({...m,price:m.price+25})),...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
-export const meals=Object.fromEntries([...menus.grille,...menus.tavern].map(m=>[m.id,m]));
+export const menus={willowDining:[...house.slice(0,4),...[
+ ['riverTrout','Herb-crusted river trout',84,{read:true}],['millBread','Warm mill bread with honey butter',42,{tempo:.45}],['creekPie','Orchard berry pie',65,{bonus:18}],['creekSoup','Roasted squash soup',54,{wind:.35}]
+ ].map(dish)],grille:[...house.map(m=>({...m,price:m.price+25})),...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
+export const meals=Object.fromEntries(Object.values(menus).flat().map(m=>[m.id,m]));
 
 const previousGrillePrices={
  'meal-chowder':39,
