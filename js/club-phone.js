@@ -1,4 +1,4 @@
-import {clubhouseFeed} from './clubhouse-feed.js?v=startercollection1';
+import {clubhouseFeed} from './clubhouse-feed.js?v=starterreplays2';
 import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';

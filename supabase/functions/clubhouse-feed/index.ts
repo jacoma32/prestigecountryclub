@@ -17,12 +17,24 @@ Deno.serve(async req=>{
  const result=await db.begin(async sql=>{
   await sql`set local role authenticated`;
   await sql`select set_config('request.jwt.claim.sub',${uid},true),set_config('request.jwt.claims',${JSON.stringify({sub:uid,role:'authenticated'})},true)`;
+  const starterPost=typeof a.id==='string'&&a.id.startsWith('cadd1e00-1200-4000-8000-');
+  const starterCreator=typeof a.id==='string'&&a.id.startsWith('cadd1e00-1100-4000-8000-');
+  if(starterCreator&&a.op==='subscribe'){await sql`insert into public.starter_subs(creator) values(${a.id}) on conflict do nothing`;return true}
+  if(starterCreator&&a.op==='unsubscribe'){await sql`delete from public.starter_subs where creator=${a.id} and member=${uid}`;return true}
+  if(starterPost&&a.op==='like'){await sql`insert into public.starter_likes(post) values(${a.id}) on conflict do nothing`;return true}
+  if(starterPost&&a.op==='unlike'){await sql`delete from public.starter_likes where post=${a.id} and member=${uid}`;return true}
+  if(starterPost&&a.op==='comment'){await sql`insert into public.feed_comments(starter_post,body) values(${a.id},${a.body})`;return true}
   switch(a.op){
+  case 'starterStats':{
+   if(!Array.isArray(a.ids)||a.ids.length>12)throw Error('Invalid page');
+   if(!a.ids.length)return [];
+   return sql`select post,count(*)::int as likes,bool_or(member=${uid}) as liked from public.starter_likes where post in ${sql(a.ids)} group by post`;
+  }
   case 'profile':return (await sql`select * from public.feed_profiles where id=${a.id}`)[0]??null;
   case 'create':return (await sql`insert into public.feed_profiles(handle,avatar) values(${a.handle},${a.avatar}) returning *`)[0];
   case 'edit':return (await sql`update public.feed_profiles set handle=${a.handle},avatar=${a.avatar} where id=${uid} returning *`)[0];
   case 'members':return sql`select * from public.feed_profiles where starts_with(lower(handle),lower(${a.key})) order by handle limit 40`;
-  case 'subs':return sql`select creator from public.feed_subs where member=${uid}`;
+  case 'subs':return sql`select creator from public.feed_subs where member=${uid} union all select creator from public.starter_subs where member=${uid}`;
   case 'subscribe':await sql`insert into public.feed_subs(creator) values(${a.id}) on conflict do nothing`;return true;
   case 'unsubscribe':await sql`delete from public.feed_subs where member=${uid} and creator=${a.id}`;return true;
   case 'like':await sql`insert into public.feed_likes(post) values(${a.id}) on conflict do nothing`;return true;
@@ -31,7 +43,7 @@ Deno.serve(async req=>{
   case 'deletePost':await sql`delete from public.feed_posts where id=${a.id} and author=${uid}`;return true;
   case 'comment':await sql`insert into public.feed_comments(post,body) values(${a.id},${a.body})`;return true;
   case 'deleteComment':await sql`delete from public.feed_comments where id=${a.id} and member=${uid}`;return true;
-  case 'comments':return sql`select c.*,json_build_object('handle',f.handle,'avatar',f.avatar) as feed_profiles from public.feed_comments c join public.feed_profiles f on f.id=c.member where c.post=${a.id} and (c.approved is true or c.member=${uid}) order by c.created_at limit 100`;
+  case 'comments':return sql`select c.*,json_build_object('handle',f.handle,'avatar',f.avatar) as feed_profiles from public.feed_comments c join public.feed_profiles f on f.id=c.member where (c.post=${a.id} or c.starter_post=${a.id}) and (c.approved is true or c.member=${uid}) order by c.created_at limit 100`;
   case 'timeline':return sql`select p.*,json_build_object('handle',f.handle,'avatar',f.avatar) as feed_profiles,(select count(*)::int from public.feed_likes l where l.post=p.id) as likes,exists(select from public.feed_likes l where l.post=p.id and l.member=${uid}) as liked from public.feed_posts p join public.feed_profiles f on f.id=p.author where (${a.id}::uuid is null or p.author=${a.id}::uuid) and (not ${a.following}::boolean or exists(select from public.feed_subs s where s.creator=p.author and s.member=${uid})) order by p.created_at desc,p.id desc limit 12 offset ${Math.max(0,Math.min(100000,Number(a.offset)||0))}`;
   default:throw Error('Unknown feed action.');
   }

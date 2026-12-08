@@ -1,4 +1,4 @@
-import {isStarter,starterMedia,loopExcerpt,starterMembers,starterPosts} from './starter-shorts.js';
+import {isStarter,starterMedia,loopExcerpt,starterMembers,starterPosts} from './starter-shorts.js?v=replays2';
 import {client} from './member-auth.js?v=username1';
 import {achievementRows} from './club-achievements.js';
 const avatars={flag:'⛳',ball:'⚪',trophy:'🏆',pine:'🌲',sun:'☀️',bird:'🦅'};
@@ -21,7 +21,7 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName,
  }
  function reset(){generation++;page.onscroll=null;page.querySelectorAll('video').forEach(v=>v.pause());page.replaceChildren();page.scrollTop=0;say('');return generation}
  function input(label,max,value=''){const wrap=el('label',label),n=el('input');n.maxLength=max;n.value=value;wrap.append(n);page.append(wrap);return n}
- function badge(p,id=p.id){return (avatars[p.avatar]||avatars.flag)+' @'+p.handle+(isStarter(id)?' · Fictional member':'')}
+ function badge(p){return (avatars[p.avatar]||avatars.flag)+' @'+p.handle}
  async function settings(){
   reset();page.append(el('h3',me?'Feed settings':'Create your feed profile'));
   const name=input('Feed username',24,me?.handle||username.replace(/[^A-Za-z0-9_]/g,'').slice(0,24));
@@ -115,20 +115,21 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName,
   if(profileId){
    const p=isStarter(profileId)?starterMembers.find(m=>m.id===profileId):await feed('profile',{id:profileId});if(g!==generation)return;
    const head=el('header',null,'feed-profile');page.append(head);head.append(el('strong',badge(p)));
-   if(profileId===uid)button(head,'Edit profile',settings);else if(!isStarter(profileId)){
+   if(profileId===uid)button(head,'Edit profile',settings);else{
     const on=subs.some(s=>s.creator===profileId);button(head,on?'Unsubscribe':'Subscribe',async()=>{await feed(on?'unsubscribe':'subscribe',{id:profileId});await timeline(profileId)});
    }
   }
   if(following&&!subs.length){loading.remove();page.append(el('p','Open a member’s profile and subscribe to see their shorts here.'));return}
   const stack=el('div',null,'short-stack');page.append(stack);let offset=0,archiveOffset=0,membersDone=isStarter(profileId);
-  const archive=following?[]:starterPosts.filter(p=>!profileId||p.author===profileId);
+  const archive=starterPosts.filter(p=>(!profileId||p.author===profileId)&&(!following||subs.some(s=>s.creator===p.author)));
   page.onscroll=()=>{const frame=page.getBoundingClientRect();for(const v of stack.querySelectorAll('video')){const r=v.getBoundingClientRect();if(r.bottom<frame.top||r.top>frame.bottom)v.pause()}};
   async function batch(){
    const posts=membersDone?[]:await feed('timeline',{id:profileId,following,offset});
    const memberCount=posts.length;offset+=memberCount;membersDone=memberCount<12;
    if(membersDone&&archiveOffset<archive.length){
     const batch=archive.slice(archiveOffset,archiveOffset+12-memberCount);
-    for(const post of batch)posts.push({...post,feed_profiles:starterMembers.find(m=>m.id===post.author),asset:starterMedia(post.id)?.url});
+    const stats=new Map((await feed('starterStats',{ids:batch.map(p=>p.id)})).map(row=>[row.post,row]));
+    for(const post of batch)posts.push({likes:0,liked:false,...stats.get(post.id),...post,feed_profiles:starterMembers.find(m=>m.id===post.author),asset:starterMedia(post.id)?.url});
     archiveOffset+=batch.length;
    }
    if(g!==generation)return;
@@ -142,10 +143,9 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName,
      const sample=isStarter(p.author)?starterMedia(p.id):null;
      const src=sample?.url||(await result(bucket.createSignedUrl(p.asset,3600))).signedUrl;if(g!==generation)return;
      const m=el(p.kind==='video'?'video':'img');m.src=src;
-     if(p.kind==='video'){m.controls=true;m.playsInline=true;m.loop=!sample;if(sample)loopExcerpt(m,sample);m.preload='metadata';m.onplay=()=>stack.querySelectorAll('video').forEach(v=>{if(v!==m)v.pause()})}else {m.alt=p.title;m.loading='lazy'}visual.append(m);
+     if(p.kind==='video'){m.controls=true;m.playsInline=true;m.loop=!sample?.end;if(sample?.end)loopExcerpt(m,sample);m.preload='metadata';m.onplay=()=>stack.querySelectorAll('video').forEach(v=>{if(v!==m)v.pause()})}else {m.alt=p.title;m.loading='lazy'}visual.append(m);
     }else visual.append(el('small',p.kind==='achievement'?'ACHIEVEMENT':'SCORECARD'),el('strong',p.detail));
     stack.append(card);button(card,badge(p.feed_profiles,p.author),()=>timeline(p.author));card.append(el('h3',p.title));if(p.caption)card.append(el('p',p.caption));
-    if(isStarter(p.author))continue;
     const bar=el('div',null,'feed-actions');card.append(bar);let on=p.liked,count=p.likes;
     const label=()=> (on?'♥':'♡')+' '+count;const like=button(bar,label(),async()=>{await feed(on?'unlike':'like',{id:p.id});count+=on?-1:1;on=!on;like.textContent=label()});button(bar,'Comments',()=>comments(p));
     if(p.author===uid)button(bar,'Delete',async()=>{if(!confirm('Delete this short?'))return;await feed('deletePost',{id:p.id});if(p.asset)await bucket.remove([p.asset]);await timeline(profileId,following)});

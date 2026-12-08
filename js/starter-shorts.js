@@ -8,6 +8,8 @@ export function starterMedia(id){
  if(n>=1&&n<=15)return {url:'./assets/starter-shorts/photo-'+String(n).padStart(2,'0')+'.webp'};
  if(n>=16&&n<=20)return {url:'./assets/course/card-'+courses[n-16]+'.webp'};
  if(n>=21&&n<=27){const [file,start,end]=clips[n-21];return {url:'./assets/'+file+'.mp4#t='+start+','+end,start,end}}
+ if(n>=58&&n<=75)return {url:'./assets/starter-shorts/replay-'+String(n-57).padStart(2,'0')+'.mp4'};
+ if(n>=76&&n<=85)return {url:'./assets/starter-shorts/still-'+String(n-75).padStart(2,'0')+'.webp'};
  return null;
 }
 export function loopExcerpt(video,{start,end}){
@@ -121,10 +123,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000071",
   "author": "cadd1e00-1100-4000-8000-000000000018",
-  "kind": "scorecard",
-  "title": "Misty Pinnacle · 39 over 9",
-  "caption": "Took the scenic route on a few holes.",
-  "detail": "H1 · 2  |  H2 · 4  |  H3 · 6  |  H4 · 4  |  H5 · 6  |  H6 · 3  |  H7 · 6  |  H8 · 3  |  H9 · 5"
+  "kind": "video",
+  "title": "Desert swing replay",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000041",
@@ -145,10 +147,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000082",
   "author": "cadd1e00-1100-4000-8000-000000000015",
-  "kind": "scorecard",
-  "title": "The Dunes · 72 over 18",
-  "caption": "My putting practice paid off today.",
-  "detail": "H1 · 3  |  H2 · 4  |  H3 · 5  |  H4 · 2  |  H5 · 3  |  H6 · 4  |  H7 · 6  |  H8 · 2  |  H9 · 3  |  H10 · 5  |  H11 · 6  |  H12 · 2  |  H13 · 4  |  H14 · 5  |  H15 · 6  |  H16 · 3  |  H17 · 4  |  H18 · 5"
+  "kind": "photo",
+  "title": "A read from the green",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000052",
@@ -177,10 +179,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000063",
   "author": "cadd1e00-1100-4000-8000-000000000002",
-  "kind": "scorecard",
-  "title": "Royal at Sunrise · 39 over 9",
-  "caption": "My front nine from the club archives.",
-  "detail": "H1 · 6  |  H2 · 2  |  H3 · 3  |  H4 · 5  |  H5 · 6  |  H6 · 2  |  H7 · 4  |  H8 · 5  |  H9 · 6"
+  "kind": "video",
+  "title": "Three shots before the green",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000033",
@@ -201,10 +203,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000074",
   "author": "cadd1e00-1100-4000-8000-000000000019",
-  "kind": "scorecard",
-  "title": "Coastal Sunset · 27 over 9",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 2  |  H2 · 2  |  H3 · 2  |  H4 · 3  |  H5 · 3  |  H6 · 3  |  H7 · 4  |  H8 · 4  |  H9 · 4"
+  "kind": "video",
+  "title": "Four shots in one short",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000044",
@@ -225,10 +227,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000085",
   "author": "cadd1e00-1100-4000-8000-000000000016",
-  "kind": "scorecard",
-  "title": "Summit Afterglow · 73 over 18",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 4  |  H2 · 6  |  H3 · 3  |  H4 · 6  |  H5 · 3  |  H6 · 5  |  H7 · 3  |  H8 · 5  |  H9 · 2  |  H10 · 5  |  H11 · 2  |  H12 · 4  |  H13 · 2  |  H14 · 4  |  H15 · 6  |  H16 · 4  |  H17 · 6  |  H18 · 3"
+  "kind": "photo",
+  "title": "Along the lakeshore",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000055",
@@ -257,10 +259,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000066",
   "author": "cadd1e00-1100-4000-8000-000000000003",
-  "kind": "scorecard",
-  "title": "Misty Twilight · 37 over 9",
-  "caption": "Took the scenic route on a few holes.",
-  "detail": "H1 · 6  |  H2 · 5  |  H3 · 4  |  H4 · 4  |  H5 · 3  |  H6 · 2  |  H7 · 2  |  H8 · 6  |  H9 · 5"
+  "kind": "video",
+  "title": "From the clubhouse to the lake",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000036",
@@ -281,10 +283,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000077",
   "author": "cadd1e00-1100-4000-8000-000000000020",
-  "kind": "scorecard",
-  "title": "Desert Sundown · 32 over 9",
-  "caption": "My putting practice paid off today.",
-  "detail": "H1 · 3  |  H2 · 4  |  H3 · 5  |  H4 · 2  |  H5 · 3  |  H6 · 4  |  H7 · 6  |  H8 · 2  |  H9 · 3"
+  "kind": "photo",
+  "title": "Looking down the first fairway",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000047",
@@ -313,10 +315,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000058",
   "author": "cadd1e00-1100-4000-8000-000000000007",
-  "kind": "scorecard",
-  "title": "The Royal Classic · 84 over 18",
-  "caption": "My full round from the club archives.",
-  "detail": "H1 · 5  |  H2 · 3  |  H3 · 6  |  H4 · 5  |  H5 · 3  |  H6 · 6  |  H7 · 5  |  H8 · 3  |  H9 · 6  |  H10 · 5  |  H11 · 3  |  H12 · 6  |  H13 · 5  |  H14 · 3  |  H15 · 6  |  H16 · 5  |  H17 · 3  |  H18 · 6"
+  "kind": "video",
+  "title": "From the first tee to the desert",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000028",
@@ -337,10 +339,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000069",
   "author": "cadd1e00-1100-4000-8000-000000000004",
-  "kind": "scorecard",
-  "title": "Ocean’s Edge · 35 over 9",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 6  |  H2 · 3  |  H3 · 5  |  H4 · 3  |  H5 · 5  |  H6 · 2  |  H7 · 5  |  H8 · 2  |  H9 · 4"
+  "kind": "video",
+  "title": "Lakeside before tee time",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000039",
@@ -361,10 +363,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000080",
   "author": "cadd1e00-1100-4000-8000-000000000001",
-  "kind": "scorecard",
-  "title": "Summit Pines · 35 over 9",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 3  |  H2 · 2  |  H3 · 6  |  H4 · 6  |  H5 · 5  |  H6 · 4  |  H7 · 4  |  H8 · 3  |  H9 · 2"
+  "kind": "photo",
+  "title": "Aiming across the water",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000050",
@@ -393,10 +395,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000061",
   "author": "cadd1e00-1100-4000-8000-000000000008",
-  "kind": "scorecard",
-  "title": "Misty Pinnacle · 73 over 18",
-  "caption": "Took the scenic route on a few holes.",
-  "detail": "H1 · 5  |  H2 · 6  |  H3 · 2  |  H4 · 4  |  H5 · 5  |  H6 · 6  |  H7 · 3  |  H8 · 4  |  H9 · 5  |  H10 · 2  |  H11 · 3  |  H12 · 4  |  H13 · 6  |  H14 · 2  |  H15 · 3  |  H16 · 5  |  H17 · 6  |  H18 · 2"
+  "kind": "video",
+  "title": "From fairway to finish",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000031",
@@ -417,10 +419,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000072",
   "author": "cadd1e00-1100-4000-8000-000000000005",
-  "kind": "scorecard",
-  "title": "The Dunes · 30 over 9",
-  "caption": "My putting practice paid off today.",
-  "detail": "H1 · 2  |  H2 · 5  |  H3 · 3  |  H4 · 2  |  H5 · 5  |  H6 · 3  |  H7 · 2  |  H8 · 5  |  H9 · 3"
+  "kind": "video",
+  "title": "A closer look at the water carry",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000042",
@@ -441,10 +443,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000083",
   "author": "cadd1e00-1100-4000-8000-000000000002",
-  "kind": "scorecard",
-  "title": "Royal at Sunrise · 33 over 9",
-  "caption": "My front nine from the club archives.",
-  "detail": "H1 · 3  |  H2 · 5  |  H3 · 2  |  H4 · 5  |  H5 · 2  |  H6 · 4  |  H7 · 2  |  H8 · 4  |  H9 · 6"
+  "kind": "photo",
+  "title": "Around the square",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000053",
@@ -473,10 +475,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000064",
   "author": "cadd1e00-1100-4000-8000-000000000009",
-  "kind": "scorecard",
-  "title": "Coastal Sunset · 74 over 18",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 6  |  H2 · 3  |  H3 · 5  |  H4 · 3  |  H5 · 5  |  H6 · 2  |  H7 · 5  |  H8 · 2  |  H9 · 4  |  H10 · 2  |  H11 · 4  |  H12 · 6  |  H13 · 4  |  H14 · 6  |  H15 · 3  |  H16 · 6  |  H17 · 3  |  H18 · 5"
+  "kind": "video",
+  "title": "The last two shots in slow motion",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000034",
@@ -497,10 +499,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000075",
   "author": "cadd1e00-1100-4000-8000-000000000006",
-  "kind": "scorecard",
-  "title": "Summit Afterglow · 33 over 9",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 2  |  H2 · 3  |  H3 · 4  |  H4 · 6  |  H5 · 2  |  H6 · 3  |  H7 · 5  |  H8 · 6  |  H9 · 2"
+  "kind": "video",
+  "title": "Last putt, then back to town",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000045",
@@ -553,10 +555,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000067",
   "author": "cadd1e00-1100-4000-8000-000000000010",
-  "kind": "scorecard",
-  "title": "Desert Sundown · 78 over 18",
-  "caption": "My putting practice paid off today.",
-  "detail": "H1 · 6  |  H2 · 6  |  H3 · 6  |  H4 · 2  |  H5 · 2  |  H6 · 2  |  H7 · 3  |  H8 · 3  |  H9 · 3  |  H10 · 4  |  H11 · 4  |  H12 · 4  |  H13 · 5  |  H14 · 5  |  H15 · 5  |  H16 · 6  |  H17 · 6  |  H18 · 6"
+  "kind": "video",
+  "title": "From town to the first tee",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000037",
@@ -577,10 +579,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000078",
   "author": "cadd1e00-1100-4000-8000-000000000007",
-  "kind": "scorecard",
-  "title": "The Royal Classic · 33 over 9",
-  "caption": "My front nine from the club archives.",
-  "detail": "H1 · 3  |  H2 · 5  |  H3 · 2  |  H4 · 5  |  H5 · 2  |  H6 · 4  |  H7 · 2  |  H8 · 4  |  H9 · 6"
+  "kind": "photo",
+  "title": "Desert tee box",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000048",
@@ -609,10 +611,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000059",
   "author": "cadd1e00-1100-4000-8000-000000000014",
-  "kind": "scorecard",
-  "title": "Ocean’s Edge · 38 over 9",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 5  |  H2 · 4  |  H3 · 3  |  H4 · 3  |  H5 · 2  |  H6 · 6  |  H7 · 6  |  H8 · 5  |  H9 · 4"
+  "kind": "video",
+  "title": "Water carry, then the putt",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000029",
@@ -633,10 +635,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000070",
   "author": "cadd1e00-1100-4000-8000-000000000011",
-  "kind": "scorecard",
-  "title": "Summit Pines · 69 over 18",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 2  |  H2 · 3  |  H3 · 4  |  H4 · 6  |  H5 · 2  |  H6 · 3  |  H7 · 5  |  H8 · 6  |  H9 · 2  |  H10 · 4  |  H11 · 5  |  H12 · 6  |  H13 · 3  |  H14 · 4  |  H15 · 5  |  H16 · 2  |  H17 · 3  |  H18 · 4"
+  "kind": "video",
+  "title": "One swing, then the replay",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000040",
@@ -657,10 +659,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000081",
   "author": "cadd1e00-1100-4000-8000-000000000008",
-  "kind": "scorecard",
-  "title": "Misty Pinnacle · 36 over 9",
-  "caption": "Took the scenic route on a few holes.",
-  "detail": "H1 · 3  |  H2 · 3  |  H3 · 3  |  H4 · 4  |  H5 · 4  |  H6 · 4  |  H7 · 5  |  H8 · 5  |  H9 · 5"
+  "kind": "photo",
+  "title": "Approach in flight",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000051",
@@ -689,10 +691,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000062",
   "author": "cadd1e00-1100-4000-8000-000000000015",
-  "kind": "scorecard",
-  "title": "The Dunes · 36 over 9",
-  "caption": "My putting practice paid off today.",
-  "detail": "H1 · 5  |  H2 · 2  |  H3 · 4  |  H4 · 2  |  H5 · 4  |  H6 · 6  |  H7 · 4  |  H8 · 6  |  H9 · 3"
+  "kind": "video",
+  "title": "Desert to the water’s edge",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000032",
@@ -713,10 +715,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000073",
   "author": "cadd1e00-1100-4000-8000-000000000012",
-  "kind": "scorecard",
-  "title": "Royal at Sunrise · 73 over 18",
-  "caption": "My full round from the club archives.",
-  "detail": "H1 · 2  |  H2 · 6  |  H3 · 5  |  H4 · 5  |  H5 · 4  |  H6 · 3  |  H7 · 3  |  H8 · 2  |  H9 · 6  |  H10 · 6  |  H11 · 5  |  H12 · 4  |  H13 · 4  |  H14 · 3  |  H15 · 2  |  H16 · 2  |  H17 · 6  |  H18 · 5"
+  "kind": "video",
+  "title": "Putting stroke replay",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000043",
@@ -737,10 +739,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000084",
   "author": "cadd1e00-1100-4000-8000-000000000009",
-  "kind": "scorecard",
-  "title": "Coastal Sunset · 36 over 9",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 4  |  H2 · 5  |  H3 · 6  |  H4 · 3  |  H5 · 4  |  H6 · 5  |  H7 · 2  |  H8 · 3  |  H9 · 4"
+  "kind": "photo",
+  "title": "Clubhouse afternoon",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000054",
@@ -769,10 +771,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000065",
   "author": "cadd1e00-1100-4000-8000-000000000016",
-  "kind": "scorecard",
-  "title": "Summit Afterglow · 36 over 9",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 6  |  H2 · 4  |  H3 · 2  |  H4 · 6  |  H5 · 4  |  H6 · 2  |  H7 · 6  |  H8 · 4  |  H9 · 2"
+  "kind": "video",
+  "title": "A quick lap around the village",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000035",
@@ -793,10 +795,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000076",
   "author": "cadd1e00-1100-4000-8000-000000000013",
-  "kind": "scorecard",
-  "title": "Misty Twilight · 72 over 18",
-  "caption": "Took the scenic route on a few holes.",
-  "detail": "H1 · 2  |  H2 · 4  |  H3 · 6  |  H4 · 4  |  H5 · 6  |  H6 · 3  |  H7 · 6  |  H8 · 3  |  H9 · 5  |  H10 · 3  |  H11 · 5  |  H12 · 2  |  H13 · 5  |  H14 · 2  |  H15 · 4  |  H16 · 2  |  H17 · 4  |  H18 · 6"
+  "kind": "photo",
+  "title": "At the top of the backswing",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000046",
@@ -849,10 +851,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000068",
   "author": "cadd1e00-1100-4000-8000-000000000017",
-  "kind": "scorecard",
-  "title": "The Royal Classic · 39 over 9",
-  "caption": "My front nine from the club archives.",
-  "detail": "H1 · 6  |  H2 · 2  |  H3 · 3  |  H4 · 5  |  H5 · 6  |  H6 · 2  |  H7 · 4  |  H8 · 5  |  H9 · 6"
+  "kind": "video",
+  "title": "A morning at the club",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000038",
@@ -873,10 +875,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000079",
   "author": "cadd1e00-1100-4000-8000-000000000014",
-  "kind": "scorecard",
-  "title": "Ocean’s Edge · 78 over 18",
-  "caption": "The back half of this card was my favorite.",
-  "detail": "H1 · 3  |  H2 · 6  |  H3 · 4  |  H4 · 3  |  H5 · 6  |  H6 · 4  |  H7 · 3  |  H8 · 6  |  H9 · 4  |  H10 · 3  |  H11 · 6  |  H12 · 4  |  H13 · 3  |  H14 · 6  |  H15 · 4  |  H16 · 3  |  H17 · 6  |  H18 · 4"
+  "kind": "photo",
+  "title": "Sand beyond the fairway",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000049",
@@ -905,10 +907,10 @@ export const starterPosts=[
  {
   "id": "cadd1e00-1200-4000-8000-000000000060",
   "author": "cadd1e00-1100-4000-8000-000000000001",
-  "kind": "scorecard",
-  "title": "Summit Pines · 39 over 9",
-  "caption": "Keeping this one in the scorebook.",
-  "detail": "H1 · 5  |  H2 · 5  |  H3 · 5  |  H4 · 6  |  H5 · 6  |  H6 · 6  |  H7 · 2  |  H8 · 2  |  H9 · 2"
+  "kind": "video",
+  "title": "Two very different tee boxes",
+  "caption": "",
+  "detail": ""
  },
  {
   "id": "cadd1e00-1200-4000-8000-000000000030",
