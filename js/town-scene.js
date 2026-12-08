@@ -140,22 +140,38 @@ export function buildTown(town){
  const signLoader=new T.TextureLoader();
  function shopSign(id,label,x,y,z,width){
   const kiosk=id==='studio'||id==='ballshop';
-  const span=width*(id==='market'?.96:id==='club'?1.03:1);
-  const height=span*.22,depth=kiosk?.11:.22;
-  const frameColor=['club','frames','museum','grille'].includes(id)?brass:
-   ['furniture','studio','market'].includes(id)?wood:'#263d3b';
+  const span=width;
+  const height=span*(id==='club'?330/1400:.22),depth=kiosk?.08:.14;
+  const trim=id==='studio'?'#715240':id==='ballshop'?pine:fronts[id][2];
+  const frameColor=id==='club'?brass:trim;
   // Two steel arms bridge the gap to the canopy. The rails cast a real shadow on the board.
   for(const side of [-1,1]){
    const mount=x+side*Math.min(span*.30,kiosk?1.2:2);
    box(mount,y-height*.31,z-.54,.13,.15,1.05,'#353b36');
    box(mount,y-height*.41,z-.25,.13,height*.28,.14,'#353b36');
   }
-  box(x,y,z,span+.10,height+.10,depth,frameColor);
+  box(x,y,z,span+.12,height+.12,depth,frameColor);
   const face=sign(label,x,y,z+depth*.5+.012,span);
   face.scale.y=height/(span*120/640);
   const material=face.material;material.toneMapped=false;
-  signLoader.load(new URL('../assets/village-signs/'+id+'.webp',import.meta.url).href,art=>{
-   art.colorSpace=T.SRGBColorSpace;art.anisotropy=8;
+  signLoader.load(new URL('../assets/village-signs/'+id+'.webp?v=porch2',import.meta.url).href,art=>{
+   if(id!=='club'){
+    // Print the dark ink in the storefront trim color while retaining painted highlights and lettering.
+    const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),rgb=pixels.data;
+    const ink=[1,3,5].map(start=>parseInt(trim.slice(start,start+2),16));
+    for(let i=0;i<rgb.length;i+=4){
+     const light=.213*rgb[i]+.715*rgb[i+1]+.072*rgb[i+2];
+     const blend=Math.max(0,1-light/148)*.86;
+     for(let channel=0;channel<3;channel++){
+      const pigment=ink[channel]*(.52+light/115);
+      rgb[i+channel]+=(pigment-rgb[i+channel])*blend;
+     }
+    }
+    ctx.putImageData(pixels,0,0);art.image=canvas;
+   }
+   art.colorSpace=T.SRGBColorSpace;art.anisotropy=8;art.needsUpdate=true;
    const placeholder=material.map;material.map=art;material.needsUpdate=true;placeholder.dispose();
   });
  }
@@ -276,7 +292,7 @@ export function buildTown(town){
    for(let j=0;j<9;j++)box(wx,.32+j*.29,front+.38,3.9,.04,.06,'#44565d');
   }
   for(const dx of [-1.9,1.9])box(x+dx,3.65,front+1.03,.10,.13,2.08,wood);
-  box(x,3.31,front+.88,5.1,.27,2.45,stone);shopSign(id,label,x,id==='club'?4.15:4.05,front+(id==='club'?3.84:2.16),id==='club'?13.6:Math.min(13,w*.91));
+  box(x,3.31,front+.88,5.1,.27,2.45,stone);shopSign(id,label,x,id==='club'?4.15:4.05,front+(id==='club'?3.84:2.16),id==='club'?9.8:4.85);
   box(x,.025,(front+street-6)/2,3,.05,Math.abs(street-6-front),'#b7aa92');
   area.vehicleBlocks.push([x-w*.365,x+w*.365,front,front+2]);
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
@@ -499,7 +515,7 @@ export function buildTown(town){
  function kiosk(x,z,title,action,canopy){
   box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
   for(const dx of [-1.55,1.55])column(x+dx,1.8,z,.06,1.55,brass);
-  box(x,2.59,z,3.95,.19,2.45,canopy);shopSign(action,title,x,2.65,z+1.26,3.9);
+  box(x,2.59,z,3.95,.19,2.45,canopy);shopSign(action,title,x,2.65,z+1.26,3.05);
   point(x,z+1.55,action==='studio'?'design a shirt or hat':'shop golf balls',()=>town.action(action));
  }
  kiosk(-10,16,'MEMBER STUDIO','studio','#715240');kiosk(10,16,'BALL SHOP','ballshop',pine);
