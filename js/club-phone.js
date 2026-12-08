@@ -1,4 +1,4 @@
-import {clubhouseFeed} from './clubhouse-feed.js?v=feedconnection3';
+import {clubhouseFeed} from './clubhouse-feed.js?v=visualpicker1';
 import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
@@ -57,7 +57,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(!owned()||driving()&&app!=='Map')return;
   screen=app;clear(app);
 
-  if(app==='Clubhouse Feed'){try{await clubhouseFeed({body,notice,save,media,username,courseName})}catch(e){notice.textContent=e.message}return}
+  if(app==='Clubhouse Feed'){try{await clubhouseFeed({body,notice,save,media,username,courseName,url})}catch(e){notice.textContent=e.message}return}
   if(app==='Shop')shop();if(app==='Map'){if(route)ui.button('Stop directions',()=>{route=null;routeRibbon(town,null);openApp('Map')});if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;routeRibbon(town,route.path);close()})}
   if(app==='Achievements'){
    const rows=achievementRows(save.state),count=rows.filter(r=>r.now>=r.goal).length;

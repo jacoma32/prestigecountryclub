@@ -8,7 +8,7 @@ async function feed(op,fields={}){
  if(error||data?.error)throw Error(data?.error||error.message);return data.result;
 }
 function el(tag,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
-export async function clubhouseFeed({body,notice,save,media,username,courseName}){
+export async function clubhouseFeed({body,notice,save,media,username,courseName,url}){
  const root=el('section',null,'feed-shell');body.append(root);
  const nav=el('nav'),page=el('div',null,'feed-pane');root.append(nav,page);
  let generation=0,me;
@@ -43,17 +43,49 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
  async function compose(){
   const g=reset();page.append(el('h3','Share a short'));
   const title=input('Post name (required)',64),caption=input('Description (optional)',200);
-  const wrap=el('label','Choose from your phone'),select=el('select');wrap.append(select);page.append(wrap);
+  page.append(el('h3','Choose from your phone'));
+  const preview=el('figure',null,'share-preview'),grid=el('div',null,'share-library');let selected;
   const choices=[];
-  for(const r of Object.values(save.state.wallet?.scorebook||{})){const total=r.scores.reduce((a,b)=>a+b,0);choices.push({kind:'scorecard',name:courseName(r.course)+' · '+total+' strokes',detail:courseName(r.course)+' · '+new Date(r.date).toLocaleDateString()+'\n'+r.scores.map((n,i)=>'H'+(i+1)+' · '+n).join('  |  ')})}
+  for(const r of Object.values(save.state.wallet?.scorebook||{})){const total=r.scores.reduce((a,b)=>a+b,0);choices.push({kind:'scorecard',scores:r.scores,name:courseName(r.course)+' · '+total+' strokes',detail:courseName(r.course)+' · '+new Date(r.date).toLocaleDateString()+'\n'+r.scores.map((n,i)=>'H'+(i+1)+' · '+n).join('  |  ')})}
   for(const a of achievementRows(save.state).filter(a=>a.now>=a.goal))choices.push({kind:'achievement',name:a.name,detail:a.group+' · '+a.name});
-  for(const m of await media.all())choices.push({kind:m.kind,name:m.kind+' · '+new Date(m.date).toLocaleString(),blob:m.blob});
+  for(const m of (await media.all()).sort((a,b)=>b.date.localeCompare(a.date)))choices.push({kind:m.kind,name:m.kind+' · '+new Date(m.date).toLocaleString(),blob:m.blob});
   if(g!==generation)return;
-  choices.forEach((c,i)=>select.add(new Option(c.name,i)));
+
   page.append(el('small','Shared with signed-in club members. Photos and videos come from your in-game camera. Maximum 25 MB.'));
   if(!choices.length){page.append(el('p','Take a photo, finish a round, or unlock an achievement to share it here.'));return}
+  page.append(preview,grid);
+  const buttons=[];
+  function select(c,i){
+   selected=c;preview.querySelector('video')?.pause();preview.replaceChildren();
+   if(c.blob){
+    const asset=el(c.kind==='video'?'video':'img');asset.src=c.src;
+    if(c.kind==='video'){asset.controls=true;asset.playsInline=true;asset.preload='metadata'}else asset.alt=c.name;
+    asset.onerror=()=>preview.replaceChildren(el('p','This device could not display this '+c.kind+'. Choose another item.'));
+    preview.append(asset);
+   }else if(c.scores){
+    const table=el('table'),body=el('tbody');table.append(body);table.setAttribute('aria-label','Hole-by-hole score');
+    for(let start=0;start<c.scores.length;start+=6){
+     const holes=el('tr'),scores=el('tr');holes.append(el('th','Hole'));scores.append(el('th','Shots'));
+     c.scores.slice(start,start+6).forEach((n,j)=>{holes.append(el('th',start+j+1));scores.append(el('td',n))});body.append(holes,scores);
+    }
+    preview.append(el('strong',c.name),table);
+   }else preview.append(el('span','🏆'),el('strong',c.name),el('small',c.detail));
+   if(c.blob||c.scores)preview.append(el('figcaption',c.scores?c.detail.split('\n')[0]:c.name));
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  }
+  choices.forEach((c,i)=>{
+   const b=el('button');b.type='button';b.setAttribute('aria-label','Preview '+c.name);
+   if(c.blob){
+    c.src=url(c.blob);const thumb=el(c.kind==='video'?'video':'img');
+    if(c.kind==='video'){thumb.muted=true;thumb.playsInline=true;thumb.preload='metadata';thumb.src=c.src+'#t=0.01'}
+    else{thumb.alt='';thumb.loading='lazy';thumb.src=c.src}
+    b.append(thumb);
+   }else b.append(el('strong',c.scores?c.scores.reduce((a,n)=>a+n,0)+' strokes':'🏆'));
+   b.append(el('small',c.name));b.onclick=()=>select(c,i);grid.append(b);buttons.push(b);
+  });
+  select(choices[0],0);
   button(page,'Publish short',async()=>{
-   const c=choices[select.value],name=title.value.trim(),description=caption.value.trim();if(!name)throw Error('Give your short a name.');
+   const c=selected,name=title.value.trim(),description=caption.value.trim();if(!name)throw Error('Give your short a name.');
    let asset=null;if(c.blob){
     if(c.blob.size>26214400)throw Error('Choose a smaller clip or record a shorter one.');
     const type=c.blob.type.split(';')[0],ext={'image/png':'png','image/jpeg':'jpg','video/mp4':'mp4','video/webm':'webm'}[type];if(!ext)throw Error('This recording format cannot be shared.');

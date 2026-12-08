@@ -7,7 +7,7 @@ import {setupRangePicker} from './village-activities.js?v=rangecrew1';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
-import {setupPhone} from './club-phone.js?v=feedconnection3';
+import {setupPhone} from './club-phone.js?v=visualpicker1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
