@@ -8,9 +8,7 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
  const root=el('section',null,'feed-shell');body.append(root);
  const nav=el('nav'),page=el('div',null,'feed-pane');root.append(nav,page);
  let generation=0,me;
- const session=(await client.auth.getSession()).data.session;
- if(!session)throw Error('Sign in to open Clubhouse Feed.');
- const uid=session.user.id;
+ let uid,attempt=0;
  function say(t){if(root.isConnected)notice.textContent=t}
  function button(parent,label,fn){
   const b=el('button',label);b.type='button';parent.append(b);
@@ -75,7 +73,7 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
   search.oninput=()=>find().catch(e=>say(e.message));await find();
  }
  async function timeline(profileId=null,following=false){
-  if(!me)return settings();const g=reset();
+  if(!me)return settings();const g=reset();const loading=el('p','Loading shorts…');page.append(loading);
   let subs=await result(client.from('feed_subs').select('creator').eq('member',uid));if(g!==generation)return;
   if(profileId){
    const p=await result(client.from('feed_profiles').select().eq('id',profileId).single());if(g!==generation)return;
@@ -84,7 +82,7 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
     const on=subs.some(s=>s.creator===profileId);button(head,on?'Unsubscribe':'Subscribe',async()=>{await result(on?client.from('feed_subs').delete().eq('creator',profileId).eq('member',uid):client.from('feed_subs').insert({creator:profileId}));await timeline(profileId)});
    }
   }
-  if(following&&!subs.length){page.append(el('p','Open a member’s profile and subscribe to see their shorts here.'));return}
+  if(following&&!subs.length){loading.remove();page.append(el('p','Open a member’s profile and subscribe to see their shorts here.'));return}
   const stack=el('div',null,'short-stack');page.append(stack);let offset=0;
   page.onscroll=()=>{const frame=page.getBoundingClientRect();for(const v of stack.querySelectorAll('video')){const r=v.getBoundingClientRect();if(r.bottom<frame.top||r.top>frame.bottom)v.pause()}};
   async function batch(){
@@ -93,7 +91,10 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
    const posts=await result(q);if(g!==generation)return;
    const liked=posts.length?await result(client.from('feed_likes').select('post').eq('member',uid).in('post',posts.map(p=>p.id))):[];
    if(g!==generation)return;
-   if(!posts.length&&!offset)stack.append(el('p','No shorts here yet.'));
+   if(!posts.length&&!offset){
+    stack.append(el('h3',following?'No shorts from your subscriptions yet':'No shorts yet'),el('p','Share a scorecard, achievement, or something from your in-game camera.'));
+    button(stack,'Create a short',compose);
+   }
    for(const p of posts){
     const card=el('article',null,'feed-short'),visual=el('div',null,'feed-visual '+p.kind);card.append(visual);
     if(p.asset){
@@ -108,9 +109,24 @@ export async function clubhouseFeed({body,notice,save,media,username,courseName}
    }
    offset+=posts.length;if(posts.length===12){const more=button(stack,'More shorts',async()=>{await batch();more.remove()})}
   }
-  await batch();
+  try{await batch()}finally{loading.remove()}
  }
- me=await result(client.from('feed_profiles').select().eq('id',uid).maybeSingle());
- for(const [label,fn] of [['Feed',()=>timeline()],['Following',()=>timeline(null,true)],['Members',members],['＋ Post',compose],['Profile',()=>timeline(uid)]])button(nav,label,()=>me?fn():settings());
- await timeline();
+ async function start(){
+  const n=++attempt;reset();nav.replaceChildren();page.append(el('h3','Opening Clubhouse Feed…'));
+  const slow=setTimeout(()=>{if(n===attempt&&root.isConnected){page.replaceChildren(el('p','The feed is taking longer than usual to connect.'));button(page,'Try again',start)}},8000);
+  try{
+   const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session)throw Error('Sign in again to open the feed.');
+   const id=data.session.user.id;
+   const profile=await result(client.from('feed_profiles').select().eq('id',id).maybeSingle());
+   if(n!==attempt||!root.isConnected)return;clearTimeout(slow);uid=id;me=profile;
+   for(const [label,fn] of [['Feed',()=>timeline()],['Following',()=>timeline(null,true)],['Members',members],['＋ Post',compose],['Profile',()=>timeline(uid)]])button(nav,label,()=>me?fn():settings());
+   if(!me){settings();return}
+   page.replaceChildren(el('p','Loading shorts…'));await timeline();
+  }catch(e){
+   if(n!==attempt||!root.isConnected)return;
+   page.replaceChildren(el('h3','Couldn’t open the feed'),el('p',e.message||'Check your connection and try again.'));
+   button(page,'Try again',start);
+  }finally{clearTimeout(slow)}
+ }
+ await start();
 }

@@ -232,3 +232,7 @@ body:not(:has(#home.active)) #serviceStatus{display:none}
 .feed-visual{width:100%;height:clamp(8rem,40dvh,19rem);background:#15362c;color:#fff1cf;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center;overflow:hidden}
 .feed-visual strong{white-space:pre-line;padding:0 1rem;font-family:Georgia,serif}.feed-visual.scorecard{background:linear-gradient(145deg,#19392e,#487c62)}.feed-visual.achievement{background:linear-gradient(145deg,#342d23,#8b693d)}
 .feed-visual img,.feed-visual video{width:100%;height:100%;object-fit:contain}.feed-short p,.feed-comment p{overflow-wrap:anywhere}.feed-short h3{overflow-wrap:anywhere}.feed-comment,.feed-profile{padding:.6rem;background:#fffdf6;border-radius:.6rem;margin-bottom:.4rem}.member-list{display:grid;gap:.4rem}
+
+#clubPhone[data-screen="Clubhouse Feed"] #phoneBody{display:grid;grid-template-rows:minmax(0,1fr);align-content:stretch;min-height:0}
+#phoneBody .feed-shell{width:100%;height:100%;overflow:hidden}
+#phoneBody .feed-pane{color:#21372d}
