@@ -17,7 +17,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=townfronts1';
+import {Town} from './town.js?v=galleryfront2';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';

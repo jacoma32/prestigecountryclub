@@ -134,19 +134,76 @@ export function buildTown(town){
   grille:['stucco','#e7b69d','#522c30','#fff0cf','Lakeside dining','M13 8v13q0 9 8 9t8-9V8 M21 8v40 M43 8q-10 10-8 24h8 M43 8v40'],
   frames:['oak','#c8a388','#503826','#fff3d1','Custom framing','M6 9h43v37H6z M12 15h31v25H12z M14 36l10-11 7 7 5-5 6 8'],
   furniture:['siding','#aeb49b','#39452f','#fff1cb','Furniture & furnishings','M11 31V17q0-6 7-6h20q7 0 7 6v14 M7 26v16h42V26 M13 31h30 M13 43v5 M43 43v5'],
-  museum:['brick','#c2aaa1','#432f37','#fff1cb','Golf history','M5 19L28 7l23 12z M9 44h38 M6 49h44 M15 24v15 M27 24v15 M40 24v15'],
+  museum:['brick','#c2aaa1','#432f37','#fff1cb','Two floors of golf history','M5 19L28 7l23 12z M9 44h38 M6 49h44 M15 24v15 M27 24v15 M40 24v15'],
   studio:['oak','#a99880','#56324c','#fff3dc','Custom apparel','M17 10l-12 8 6 10 7-4v24h21V24l7 4 5-10-13-8q-10 12-21 0z'],
   ballshop:['siding','#a1b787','#193f47','#fff5cf','Tour golf balls','M9 27a18 18 0 1 0 36 0a18 18 0 1 0 -36 0 M18 30q3 5 6 1 M26 36q3 5 6 0 M32 27q4 5 7 0']
  };
+ // Sign proportions, silhouette and lettering follow the business behind the counter.
+ const signStyles={
+  shop:      ['pennant', 'italic bold', 'Arial, sans-serif', '#f0bb57', .90, 290],
+  club:      ['crest', 'bold', 'Georgia, serif', '#c9a75e', 1, 340],
+  market:    ['awning', 'bold', 'Georgia, serif', '#ed957c', .86, 440],
+  cartshop:  ['speed', 'italic 900', 'Arial Black, Arial, sans-serif', '#ed9355', 1, 275],
+  mini:      ['marquee', '900', 'Trebuchet MS, Arial, sans-serif', '#ffb9a2', .92, 390],
+  realty:    ['gable', 'normal', 'Georgia, serif', '#b5dce8', .78, 385],
+  grille:    ['oval', 'italic bold', 'Georgia, serif', '#f1be7b', .77, 410],
+  frames:    ['frame', 'normal', 'Baskerville, Georgia, serif', '#e3b776', .84, 345],
+  furniture: ['maker', 'bold', 'Georgia, serif', '#d9ae80', .86, 360],
+  museum:    ['gallery', 'bold', 'Georgia, serif', '#d8ac69', .95, 300],
+  studio:    ['stitched', 'italic bold', 'Trebuchet MS, Arial, sans-serif', '#ffbdd5', 1, 420],
+  ballshop:  ['ticket', '900', 'Arial, sans-serif', '#afe4b8', 1, 390]
+ };
  function shopSign(id,label,x,y,z,width){
   const [, ,bg,ink,subtitle,icon]=fronts[id];
-  const c=document.createElement('canvas');c.width=1536;c.height=320;const ctx=c.getContext('2d');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.strokeRect(10,10,1516,300);
-  ctx.save();ctx.translate(44,58);ctx.scale(3.5,3.5);ctx.lineWidth=2.8;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(new Path2D(icon));ctx.restore();
-  ctx.fillStyle=ink;ctx.font='bold 112px '+(['museum','club','grille','frames'].includes(id)?'Georgia':'Arial');ctx.fillText(label,255,160,1235);
-  ctx.font='bold 55px Arial';ctx.fillText(subtitle,258,246,1220);
+  const [style,weight,family,accent,scale,height]=signStyles[id];
+  const c=document.createElement('canvas');c.width=1200;c.height=height;
+  const ctx=c.getContext('2d'),w=c.width,h=c.height;
+  const silhouettes={
+   pennant:[[0,0],[.88,0],[1,.5],[.88,1],[0,1]],
+   speed:[[.07,0],[1,0],[.93,1],[0,1]],
+   gable:[[0,.19],[.33,.19],[.5,0],[.67,.19],[1,.19],[1,1],[0,1]],
+   crest:[[0,0],[1,0],[.97,.82],[.58,.82],[.5,1],[.42,.82],[.03,.82]],
+   ticket:[[.04,0],[.96,0],[1,.12],[1,.88],[.96,1],[.04,1],[0,.88],[0,.12]]
+  };
+  const shape=new Path2D();
+  if(silhouettes[style]){
+   silhouettes[style].forEach(([a,b],i)=>i?shape.lineTo(a*w,b*h):shape.moveTo(a*w,b*h));shape.closePath();
+  }else if(style==='oval')shape.ellipse(w/2,h/2,w/2-4,h/2-4,0,0,Math.PI*2);
+  else shape.roundRect(4,4,w-8,h-8,style==='marquee'?58:8);
+  ctx.save();ctx.clip(shape);ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle=accent;ctx.lineWidth=16;ctx.stroke(shape);
+  const centered=['club','grille','realty','market','mini'].includes(id);
+  if(style==='awning'){
+   for(let i=0;i<16;i++){ctx.fillStyle=i%2?ink:accent;ctx.fillRect(i*75,0,75,38)}
+  }else if(style==='marquee'){
+   ctx.fillStyle=accent;for(let i=65;i<w-45;i+=65)for(const row of [24,h-24]){ctx.beginPath();ctx.arc(i,row,7,0,Math.PI*2);ctx.fill()}
+  }else if(style==='frame'||style==='stitched'){
+   if(style==='stitched')ctx.setLineDash([15,10]);
+   ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.strokeRect(23,23,w-46,h-46);ctx.setLineDash([]);
+   if(style==='frame')ctx.strokeRect(34,34,w-68,h-68);
+  }else if(style==='speed'||style==='pennant'){
+   ctx.fillStyle=accent;for(let i=0;i<3;i++)ctx.fillRect(w*(.69+i*.07),h*.86,52,8);
+  }else if(style==='gallery'||style==='maker'){
+   ctx.fillStyle=accent;ctx.fillRect(30,25,210,h-50);
+  }
+  const size=centered?h*.245:h*.57,ix=centered?w/2:140;
+  const iy=centered?(style==='gable'?h*.20:h*.16):h*.5;
+  ctx.save();ctx.translate(ix-size/2,iy-size/2+(centered?h*.065:0));ctx.scale(size/56,size/56);
+  ctx.strokeStyle=['gallery','maker'].includes(style)?bg:accent;ctx.lineWidth=3;ctx.lineJoin=ctx.lineCap='round';ctx.stroke(new Path2D(icon));ctx.restore();
+  function lettering(value,fontWeight,fontFamily,size,x,y,max,color){
+   ctx.font=fontWeight+' '+size+'px '+fontFamily;
+   const fitted=Math.min(size,size*max/Math.max(1,ctx.measureText(value).width));
+   ctx.font=fontWeight+' '+fitted+'px '+fontFamily;ctx.fillStyle=color;ctx.fillText(value,x,y);
+  }
+  ctx.textAlign=centered?'center':'left';ctx.textBaseline='middle';
+  const tx=centered?w/2:254,max=centered?w*.80:w*(style==='pennant'?.64:.70);
+  const title=['speed','gallery'].includes(style)||id==='club'?label.toUpperCase():label;
+  lettering(title,weight,family,centered?110:116,tx,h*(centered?.52:.43),max,ink);
+  lettering(subtitle.toUpperCase(),'bold',style==='speed'?'Courier New, monospace':'Arial, sans-serif',centered?39:48,tx,h*(centered?.725:.72),max,ink);
+  ctx.restore();
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-  const plate=new T.Mesh(new T.PlaneGeometry(width,width*c.height/c.width),new T.MeshBasicMaterial({map:texture,toneMapped:false}));
+  const span=width*scale;
+  const plate=new T.Mesh(new T.PlaneGeometry(span,span*h/w),new T.MeshBasicMaterial({map:texture,alphaTest:.45,toneMapped:false}));
   plate.position.set(x,y,z);group.add(plate);
  }
  function exterior(id,label,x,z,w,d,street=18){
@@ -199,6 +256,32 @@ export function buildTown(town){
     glazing.position.set(x+side*6,1.73,front+.46);group.add(glazing);
     for(let i=-2;i<=2;i++)box(x+side*6+i*1.12,1.73,front+.25,.075,2.52,.08,wood);
     const awning=box(x+side*6,3.12,front+.72,6.6,.12,1.55,pine);awning.rotation.x=.16;
+   }
+  }
+  if(id==='museum'){
+   // A recessed upper gallery leaves the original cornice visible between storeys.
+   const glass='#496571',trim='#eedcc4',upperFront=front-.36,sideWall=w/2-.36;
+   box(x,5.95,z,w-.72,3.58,d-.72,wall);
+   box(x,4.24,z,w+.42,.24,d+.42,trim);
+   box(x,7.74,z,w+.25,.25,d+.25,stone);
+   box(x,7.94,z,w+.64,.16,d+.60,trim);
+   roof.position.y=8.98;
+   for(const dx of [-7,-3.5,0,3.5,7]){
+    const wx=x+dx;
+    box(wx,6.08,upperFront+.09,2.12,2.36,.20,trim);
+    box(wx,6.08,upperFront+.21,1.82,2.04,.10,glass);
+    box(wx,6.08,upperFront+.29,.09,2.04,.07,trim);
+    box(wx,6.42,upperFront+.29,1.82,.10,.07,trim);
+    box(wx,4.85,upperFront+.17,2.4,.15,.40,stone);
+   }
+   for(const side of [-1,1]){
+    const sx=x+side*sideWall;
+    for(const dz of [-4,0,4]){
+     box(sx+side*.08,6.08,z+dz,.2,2.36,2.08,trim);
+     box(sx+side*.20,6.08,z+dz,.10,2.04,1.8,glass);
+     box(sx+side*.28,6.38,z+dz,.07,.10,1.8,trim);
+     box(sx+side*.28,6.08,z+dz,.07,2.04,.09,trim);
+    }
    }
   }
   if(id==='club'){
