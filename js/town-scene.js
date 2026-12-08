@@ -123,88 +123,41 @@ export function buildTown(town){
  function ellipse(x,z,rx,rz,inner,color,height){
   const m=mesh(new T.RingGeometry(inner,1,96),color,x,height,z);m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);
  }
- // Each sign has a trade mark that remains recognizable at street distance.
  const fronts={
-  shop:['siding','#94aa93','#173d32','#fff2d2','Clubs & fittings','M8 46L36 10 M35 10l7 4 M14 44l5 5-6 4-7-4z'],
-  club:['stucco','#fff5d8','#17372e','#f6dfa0','Members clubhouse','M10 14l10 9 9-15 9 15 9-9-5 26H15z M16 46h25'],
-  market:['siding','#d3a360','#622f26','#fff5d9','Groceries & picnic counter','M6 24h44l-6 23H12z M15 24l11-16 13 16 M20 30v10 M30 30v10 M39 30v10'],
-  cartshop:['brick','#c39d8a','#273948','#ffeeb7','Carts & accessories','M5 13h35 M12 14v18h22l7 6H8v-6 M35 15v16 M13 42a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M34 42a4 4 0 1 0 8 0a4 4 0 1 0 -8 0'],
-  mini:['stucco','#f7c39c','#225b60','#fff2c2','Adventure putting','M16 45V9l22 7-22 7 M7 47q10-6 21 0 M42 41a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
-  realty:['siding','#a9bac8','#243c54','#fff6df','Homes & renovations','M5 27L28 8l22 19 M12 24v23h31V24 M24 46V32h10v14'],
-  grille:['stucco','#e7b69d','#522c30','#fff0cf','Lakeside dining','M13 8v13q0 9 8 9t8-9V8 M21 8v40 M43 8q-10 10-8 24h8 M43 8v40'],
-  frames:['oak','#c8a388','#503826','#fff3d1','Custom framing','M6 9h43v37H6z M12 15h31v25H12z M14 36l10-11 7 7 5-5 6 8'],
-  furniture:['siding','#aeb49b','#39452f','#fff1cb','Furniture & furnishings','M11 31V17q0-6 7-6h20q7 0 7 6v14 M7 26v16h42V26 M13 31h30 M13 43v5 M43 43v5'],
-  museum:['brick','#c2aaa1','#432f37','#fff1cb','Two floors of golf history','M5 19L28 7l23 12z M9 44h38 M6 49h44 M15 24v15 M27 24v15 M40 24v15'],
-  studio:['oak','#a99880','#56324c','#fff3dc','Custom apparel','M17 10l-12 8 6 10 7-4v24h21V24l7 4 5-10-13-8q-10 12-21 0z'],
-  ballshop:['siding','#a1b787','#193f47','#fff5cf','Tour golf balls','M9 27a18 18 0 1 0 36 0a18 18 0 1 0 -36 0 M18 30q3 5 6 1 M26 36q3 5 6 0 M32 27q4 5 7 0']
+  shop:['siding','#94aa93','#173d32'],
+  club:['stucco','#fff5d8','#17372e'],
+  market:['siding','#d3a360','#622f26'],
+  cartshop:['brick','#c39d8a','#273948'],
+  mini:['stucco','#f7c39c','#225b60'],
+  realty:['siding','#a9bac8','#243c54'],
+  grille:['stucco','#e7b69d','#522c30'],
+  frames:['oak','#c8a388','#503826'],
+  furniture:['siding','#aeb49b','#39452f'],
+  museum:['brick','#c2aaa1','#432f37'],
+  studio:['oak','#a99880','#56324c'],
+  ballshop:['siding','#a1b787','#193f47']
  };
- // Sign proportions, silhouette and lettering follow the business behind the counter.
- const signStyles={
-  shop:      ['pennant', 'italic bold', 'Arial, sans-serif', '#f0bb57', .90, 290],
-  club:      ['crest', 'bold', 'Georgia, serif', '#c9a75e', 1, 340],
-  market:    ['awning', 'bold', 'Georgia, serif', '#ed957c', .86, 440],
-  cartshop:  ['speed', 'italic 900', 'Arial Black, Arial, sans-serif', '#ed9355', 1, 275],
-  mini:      ['marquee', '900', 'Trebuchet MS, Arial, sans-serif', '#ffb9a2', .92, 390],
-  realty:    ['gable', 'normal', 'Georgia, serif', '#b5dce8', .78, 385],
-  grille:    ['oval', 'italic bold', 'Georgia, serif', '#f1be7b', .77, 410],
-  frames:    ['frame', 'normal', 'Baskerville, Georgia, serif', '#e3b776', .84, 345],
-  furniture: ['maker', 'bold', 'Georgia, serif', '#d9ae80', .86, 360],
-  museum:    ['gallery', 'bold', 'Georgia, serif', '#d8ac69', .95, 300],
-  studio:    ['stitched', 'italic bold', 'Trebuchet MS, Arial, sans-serif', '#ffbdd5', 1, 420],
-  ballshop:  ['ticket', '900', 'Arial, sans-serif', '#afe4b8', 1, 390]
- };
+ const signLoader=new T.TextureLoader();
  function shopSign(id,label,x,y,z,width){
-  const [, ,bg,ink,subtitle,icon]=fronts[id];
-  const [style,weight,family,accent,scale,height]=signStyles[id];
-  const c=document.createElement('canvas');c.width=1200;c.height=height;
-  const ctx=c.getContext('2d'),w=c.width,h=c.height;
-  const silhouettes={
-   pennant:[[0,0],[.88,0],[1,.5],[.88,1],[0,1]],
-   speed:[[.07,0],[1,0],[.93,1],[0,1]],
-   gable:[[0,.19],[.33,.19],[.5,0],[.67,.19],[1,.19],[1,1],[0,1]],
-   crest:[[0,0],[1,0],[.97,.82],[.58,.82],[.5,1],[.42,.82],[.03,.82]],
-   ticket:[[.04,0],[.96,0],[1,.12],[1,.88],[.96,1],[.04,1],[0,.88],[0,.12]]
-  };
-  const shape=new Path2D();
-  if(silhouettes[style]){
-   silhouettes[style].forEach(([a,b],i)=>i?shape.lineTo(a*w,b*h):shape.moveTo(a*w,b*h));shape.closePath();
-  }else if(style==='oval')shape.ellipse(w/2,h/2,w/2-4,h/2-4,0,0,Math.PI*2);
-  else shape.roundRect(4,4,w-8,h-8,style==='marquee'?58:8);
-  ctx.save();ctx.clip(shape);ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle=accent;ctx.lineWidth=16;ctx.stroke(shape);
-  const centered=['club','grille','realty','market','mini'].includes(id);
-  if(style==='awning'){
-   for(let i=0;i<16;i++){ctx.fillStyle=i%2?ink:accent;ctx.fillRect(i*75,0,75,38)}
-  }else if(style==='marquee'){
-   ctx.fillStyle=accent;for(let i=65;i<w-45;i+=65)for(const row of [24,h-24]){ctx.beginPath();ctx.arc(i,row,7,0,Math.PI*2);ctx.fill()}
-  }else if(style==='frame'||style==='stitched'){
-   if(style==='stitched')ctx.setLineDash([15,10]);
-   ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.strokeRect(23,23,w-46,h-46);ctx.setLineDash([]);
-   if(style==='frame')ctx.strokeRect(34,34,w-68,h-68);
-  }else if(style==='speed'||style==='pennant'){
-   ctx.fillStyle=accent;for(let i=0;i<3;i++)ctx.fillRect(w*(.69+i*.07),h*.86,52,8);
-  }else if(style==='gallery'||style==='maker'){
-   ctx.fillStyle=accent;ctx.fillRect(30,25,210,h-50);
+  const kiosk=id==='studio'||id==='ballshop';
+  const span=width*(id==='market'?.96:id==='club'?1.03:1);
+  const height=span*.22,depth=kiosk?.11:.22;
+  const frameColor=['club','frames','museum','grille'].includes(id)?brass:
+   ['furniture','studio','market'].includes(id)?wood:'#263d3b';
+  // Two steel arms bridge the gap to the canopy. The rails cast a real shadow on the board.
+  for(const side of [-1,1]){
+   const mount=x+side*Math.min(span*.30,kiosk?1.2:2);
+   box(mount,y-height*.31,z-.54,.13,.15,1.05,'#353b36');
+   box(mount,y-height*.41,z-.25,.13,height*.28,.14,'#353b36');
   }
-  const size=centered?h*.245:h*.57,ix=centered?w/2:140;
-  const iy=centered?(style==='gable'?h*.20:h*.16):h*.5;
-  ctx.save();ctx.translate(ix-size/2,iy-size/2+(centered?h*.065:0));ctx.scale(size/56,size/56);
-  ctx.strokeStyle=['gallery','maker'].includes(style)?bg:accent;ctx.lineWidth=3;ctx.lineJoin=ctx.lineCap='round';ctx.stroke(new Path2D(icon));ctx.restore();
-  function lettering(value,fontWeight,fontFamily,size,x,y,max,color){
-   ctx.font=fontWeight+' '+size+'px '+fontFamily;
-   const fitted=Math.min(size,size*max/Math.max(1,ctx.measureText(value).width));
-   ctx.font=fontWeight+' '+fitted+'px '+fontFamily;ctx.fillStyle=color;ctx.fillText(value,x,y);
-  }
-  ctx.textAlign=centered?'center':'left';ctx.textBaseline='middle';
-  const tx=centered?w/2:254,max=centered?w*.80:w*(style==='pennant'?.64:.70);
-  const title=['speed','gallery'].includes(style)||id==='club'?label.toUpperCase():label;
-  lettering(title,weight,family,centered?110:116,tx,h*(centered?.52:.43),max,ink);
-  lettering(subtitle.toUpperCase(),'bold',style==='speed'?'Courier New, monospace':'Arial, sans-serif',centered?39:48,tx,h*(centered?.725:.72),max,ink);
-  ctx.restore();
-  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-  const span=width*scale;
-  const plate=new T.Mesh(new T.PlaneGeometry(span,span*h/w),new T.MeshBasicMaterial({map:texture,alphaTest:.45,toneMapped:false}));
-  plate.position.set(x,y,z);group.add(plate);
+  box(x,y,z,span+.10,height+.10,depth,frameColor);
+  const face=sign(label,x,y,z+depth*.5+.012,span);
+  face.scale.y=height/(span*120/640);
+  const material=face.material;material.toneMapped=false;
+  signLoader.load(new URL('../assets/village-signs/'+id+'.webp',import.meta.url).href,art=>{
+   art.colorSpace=T.SRGBColorSpace;art.anisotropy=8;
+   const placeholder=material.map;material.map=art;material.needsUpdate=true;placeholder.dispose();
+  });
  }
  function exterior(id,label,x,z,w,d,street=18){
   const front=z+d/2;
