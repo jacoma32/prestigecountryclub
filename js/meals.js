@@ -47,8 +47,9 @@ const dish=([id,name,price,effect])=>{
  return {id:'meal-'+id,name,price,...effect,description:description[0].toUpperCase()+description.slice(1)+'.'};
 };
 const house=shared.map(dish);
-export const menus={willowDining:[...house.slice(0,4),...[
- ['riverTrout','Herb-crusted river trout',84,{read:true}],['millBread','Warm mill bread with honey butter',42,{tempo:.45}],['creekPie','Orchard berry pie',65,{bonus:18}],['creekSoup','Roasted squash soup',54,{wind:.35}]
+export const menus={willowDining:[...house,...[
+ ['riverTrout','Herb-crusted river trout',84,{read:true}],['millBread','Warm mill bread with honey butter',42,{tempo:.45}],['creekPie','Orchard berry pie',65,{bonus:18}],['creekSoup','Roasted squash soup',54,{wind:.35}],
+ ['millPolenta','Stone-ground polenta with wild mushrooms',68,{tempo:.42,bonus:6}],['millSalmon','Maple-glazed salmon',96,{wind:.25,read:true}],['millGnocchi','Brown butter sweet potato gnocchi',79,{cut:1}],['millRibs','Cider-braised short ribs',116,{cut:1,bonus:12}],['millCorncake','Sweet corn cakes with pepper relish',58,{tempo:.50,read:true}],['millPudding','Warm maple bread pudding',63,{wind:.6,bonus:14}]
  ].map(dish)],grille:[...house.map(m=>({...m,price:m.price+25})),...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};
 export const meals=Object.fromEntries(Object.values(menus).flat().map(m=>[m.id,m]));
 

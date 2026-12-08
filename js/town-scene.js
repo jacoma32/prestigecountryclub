@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=creekstreets2';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -178,6 +178,7 @@ export function buildTown(town){
  }
  function exterior(id,label,x,z,w,d,street=18){
   const front=z+d/2;
+  (area.mapBuildings??=[]).push({id,x,z,w,d});
   if(id==='home'){
    town.homeShell=new T.Group();town.homeShell.position.set(x,0,z);group.add(town.homeShell);
    area.blocks.push([x-w/2,x+w/2,z-d/2,front-.2]);
@@ -512,6 +513,7 @@ export function buildTown(town){
  }
  const mouth=posts[0].clone().lerp(posts.at(-1),.5);
  sign('SHORT GAME GREEN',posts[0].x+1.2,1.65,posts[0].z,2.9);
+ area.practiceGate=[mouth.x+Math.cos(gate)*.8,mouth.z+Math.sin(gate)*.8];
  point(mouth.x+Math.cos(gate)*.8,mouth.z+Math.sin(gate)*.8,'enter putting & chipping practice',()=>town.action('practice'));
  function kiosk(x,z,title,action,canopy){
   box(x,.56,z,3.3,1.12,1.45,wood,true);box(x,1.15,z,3.54,.12,1.62,linen);
@@ -524,7 +526,7 @@ export function buildTown(town){
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
  guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
- buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank});
+ buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost});
  const outdoors=area;
  function interior(id,label,w,d,floor){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);
@@ -565,7 +567,7 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
- furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person});
+ furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);
  staircase('EQUIPMENT GALLERY',()=>town.moveTo(town.areas.museumUpper,0,6,Math.PI));

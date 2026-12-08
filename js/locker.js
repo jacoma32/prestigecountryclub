@@ -1,5 +1,5 @@
 import {creekGear} from './willow-directory.js';
-import {mealRefund,meals,menus} from './meals.js?v=willow1';
+import {mealRefund,meals,menus} from './meals.js?v=creekstreets2';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
