@@ -9,7 +9,7 @@ import {setupRangePicker} from './village-activities.js?v=rangecrew1';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
-import {setupPhone} from './club-phone.js?v=creekstreets2';
+import {setupPhone} from './club-phone.js?v=clockSquare1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
@@ -19,7 +19,7 @@ import {syncMarketGear} from './market-visuals.js?v=phone1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=creekstreets2';
+import {Town} from './town.js?v=clockSquare1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -136,8 +136,13 @@ const town=new Town(game.golfer,action=>{
  if(action==='range'){$('rangeTab').click();return}
  if(action==='fit'){openFitting();return}
  if(action==='courses'||action==='willowCourses'){
+  const kind=action==='willowCourses'?'willow':'golf';
+  if(room.connected&&room.settings?.course&&courseKind(room.settings.course)!==kind){
+   town.speak('Start your round','Your group has a round at another club. Leave that group to start a round here.');
+   const leave=document.createElement('button');leave.className='glass';leave.textContent='Leave group and choose a course';leave.onclick=()=>{endOnline();$('villageDialog').close();town.action(action)};$('villageBody').append(leave);return;
+  }
   if(room.connected){openPartyPanel(room.role==='host'?'host':'guest');return}
-  if(savedRound('golf')){showPage('courses');showSoloPrompt();return}
+  if(savedRound(kind)){showPage('courses');showSoloPrompt(false,kind);return}
   town.speak('Start your round','');
   for(const card of document.querySelectorAll('[data-course]:not(#miniCourse)')){
    if(card.dataset.course.startsWith('willow-')!==(action==='willowCourses'))continue;
@@ -166,7 +171,7 @@ function sizeCanvas() {
  renderer.setSize(box.width, box.height);
 }
 new ResizeObserver(sizeCanvas).observe(preview);new ResizeObserver(sizeCanvas).observe(stage);
-const showPage=id=>{if(id!=='store')creekStore=null;if(id==='locker'){$('marketPurchases').open=false;$('lockerCartNotice').textContent=''}if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
+const showPage=id=>{if(id==='courses')filterClubCourses();if(id!=='store')creekStore=null;if(id==='locker'){$('marketPurchases').open=false;$('lockerCartNotice').textContent=''}if(id!=='playing'){document.body.classList.remove('reading-green');endGreenWalk(game);game.ballMarked=false;game.lastPlayableShot=null;if(game.marketMarker)game.marketMarker.visible=false;if(game.unmarkedScale){game.ball.scale.copy(game.unmarkedScale);game.unmarkedScale=null}updatePuttGuide(game,false)}if(town.snack)town.snack.visible=id==='home';if(id!=='playing'&&page==='playing'&&onlineActive)endOnline();if(page==='home'&&id!=='home'){town.leave();scene.add(game.golfer.root)}page=id;$('backToVillage').hidden=['playing','home'].includes(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===id));document.body.classList.toggle('is-playing',id==='playing');(id==='home'?stage:id==='golfer'?preview:$('viewport')).appendChild(renderer.domElement);sizeCanvas();if(id==='store'||id==='locker')renderGear();if(id!=='playing'){game.enterMenu();if(id==='golfer')game.enterPreview();if(id==='home'){town.enter();refreshTags();if(room.connected)room.send({type:'appearance',profile:playerCard()})}}};
 $('backToVillage').onclick=()=>{boutique=ballsOnly=false;showPage('home')};
 
 $('picnicBag').onclick=()=>{if(town.seat)openMarket(town,'picnic',()=>{renderGear();applyGear()})};
@@ -219,6 +224,7 @@ $('settingsTab').onclick=()=>location.assign('./settings.html?from=clubhouse');
 const playMode=$('playMode');
 let selectedCourse='',selectedLength=18;
 function chooseRound(button){
+ if(button.dataset.course!=='mini'&&courseKind(button.dataset.course)!==currentClub())return;
  selectedCourse=button.dataset.course;
  $('playModeCourse').textContent=button.querySelector('h3').textContent;
  $('playModeTitle').textContent='How many holes do you want to play?';
@@ -226,24 +232,39 @@ function chooseRound(button){
  $('playChoices').hidden=true;
  playMode.showModal();
 }
+function courseKind(course){return course==='mini'?'mini':course?.startsWith('willow-')?'willow':'golf'}
+function currentClub(){return town.area.id==='willowClub'||(town.area.id==='outside'&&town.location.x>246)||town.area.id.startsWith('willow')||town.area.id.startsWith('wc-')||['riverGear','millGoods'].includes(town.area.id)?'willow':'golf'}
+function filterClubCourses(){
+ const kind=currentClub();
+ for(const card of document.querySelectorAll('.course-grid [data-course]')){
+  const visible=courseKind(card.dataset.course)===kind;card.hidden=!visible;card.style.display=visible?'':'none';
+ }
+ const description=document.querySelector('#courses .course-grid')?.previousElementSibling?.querySelector('p:last-child');
+ if(description)description.textContent=kind==='willow'?'Willow Creek Country Club · Three courses · 9 or 18 holes.':'Prestige Country Club · Ten courses · 9 or 18 holes.';
+}
 function openPlayGolf(){
  if(playMode.open)return;
  showPage(room.connected?'home':'courses');
- if(!room.connected)showSoloPrompt();
+ if(!room.connected)showSoloPrompt(false,currentClub());
 }
 const soloDialog=$('soloRoundDialog');
 const soloStatus=$('soloRoundStatus');
 
+const roundKeys={golf:'soloRound',willow:'willowRound',mini:'miniRound'};
 function savedRound(kind,state=playerSave().state){
+ const stored=state[roundKeys[kind]];
+ if(stored&&courseKind(stored.course)===kind)return stored;
  const legacy=state.soloRound;
- if(kind==='mini')return state.miniRound||(legacy?.course==='mini'?legacy:null);
- return legacy?.course==='mini'?null:legacy;
+ return legacy&&courseKind(legacy.course)===kind?legacy:null;
 }
 function splitRoundSaves(state){
- if(state.soloRound?.course==='mini'){state.miniRound??=state.soloRound;delete state.soloRound}
+ const old=state.soloRound;
+ if(!old)return;
+ const target=roundKeys[courseKind(old.course)];
+ if(target!=='soloRound'){state[target]??=old;delete state.soloRound}
 }
 function saveSoloCheckpoint(id,scores,create=false){
- const {course,roundLength:length}=game,key=course==='mini'?'miniRound':'soloRound';
+ const {course,roundLength:length}=game,key=roundKeys[courseKind(course)];
  return playerSave().update(state=>{
   splitRoundSaves(state);
   if(create&&state[key])throw Error('Finish or end your saved round first.');
@@ -277,7 +298,7 @@ $('keepSolo').onclick=()=>{
  else if(promptKind==='mini'&&!leavingRound)chooseRound($('miniCourse'));
 };
 $('endSolo').onclick=async()=>{
- const id=savedRound(promptKind)?.id,key=promptKind==='mini'?'miniRound':'soloRound';
+ const id=savedRound(promptKind)?.id,key=roundKeys[promptKind];
  if(!id)return;
  const button=$('endSolo');
  button.disabled=$('keepSolo').disabled=$('resumeSolo').disabled=true;
@@ -304,7 +325,7 @@ for(const button of document.querySelectorAll('[data-round-length]')){
 }
 $('playSolo').onclick=()=>{
  playMode.close();
- const kind=selectedCourse==='mini'?'mini':'golf';if(savedRound(kind)){if(kind==='mini'){if(room.room)endOnline();const saved=savedRound(kind);start('mini',false,saved.length,saved)}else showSoloPrompt(false,kind);return}
+ const kind=courseKind(selectedCourse);if(savedRound(kind)){if(kind==='mini'){if(room.room)endOnline();const saved=savedRound(kind);start('mini',false,saved.length,saved)}else showSoloPrompt(false,kind);return}
  if(room.room)endOnline();
  start(selectedCourse,selectedCourse!=='mini'&&!localStorage.getItem('prestiege-v4-tutorial-done'),selectedLength);
 };
@@ -317,7 +338,7 @@ for(const button of document.querySelectorAll('[data-course]')){
 }
 $('rangeTab').onclick=()=>{if(room.room)endOnline();start('range',false)};$('exitRound').onclick=()=>{
  if(game.course==='practice'){showPage('home');return}
- const kind=game.course==='mini'?'mini':'golf';if(!onlineActive&&savedRound(kind)?.id===game.roundId)showSoloPrompt(true,kind);
+ const kind=courseKind(game.course);if(!onlineActive&&savedRound(kind)?.id===game.roundId)showSoloPrompt(true,kind);
  else showPage('home');
 };$('toClubhouse').onclick=()=>showPage('home');$('nextHole').onclick=()=>{if(!match){if(game.index===game.roundLength)start(game.course,false,game.roundLength);else game.actionNext();}else if(match.complete)showPage('home');else match.nextHole()};$('resetAim').onclick=()=>{game.aimDelta(-game.aim)};$('openBag').onclick=()=>{game.cancelCharge();game.openBag()};
 $('closeBag').onclick=()=>game.returnFromBag(game.club);

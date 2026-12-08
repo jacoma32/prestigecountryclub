@@ -1,9 +1,9 @@
-import {merchants,venues,creekRows,creekAvenues} from './willow-directory.js';
+import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns} from './willow-directory.js?v=clockSquare1';
 import * as T from 'three';
 const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;
 const landmarks={
- practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
+ clockSquare:['Willow Clock Square',...creekSquare],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
  park:['Lakeside Walk',80,88],dive:['Lake ball recovery',87,89.57],highway:['Willow Creek Highway',140,18],
  dock:['Casting Dock',473,1],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
  range:['Driving Range','club'],picker:['Grounds Crew','club'],starter:['Prestige Starter Desk','club'],fitter:['Club Fitter','shop'],caddie:['Caddie Desk','club'],tavern:['Prestige Tavern','club'],outfitter:['PCC Outfitter','club'],
@@ -34,7 +34,9 @@ function roadSegments(){
  street([-132,18],[-25,18]);street([25,18],[132,18]);
  const circle=Array.from({length:48},(_,i)=>[Math.round(25*Math.cos(i*Math.PI/24)*1000)/1000,18+Math.round(25*Math.sin(i*Math.PI/24)*1000)/1000]);
  street(...circle,circle[0]);street([132,18],[269,18]);
- for(const z of creekRows)street(...creekAvenues.map(x=>[x,z]));
+ for(const z of creekRows)for(const [left,right] of creekStreetRuns(z)){
+  street(...[left,...creekAvenues.filter(x=>x>left&&x<right),right].map(x=>[x,z]));
+ }
  for(const x of creekAvenues)street(...creekRows.map(z=>[x,z]));
  return edges;
 }
@@ -106,7 +108,8 @@ export function drawMap(ui,town,onCourse,navigate){
    for(const edge of streets)line(edge,color,w*scale);
   }
   oval(0,18,19,19,'#bad0ab');oval(0,18,5.8,5.8,'#91bbc2');
-  for(const z of creekRows){const x=488+3*Math.sin(z*.038);for(const dz of [-6,6])line([[x-14,z+dz],[x+14,z+dz]],'#797e75',1.3*scale)}
+  rect(...creekSquare,22,19,'#d3c5a8');
+  for(const z of creekBridges){const x=488+3*Math.sin(z*.038);for(const dz of [-6,6])line([[x-14,z+dz],[x+14,z+dz]],'#797e75',1.3*scale)}
   for(const b of area.mapBuildings||[]){rect(b.x+.4,b.z+.6,b.w,b.d,'#b9b4a4');rect(b.x,b.z,b.w,b.d,b.id===id?'#caa17c':'#d4c8b5')}
   c.textAlign='center';c.font='italic 13px Georgia';c.fillStyle='#576e75';c.fillText('Prestige Lake',X(80),Y(59));
   if(scale>1.3){c.font='12px sans-serif';for(const [x,z,name] of roadNames){c.fillStyle='#777363';c.fillText(name,X(x),Y(z)+4)}}

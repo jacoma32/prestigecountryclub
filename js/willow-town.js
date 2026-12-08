@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
-import {creekGoods,merchants,venues,creekRows,creekAvenues} from './willow-directory.js';
+import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare} from './willow-directory.js?v=clockSquare1';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
-export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost}){
+export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp}){
  area.bounds[1]=575;
  // Only the six-metre shoulders of the highway pass through the old boundary.
  area.blocks.push([140,246,-90,11],[140,246,25,115]);
@@ -23,11 +23,23 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   box(x,7.5,18,2,1.1,16,'brick');
   for(const z of [10.8,25.2])box(x,3.65,z,2,7.3,1.35,'brick');
  }
+ // Reflector bands, stone portal arches and lane lighting mark the tunnel in both directions.
+ for(const x of [142,246]){
+  const arch=mesh(new T.TorusGeometry(6.65,.48,8,48,Math.PI),'#cfc7af',x,1.18,18);
+  arch.rotation.y=Math.PI/2;
+ }
+ for(let x=146;x<243;x+=8){
+  for(const side of [-1,1]){
+   box(x,1.07,18+side*5.79,.34,.14,.09,'#ffd886');
+   box(x,.059,18+side*5.25,6.7,.012,.10,'#e2dbc9');
+   box(x,4.5,18+side*6.19,2.4,.09,.10,'#f7e1b2');
+  }
+ }
  const gateway=sign('WILLOW CREEK  →',132,3.1,9,6);gateway.rotation.y=-Math.PI*.37;
  sign('Willow Creek Highway',251,3.1,10,6);
  const returnSign=sign('Prestige Village',251,3,24,5);returnSign.rotation.y=Math.PI/2;
  for(const z of creekRows){
-  road(269,z,566,z);
+  for(const [from,to] of creekStreetRuns(z))road(from,z,to,z);
   for(const x of [366,526])for(const side of [-1,1]){
    box(x,.046,z+side*7.45,x===366?185:72,.075,2.15,'#c4b9a5');
   }
@@ -45,7 +57,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  for(let z=-83,i=0;z<=109;z+=2,i++){
   const x=riverX(z);vertices.push(x-8,.066,z,x+8,.066,z);
   if(i)indices.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1);
-  if(creekRows.every(row=>Math.abs(z-row)>6.8))area.blocks.push([x-8,x+8,z-1,z+1]);
+  if(creekBridges.every(row=>Math.abs(z-row)>6.8))area.blocks.push([x-8,x+8,z-1,z+1]);
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
  const river=mesh(g,'#48878c',0,0,0);river.material.side=T.DoubleSide;
@@ -54,7 +66,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   shader.vertexShader='varying vec2 streamPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreamPos=position.xz;');
   shader.fragmentShader='varying vec2 streamPos; uniform float streamTime;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb+=vec3(.07,.12,.12)*smoothstep(.68,1.,sin(streamPos.y*1.55-streamTime*1.65+sin(streamPos.x*1.2)));');
  };
- for(const z of creekRows){
+ for(const z of creekBridges){
   const x=riverX(z);box(x,.09,z,29,.08,12,'slate');
   for(const side of [-1,1]){
    box(x,1.15,z+side*6.12,29,.16,.16,'#334842',true);
@@ -64,11 +76,28 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  const east=[1,0],west=[-1,0],north=[0,-1],south=[0,1];
  const streets=['North Arcade','Foundry Lane','Creek Highway','Mill Street','Old Mill Lane'];
  for(const [i,z] of creekRows.entries()){
-  const destination=['Country Club','Riverstone Hotel','East Bank','Mill Kitchen','Old Mill Mercantile'][i];
-  guidepost(261,z+7.8,Math.PI/2,streets[i],[[destination,east],i===2?['Prestige Village',west]:['Highway to Prestige',i<2?south:north]]);
-  guidepost(454,z+7.8,0,streets[i],[[destination,east],['Brand district',west],[i<3?'Heron Trail':'Casting Dock',i<3?south:north]]);
-  guidepost(559,z+7.6,Math.PI/2,streets[i],[['Riverwalk & shops',west],i===0?['Riverstone Hotel',south]:['Country Club',north]]);
+  const bridgeDir=z<18?south:z>18&&z<87?south:north;
+  const crossing=creekBridges.includes(z);
+  guidepost(261,z+7.8,Math.PI/2,streets[i],[['Brand district',east],i===2?['Prestige Village',west]:['Highway to Prestige',i<2?south:north]]);
+  guidepost(454,z+7.8,0,streets[i],[crossing?['East bank',east]:['River crossing',bridgeDir],['Country club & square',i===2?west:i<2?south:north]]);
+  guidepost(559,z+7.6,Math.PI/2,streets[i],[crossing?['West bank & shops',west]:['River crossing',bridgeDir],[i<2?'Mill Kitchen':'Riverstone Hotel',i<2?south:north]]);
+
  }
+ const [sx,sz]=creekSquare;
+ box(sx,.065,sz,22,.12,19,'#a9967d');
+ box(sx,.143,sz,20.8,.045,17.8,'#d3c5a8');
+ column(sx,.30,sz,2.12,.40,'#9b9782');column(sx,.63,sz,1.72,.32,'#c0ac8e');
+ column(sx,2.52,sz,.32,3.55,'#405c51');
+ const clock=mesh(new T.CylinderGeometry(.88,.88,.36,32),'#52695e',sx,4.71,sz);clock.rotation.x=Math.PI/2;
+ for(const side of [-1,1]){
+  const dial=mesh(new T.CircleGeometry(.74,32),'#fff1cd',sx,4.71,sz+side*.19);dial.rotation.y=side>0?0:Math.PI;
+  box(sx,4.94,sz+side*.22,.045,.46,.04,'#303e34');
+  box(sx+.17,4.77,sz+side*.22,.38,.055,.04,'#303e34').rotation.z=.32;
+ }
+ area.blocks.push([sx-1.8,sx+1.8,sz-1.8,sz+1.8]);
+ area.vehicleBlocks.push([sx-11,sx+11,sz-9.5,sz+9.5]);
+ for(const dx of [-7,7]){bench(sx+dx,sz-4);streetLamp(sx+dx,sz+6)}
+ sign('Willow Clock Square',sx,1.36,sz+2.12,3.3);
  function marquee(id,name,x,y,z,w,ink,civic){
   const c=document.createElement('canvas');c.width=1024;c.height=224;const g=c.getContext('2d');
   const accents={willowClub:'#e3c276',willowInn:'#edd2a5',willowDining:'#e7bb84',riverGear:'#aece99',millGoods:'#f2c4a0'};
@@ -85,6 +114,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   const plate=mesh(new T.PlaneGeometry(w,w*.219),ink,x,y,z+.10);
   plate.material=new T.MeshBasicMaterial({map:tex,toneMapped:false});
  }
+ const windowGlass=new T.MeshStandardMaterial({color:0xa5c9d2,roughness:.15,metalness:.12,transparent:true,opacity:.36,depthWrite:false});
  function storefront(id,name,x,z,i,civic){
   const hotel=id==='willowInn',w=civic?19:16,d=civic?14:10,h=hotel?7.1:civic?5:3.9,front=z+d/2;
   const wall=finishes[i%4],ink=inks[i%4];
@@ -92,14 +122,32 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   box(x,h/2,z-d/2,w,h,.20,wall);
   for(const side of [-1,1]){
    box(x+side*w/2,h/2,z,.20,h,d,wall);
-   box(x+side*(w/4+.48),h/2,front,(w-1.92)/2,h,.20,wall);
+   // Leave actual recesses for the glazing as well as clearance for the swinging door.
+   const center=w*.30,half=w*.15,lo=center-half,hi=center+half;
+   for(const [start,end] of [[.96,lo],[hi,w/2]])box(x+side*(start+end)/2,h/2,front,end-start,h,.20,wall);
+   box(x+side*center,.43,front,half*2,.86,.20,wall);
+   box(x+side*center,(h+2.9)/2,front,half*2,h-2.9,.20,wall);
   }
   box(x,2.70+(h-2.70)/2,front,1.92,h-2.70,.20,wall);
   area.blocks.push([x-w/2,x+w/2,z-d/2,front-.2]);
   box(x,h+.12,z,w+.65,.24,d+.65,ink);
   for(const side of [-1,1]){
-   box(x+side*w*.30,1.88,front+.07,w*.30,2,.12,'#769598');
-   box(x+side*w*.30,1.88,front+.17,.10,2,.1,'#e4d8bc');
+   const wx=x+side*w*.30,ww=w*.30;
+   box(wx,1.86,front-.53,ww+.16,2.08,.10,hotel?'#756553':'#37474a');
+   for(const dir of [-1,1]){
+    box(wx+dir*ww/2,1.88,front+.03,.12,2.08,.31,ink);
+    box(wx,1.88+dir*.98,front+.03,ww,.10,.31,ink);
+   }
+   for(const frac of [-.26,.08,.29]){
+    box(wx+ww*frac,1.55,front-.28,.37,.68,.23,civic?'#c1af90':ink);
+    box(wx+ww*frac,1.95,front-.28,.22,.15,.22,'#d7cdb6');
+   }
+   const glass=mesh(new T.PlaneGeometry(ww-.06,1.94),ink,wx,1.88,front+.14);
+   glass.material=windowGlass;
+   for(const frac of [-.28,0,.28])box(wx+ww*frac,1.88,front+.30,.055,1.81,.095,'#ddd8c6');
+   box(wx,2.30,front+.31,ww,.065,.095,ink);
+   box(wx,.82,front+.21,ww+.39,.14,.46,'#d7cab3');
+   for(const frac of [-.35,.22])box(wx+ww*frac,1.81,front+.28,.09,1.23,.025,'#b4c9c8').rotation.z=-.33;
    const awning=box(x+side*w*.30,3.05,front+.63,w*.32,.14,1.45,ink);awning.rotation.x=.12;
    if(hotel)for(let dx=0;dx<3;dx++)box(x+side*(1.6+dx*2.8),5.62,front+.10,1.65,1.55,.16,'#739298');
   }
@@ -159,11 +207,11 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   area.blocks.push([x-.4,x+.4,z-.4,z+.4]);
  }
  for(const z of creekRows)for(const x of [277,330,389,450,513,557]){
-  column(x,2,z+7,.08,4,'#485751');column(x,4.1,z+7,.23,.5,'#f3dd9e');
-  area.vehicleBlocks.push([x-.2,x+.2,z+6.8,z+7.2]);
+  streetLamp(x,z+7.5);
  }
- person(275,25,'Rowan',['Welcome to Willow Creek. Follow the shopfronts east to the river. The country club is across the north bridge.']);
+ person(275,25,'Rowan',['Welcome to Willow Creek. Follow the shopfronts east to the river. The country club faces Clock Square on the west bank.']);
  person(472,35,'Reed',['Look for the heron at the quiet hide past the next bridge.']);
+ bank(246,-83,246,11,-1,0);bank(246,25,246,108,-1,0);
  bank(245,-83,590,-83,0,-1);bank(590,108,245,108,0,1);bank(575,-90,575,116,1,0);
 }
 export function furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh}){

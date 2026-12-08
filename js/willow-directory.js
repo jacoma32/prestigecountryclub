@@ -1,12 +1,12 @@
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 const names=[...new Set(brandedGear.map(item=>item.brand))].sort((a,b)=>a.localeCompare(b));
-export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:286+i%7*25,z:[-67,-29,36,74][Math.floor(i/7)]}));
+export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:286+i%7*25,z:[-71,-34,33,70][Math.floor(i/7)]}));
 export const venues=[
- {id:'willowClub',name:'Willow Creek Country Club',x:537,z:-65},
+ {id:'willowClub',name:'Willow Creek Country Club',x:367,z:-1},
  {id:'willowInn',name:'Riverstone Hotel',x:546,z:-34},
- {id:'willowDining',name:'The Mill Kitchen',x:518,z:36},
- {id:'riverGear',name:'Heron Trail Outfitters',x:447,z:74},
- {id:'millGoods',name:'Old Mill Mercantile',x:550,z:74}
+ {id:'willowDining',name:'The Mill Kitchen',x:525,z:32},
+ {id:'riverGear',name:'Heron Trail Outfitters',x:526,z:-71},
+ {id:'millGoods',name:'Old Mill Mercantile',x:543,z:69}
 ];
 export const creekCourses=[
  ['willow-bends','The River Bends','royal','River',0x94c4cd,4],
@@ -14,6 +14,11 @@ export const creekCourses=[
  ['willow-meadow','Mill Meadow','royal','Meadow',0xf0c49a,6]
 ];
 export const creekRows=[-54,-16,18,49,87];
+export const creekBridges=[18,87];
+export const creekSquare=[390,0];
+export function creekStreetRuns(z){
+ return creekBridges.includes(z)?[[269,566]]:[[269,462],[510,566]];
+}
 export const creekAvenues=[269,462,566];
 export const creekGoods=[
  {id:'wc-heron-cap',name:'Heron Trail field cap',slot:'hat',brand:'Heron Trail',price:55,color:'#526746',store:'riverGear'},

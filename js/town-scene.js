@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js?v=creekstreets2';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=clockSquare1';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -403,7 +403,11 @@ export function buildTown(town){
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
- for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107]){area.vehicleBlocks.push([x-.12,x+.12,9.88,10.12]);column(x,2.2,10,.074,4.4,pine);column(x,4.4,10,.25,.52,'#f5deb2');column(x,4.72,10,.32,.15,pine,.18)}
+ function streetLamp(x,z){
+  area.vehicleBlocks.push([x-.12,x+.12,z-.12,z+.12]);
+  column(x,2.2,z,.074,4.4,pine);column(x,4.4,z,.25,.52,'#f5deb2');column(x,4.72,z,.32,.15,pine,.18);
+ }
+ for(const x of [-116,-99,-69,-52,-37,37,54,72,90,107])streetLamp(x,10);
  // Each face uses the reader's direction of travel for its arrows.
  const north=[0,-1],east=[1,0],south=[0,1],west=[-1,0];
  function guidepost(x,z,yaw,street,routes){
@@ -526,7 +530,7 @@ export function buildTown(town){
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
  guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
- buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost});
+ buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp});
  const outdoors=area;
  function interior(id,label,w,d,floor){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);
