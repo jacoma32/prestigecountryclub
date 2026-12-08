@@ -1,3 +1,4 @@
+import {clubhouseFeed} from './clubhouse-feed.js';
 import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
@@ -10,7 +11,7 @@ import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=maporde
 
 export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const $=id=>document.getElementById(id),dialog=$('clubPhone'),body=$('phoneBody'),heading=$('phoneHeading'),notice=$('phoneNotice');
- const media=mediaStore(username),urls=[],apps=['Shop','Map','Scorebook','Achievements','Camera'];
+ const media=mediaStore(username),urls=[],apps=['Shop','Map','Scorebook','Achievements','Camera','Clubhouse Feed'];
  const owned=()=>!!save.state.wallet?.phone;
  const atHome=()=>page()==='home'&&town.area.id==='home',driving=()=>page()==='home'&&town.driving;
  let route,lastRouteTime=0;
@@ -25,6 +26,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
    Map:'M3 8l8-4 10 4 8-4v20l-8 4-10-4-8 4z M11 4v20 M21 8v20',
    Scorebook:'M7 4h20v24H7z M4 9h6 M4 16h6 M4 23h6 M14 11h8 M14 16h8 M14 21h5',
    Achievements:'M10 4h12v7a6 6 0 0 1-12 0z M10 7H5v3a5 5 0 0 0 6 5 M22 7h5v3a5 5 0 0 1-6 5 M16 18v7 M10 27h12',
+   'Clubhouse Feed':'M5 5h22v17H15l-7 6v-6H5z M13 10l7 4-7 4z',
    Camera:'M4 10h6l2-4h8l2 4h6v16H4z M21 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0'
   };
   const icon=document.createElement('canvas');icon.width=icon.height=96;icon.setAttribute('aria-hidden','true');
@@ -55,6 +57,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(!owned()||driving()&&app!=='Map')return;
   screen=app;clear(app);
 
+  if(app==='Clubhouse Feed'){try{await clubhouseFeed({body,notice,save,media,username,courseName})}catch(e){notice.textContent=e.message}return}
   if(app==='Shop')shop();if(app==='Map'){if(route)ui.button('Stop directions',()=>{route=null;routeRibbon(town,null);openApp('Map')});if(page()==='playing')drawHole(ui,game);drawMap(ui,town,page()==='playing',chosen=>{route=chosen;routeRibbon(town,route.path);close()})}
   if(app==='Achievements'){
    const rows=achievementRows(save.state),count=rows.filter(r=>r.now>=r.goal).length;
@@ -217,7 +220,7 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
  $('routeHint').onclick=()=>{route=null;$('routeHint').hidden=true};
  $('phoneBack').onclick=home;
  $('phoneOpen').onclick=home;$('homeFrames').onclick=frameShop;$('phoneClose').onclick=close;
- dialog.addEventListener('close',()=>{version++;while(urls.length)URL.revokeObjectURL(urls.pop())});
+ dialog.addEventListener('close',()=>{body.querySelectorAll('video').forEach(v=>v.pause());version++;while(urls.length)URL.revokeObjectURL(urls.pop())});
  window.addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
   if(e.code==='KeyP'&&owned()){e.preventDefault();e.stopImmediatePropagation();if(dialog.open)close();else home()}

@@ -212,3 +212,23 @@ body:not(.touch-golf) #roundControls:not([hidden]){position:absolute;left:50%;ri
 #serviceStatus{position:fixed;top:5rem;left:1rem;z-index:12;max-width:78vw}
 body:not(:has(#home.active)) #serviceStatus{display:none}
 #serviceTicket{width:min(25rem,88vw);max-height:85dvh;overflow:auto;background:#fff7e9;color:#243d30;border:1px solid #aa905d;border-radius:.6rem}#serviceTicket canvas{width:100%;height:auto;display:block;border-radius:.35rem}#serviceTicket h2,#serviceTicket h3{font-family:Georgia,serif}
+
+#clubPhone .device-screen{background:linear-gradient(150deg,#faf8ee,#ecefe6);font-family:Outfit,system-ui,sans-serif}
+#clubPhone .device-screen>header h2{font:600 clamp(1.25rem,4vw,1.65rem) Georgia,serif}
+#clubPhone .device-screen>header button{border-radius:50%;width:2.2rem;height:2.2rem;padding:0}
+#phoneBody>button,#phoneBody>select,#phoneBody details{border-radius:12px;padding:.65rem .8rem}
+#phoneBody h3{margin:.6rem 0 .2rem;font:600 1.1rem Georgia,serif}
+#phoneBody .phone-launcher{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.15rem}
+#phoneBody [data-app="Clubhouse Feed"] canvas{background:linear-gradient(145deg,#274d45,#83654e)}
+#clubPhone[data-screen="Clubhouse Feed"] #phoneBody{flex:1;display:flex;overflow:hidden}
+.feed-shell{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}
+.feed-shell nav,.feed-actions,.feed-profile{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.feed-shell nav{padding-bottom:.45rem;border-bottom:1px solid #bfccbf;justify-content:space-between}
+#phoneBody .feed-shell button{font:600 .78rem Outfit,system-ui,sans-serif;padding:.42rem .46rem;border-radius:1rem;color:#24463a;background:#edf1e5;border:1px solid #bdc8b8;cursor:pointer}
+.feed-pane{overflow-y:auto;min-height:0;flex:1;scroll-snap-type:y proximity;overscroll-behavior:contain;padding:.45rem 0}
+.feed-pane label,.feed-pane input,.feed-pane select{display:block;box-sizing:border-box;width:100%;margin:.4rem 0}
+.feed-pane input,.feed-pane select{padding:.65rem;border-radius:8px;border:1px solid #adbdae;font:inherit}
+.feed-short{scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;padding:.55rem;margin-bottom:.65rem;border-radius:14px;background:#fffdf6;border:1px solid #c7cdbf}
+.feed-visual{width:100%;height:clamp(8rem,40dvh,19rem);background:#15362c;color:#fff1cf;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center;overflow:hidden}
+.feed-visual strong{white-space:pre-line;padding:0 1rem;font-family:Georgia,serif}.feed-visual.scorecard{background:linear-gradient(145deg,#19392e,#487c62)}.feed-visual.achievement{background:linear-gradient(145deg,#342d23,#8b693d)}
+.feed-visual img,.feed-visual video{width:100%;height:100%;object-fit:contain}.feed-short p,.feed-comment p{overflow-wrap:anywhere}.feed-short h3{overflow-wrap:anywhere}.feed-comment,.feed-profile{padding:.6rem;background:#fffdf6;border-radius:.6rem;margin-bottom:.4rem}.member-list{display:grid;gap:.4rem}
