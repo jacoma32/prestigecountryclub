@@ -1,10 +1,10 @@
 import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=wc3';
-export function creekExperience(town,action,refresh){
+export function creekExperience(town,action,refresh,sound){
  const dialog=document.getElementById('villageDialog'),body=document.getElementById('villageBody');
  function open(title,copy){town.speak(title,copy)}
  function choice(label,fn){
   const b=document.createElement('button');b.className='glass';b.textContent=label;body.append(b);
-  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){const p=document.createElement('p');p.textContent=e.message;body.append(p)}finally{b.disabled=false}};
+  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){const p=document.createElement('p');p.textContent=e.message;body.append(p)}finally{b.disabled=false}};return b;
  }
  async function save(op,fn){const result=await (fn?fn():changeCreekStay(op));refresh();return result}
  const info=wallet().creek||{};
@@ -76,19 +76,27 @@ export function creekExperience(town,action,refresh){
   if(info.trail)choice('Record sighting · 5 coins',async()=>{await save('sighting');dialog.close()});
  }else if(action==='tower'){
   const clockTime=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  open('Willow Clock Tower','Keeper Tobias winds the clockwork every morning. The dials read '+clockTime+'. Strike the bell as the hammer swings through the gold mark and he will pay you 6 coins.'+(info.chimes?' You have rung the bell '+info.chimes+' time'+(info.chimes===1?'':'s')+'.':''));
-  const track=document.createElement('div');Object.assign(track.style,{position:'relative',height:'30px',margin:'14px 0',borderRadius:'15px',background:'linear-gradient(90deg,#27413a,#3d6354,#27413a)',border:'3px solid #c3ab76',overflow:'hidden'});
-  const zone=document.createElement('div');Object.assign(zone.style,{position:'absolute',left:'43%',width:'14%',top:0,bottom:0,background:'#e0b94a',opacity:'.9'});
-  const hammer=document.createElement('div');Object.assign(hammer.style,{position:'absolute',top:'-2px',bottom:'-2px',width:'10px',marginLeft:'-5px',borderRadius:'4px',background:'#f6ecd0',boxShadow:'0 0 8px #fff'});
-  const result=document.createElement('p');result.textContent='🔔';result.style.textAlign='center';
-  track.append(zone,hammer);body.append(track,result);
-  let frame=0,swing=performance.now();
-  const loop=now=>{const u=.5+.5*Math.sin((now-swing)/330);hammer.style.left=(u*100)+'%';hammer.dataset.u=u;frame=requestAnimationFrame(loop)};
-  frame=requestAnimationFrame(loop);dialog.addEventListener('close',()=>cancelAnimationFrame(frame),{once:true});
-  choice('Strike the bell',async()=>{
-   const u=Number(hammer.dataset.u);
-   if(Math.abs(u-.5)>.07){result.textContent='The hammer glanced off the rim. Try again.';return}
-   await save('chime');result.textContent='A clear note rolls over the square. +6 coins';
+  open('Willow Clock Tower','The clock reads '+clockTime+'. Help Tobias play the three-note quarter chime. Strike when the white hammer crosses each gold band. The complete chime earns 6 coins.');
+  const notes=[{name:'Low bell',center:.32,hz:392},{name:'Middle bell',center:.68,hz:494},{name:'High bell',center:.5,hz:587}];
+  const track=document.createElement('div'),zone=document.createElement('div'),hammer=document.createElement('div'),result=document.createElement('p');
+  Object.assign(track.style,{position:'relative',height:'28px',margin:'14px 0',borderRadius:'14px',overflow:'hidden',background:'#294e43'});
+  Object.assign(zone.style,{position:'absolute',height:'100%',width:'20%',background:'#dab868'});
+  Object.assign(hammer.style,{position:'absolute',height:'100%',width:'6px',marginLeft:'-3px',background:'#fff'});
+  result.setAttribute('role','status');track.append(zone,hammer);body.append(track,result);
+  let step=0,frame,start=performance.now(),complete=false;
+  const position=now=>.5-.46*Math.cos((now-start)/460);
+  const prompt=()=>{const n=notes[step];zone.style.left=(n.center-.10)*100+'%';result.textContent=(step+1)+' of 3 · '+n.name};
+  const loop=now=>{hammer.style.left=position(now)*100+'%';frame=requestAnimationFrame(loop)};
+  prompt();frame=requestAnimationFrame(loop);dialog.addEventListener('close',()=>cancelAnimationFrame(frame),{once:true});
+  const strike=choice('Strike the bell',async()=>{
+   if(complete)return;
+   if(step<notes.length){
+    const note=notes[step];if(Math.abs(position(performance.now())-note.center)>.10){result.textContent=note.name+' · Missed the band. Try again.';return}
+    town.ringBell?.();sound?.tone(note.hz,1.3,'sine',.07);sound?.tone(note.hz*2.4,.45,'sine',.024);
+    if(++step<notes.length){prompt();return}
+    cancelAnimationFrame(frame);strike.textContent='Collect chime reward';
+   }
+   await save('chime');complete=true;strike.hidden=true;result.textContent='Quarter chime complete · +6 coins';
   });
   choice('Ask Tobias about the tower',async()=>{
    const facts=['The brick shaft is 12 metres tall and every dial is wound by the same brass movement.','The bell was cast from the old mill wheel bearings, which is why it rings a little low.','On calm evenings you can hear the chime from the highway tunnel.','The weather vane on top points toward Prestige Village, so travellers always know the way home.'];

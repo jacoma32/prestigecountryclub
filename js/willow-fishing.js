@@ -68,7 +68,7 @@ export function buildFishing(town,area,{box,mesh,column,point,sign}){
  function ripple(pos,size=1){const r=ripples[nextRipple++%ripples.length];r.age=0;r.size=size;r.pos.copy(pos);r.m.visible=true}
  const fish=new T.Group();fish.visible=false;group.add(fish);
  function buildFish([name,,size,color]){
-  fish.clear();
+  fish.traverse(part=>{part.geometry?.dispose();part.material?.dispose()});fish.clear();fish.scale.setScalar(1);fish.rotation.set(0,0,0);
   if(name==='old boot'){
    const boot=new T.Mesh(new T.BoxGeometry(.18,.34,.12),mat(color));boot.position.y=-.1;fish.add(boot);
    const foot=new T.Mesh(new T.BoxGeometry(.18,.1,.3),mat(color));foot.position.set(0,-.3,.1);fish.add(foot);
@@ -90,12 +90,14 @@ export function buildFishing(town,area,{box,mesh,column,point,sign}){
  let toastUntil=0;
  const say=(text,seconds=2.4)=>{toast.textContent=text;toast.style.display='block';toastUntil=clock+seconds};
  // ---- State machine ----
- let mode='off',clock=0,t=0,bobberAt=new T.Vector3(),target=new T.Vector3(),startAt=new T.Vector3(),biteAt=0,biteEnd=0,nibble=0,pick=SPECIES[0],caught=0,fightFor=3,bend=0,tilt=1.0;
+ let mode='off',clock=0,t=0,bobberAt=new T.Vector3(),target=new T.Vector3(),startAt=new T.Vector3(),biteAt=0,biteEnd=0,nibble=0,pick=SPECIES[0],caught=0,reels=0,reelReady=0,reelGoal=3,bend=0,tilt=1.0;
  const tipPos=new T.Vector3(),tmp=new T.Vector3(),handPos=new T.Vector3();
  const spot=point(sx-.1,sz,'sit down and fish',()=>{
   if(!isSeated()){town.heading=Math.PI;town.seat=new T.Vector3(sx,top+.64,sz);return}
   act();
  },1.7);
+ // While on this stool the usual interaction operates the rod. Moving still stands the angler up.
+ town.seatedAction=()=>isSeated()?spot:null;
  function isSeated(){return town.seat&&Math.hypot(town.seat.x-sx,town.seat.z-sz)<.5&&town.area===area}
  const choose=()=>{let n=rand(0,SPECIES.reduce((a,s)=>a+s[4],0));for(const s of SPECIES){n-=s[4];if(n<=0)return s}return SPECIES[0]};
  function setMode(next,label,notice=null){mode=next;t=0;spot.action=label;spot.notice=notice||undefined}
@@ -104,16 +106,22 @@ export function buildFishing(town,area,{box,mesh,column,point,sign}){
    target.set(sx+rand(-2.6,3.2),.09,sz-rand(6,10));startAt.copy(tipPos);setMode('cast','cast your line','Casting…');
    return;
   }
+  if(mode==='fight'){
+   if(t<reelReady){say('The line is tight. Wait for slack.',.7);return}
+   reels++;reelReady=t+.75;
+   if(reels===reelGoal){buildFish(pick);fish.visible=true;setMode('land','lift the catch','Lifting the catch…');land();return}
+   say('Line gained · '+reels+' / '+reelGoal,1);return;
+  }
   if(mode==='wait'){say('Too early. Reel in and wait for the float to dip.');startAt.copy(bobberAt);setMode('retrieve','cast your line','Reeling in…');return}
-  if(mode==='bite'){setMode('fight','cast your line','Reeling in…');fightFor=rand(2.4,3.8);startAt.copy(bobberAt);say('Got it! Keep the rod up.',2);ripple(bobberAt,2.4);return}
+  if(mode==='bite'){reels=0;reelReady=.8;reelGoal=pick[1]>=3?4:3;setMode('fight','reel in');startAt.copy(bobberAt);say('Hook set! Reel when the line goes slack.',2);ripple(bobberAt,2.4);return}
  }
- function begin(){setMode('ready','cast your line');tilt=1.0;bend=0;rod.visible=true;line.visible=true;bobber.visible=false;fish.visible=false;group.visible=true;say('Take a seat by the water. Press Space to cast.',3.2)}
+ function begin(){setMode('ready','cast your line');tilt=1.0;bend=0;rod.visible=true;line.visible=true;bobber.visible=false;fish.visible=false;group.visible=true;say((town.touch?'Tap the prompt':'Press Space')+' to cast. Move to stand up.',3.2)}
  function end(){
   mode='off';group.visible=false;rod.visible=false;bobber.visible=false;fish.visible=false;spot.action='sit down and fish';spot.notice=undefined;toast.style.display='none';
  }
  async function land(){
   const ok=pick[0]!=='old boot';
-  try{if(ok){await changeCreekStay('fish');caught++}}catch(e){say(e.message,3)}
+  try{if(ok){await changeCreekStay('fish');caught++}}catch(e){say(e.message,3);return}
   say(ok?'You landed a '+pick[0]+' ('+pick[1].toFixed(1)+' lb). +4 coins':'Only an old boot. Better luck on the next cast.',3.4);
  }
  function update(dt){
@@ -133,6 +141,12 @@ export function buildFishing(town,area,{box,mesh,column,point,sign}){
   // Rod pose: swing for the cast, flex for a bite or a fighting fish.
   let wantTilt=1.0,wantBend=.05;
   if(mode==='cast'){wantTilt=t<.4?.3:1.35;wantBend=t<.4?-.1:.5}
+  if(mode==='fight'){
+   if(t<reelReady){say('The line is tight. Wait for slack.',.7);return}
+   reels++;reelReady=t+.75;
+   if(reels===reelGoal){buildFish(pick);fish.visible=true;setMode('land','lift the catch','Lifting the catch…');land();return}
+   say('Line gained · '+reels+' / '+reelGoal,1);return;
+  }
   if(mode==='wait'){wantBend=.07+.02*Math.sin(clock*1.7);wantTilt=.95}
   if(mode==='bite'){wantBend=.35+.18*Math.sin(clock*22);wantTilt=.9}
   if(mode==='fight'){wantBend=.85+.25*Math.sin(clock*9);wantTilt=.7+.1*Math.sin(clock*5)}
@@ -154,17 +168,19 @@ export function buildFishing(town,area,{box,mesh,column,point,sign}){
   }else if(mode==='wait'){
    bobberAt.copy(target);bob(target,.012*Math.sin(clock*2.4));
    if(t>nibble&&t<biteAt-.4){ripple(target,.7);nibble+=rand(1.3,2.6);bobber.position.y-=.03}
-   if(t>=biteAt){setMode('bite','set the hook!','Fish on! Press Space now!');biteEnd=1.7;pick=choose();say('A bite! Set the hook!',1.6);ripple(target,1.8)}
+   if(t>=biteAt){setMode('bite','set the hook!',town.touch?'Fish on! Tap to hook!':'Fish on! Press Space!');biteEnd=1.7;pick=choose();say('A bite! Set the hook!',1.6);ripple(target,1.8)}
   }else if(mode==='bite'){
    bobberAt.copy(target);bob(target,-.07+.03*Math.sin(clock*30));
    if(Math.floor(t*6)!==Math.floor((t-dt)*6))ripple(target,1.1);
    if(t>biteEnd){say('It slipped away. Cast again.');startAt.copy(bobberAt);setMode('retrieve','cast your line','Reeling in…')}
   }else if(mode==='fight'){
-   const u=Math.min(1,t/fightFor),pull=u*u*(3-2*u);
+   if(t>reelReady+3.5){say('The hook came loose. Try another cast.');startAt.copy(bobberAt);setMode('retrieve','retrieve the line','Reeling in…');return}
+   spot.notice=t<reelReady?'Fish pulling · hold steady':(town.touch?'Tap to reel':'Space to reel')+' · '+reels+'/'+reelGoal;
+   const u=(reels+Math.min(.75,t*.15))/reelGoal,pull=u*u*(3-2*u);
    bobberAt.lerpVectors(startAt,tmp.set(sx+.1,.09,sz-1.7),pull);
    bobberAt.x+=Math.sin(clock*7)*(1-pull)*1.1;bobberAt.z+=Math.cos(clock*5)*(1-pull)*.6;
    bob(bobberAt,-.02);if(Math.floor(t*5)!==Math.floor((t-dt)*5))ripple(bobberAt,1.5);
-   if(u>=1){buildFish(pick);fish.visible=true;setMode('land','cast your line','Lifting it out…');land()}
+
   }else if(mode==='land'){
    const u=Math.min(1,t/2.6);
    bobberAt.copy(tipPos).y-=.3;bobber.position.copy(bobberAt);

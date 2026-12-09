@@ -1,5 +1,5 @@
 import {merchants,creekGoods} from './willow-directory.js';
-import {creekExperience} from './creek-experiences.js?v=wc3';
+import {creekExperience} from './creek-experiences.js?v=creekpolish1';
 import {setupCaddie} from './caddie-job.js';
 import {setupService} from './grille-service.js';
 import {meals} from './meals.js?v=wc3';
@@ -19,7 +19,7 @@ import {syncMarketGear} from './market-visuals.js?v=marker1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=circle4';
+import {Town} from './town.js?v=creekpolish1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -109,7 +109,7 @@ const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel)
 let boutique=false,ballsOnly=false,creekStore=null;
 const town=new Town(game.golfer,action=>{
  creekStore=null;
- if(action.startsWith('creek:'))return creekExperience(town,action.slice(6),renderGear);
+ if(action.startsWith('creek:'))return creekExperience(town,action.slice(6),renderGear,sound);
  if(action.startsWith('brand:')){
   const id=action.slice(6),brand=merchants.find(m=>m.id===id)?.brand||creekGoods.find(i=>i.store===id)?.brand;
   creekStore={id,brand};boutique=ballsOnly=false;

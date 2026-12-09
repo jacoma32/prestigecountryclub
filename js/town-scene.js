@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js?v=circle4';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=creekpolish1';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';

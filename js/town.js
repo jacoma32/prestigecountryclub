@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=circle4';
+import {buildTown} from './town-scene.js?v=creekpolish1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -382,7 +382,7 @@ export class Town {
   const forward=v(Math.sin(this.heading),0,Math.cos(this.heading));
   const target=v(pos.x,1.25+floor,pos.z).addScaledVector(forward,.85);
   const eye=v(pos.x,floor+(this.driving?4.3:3.15),pos.z).addScaledVector(forward,this.driving?-7:-4.9);
-  if(a.id==='outside'&&pos.x>143&&pos.x<245){eye.z=T.MathUtils.clamp(eye.z,12.4,23.6);eye.y=Math.min(eye.y,5.7)}
+  if(a.id==='outside'&&eye.x>139&&eye.x<249){eye.z=T.MathUtils.clamp(eye.z,12.4,23.6);eye.y=Math.min(eye.y,5.7)}
   if(a.id!=='outside'){
    eye.x=T.MathUtils.clamp(eye.x,a.bounds[0]+.12,a.bounds[1]-.12);
    eye.z=T.MathUtils.clamp(eye.z,a.bounds[2]+.12,a.bounds[3]-.12);
@@ -395,7 +395,7 @@ export class Town {
    if(this.driving)this.park();else this.board()
   }};
   const stand={x:pos.x,z:pos.z,y:1.6,action:'stand up',run:()=>{this.seat=null}};
-  const points=this.seat?[stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
+  const points=this.seat?[this.seatedAction?.() || stand]:this.driving?[car]:a===this.areas.outside?[...a.points,car]:a.points;
   this.near=null;let best=3.15;
   for(const p of points){if(p.serviceKey&&!this.service?.available(p.serviceKey))continue;if(p.notice&&a.id==='grille'&&this.service?.available('table1'))continue;if(a.escort&&p===a.checkIn)continue;const dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<best&&dist<=(p.range??3.15)){this.near=p;best=dist}}
   const hint=this.hint;hint.hidden=!this.near||blocked;

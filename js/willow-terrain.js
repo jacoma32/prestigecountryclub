@@ -86,12 +86,12 @@ function portal(group,faceDir){
  const axis=hillRegion.axis,west=faceDir<0,outer=west?140:248,centre=west?141.1:246.9,probe=west?141.5:244.5;
  const stone=new T.MeshStandardMaterial({color:0xcfc3a5,roughness:.95}),dressed=new T.MeshStandardMaterial({color:0xe3d9bf,roughness:.9});
  const shape=new T.Shape(),reach=21;
- shape.moveTo(-reach,0);shape.lineTo(reach,0);
- for(let d=reach;d>=-reach;d-=1)shape.lineTo(d,Math.max(.35,hillHeight(probe,axis+d)+.5));
+ // Trace the opening as a notch. A hole touching the outside edge triangulates
+ // inconsistently and can put a face across the road.
+ shape.moveTo(-reach,0);shape.lineTo(-6.9,0);shape.lineTo(-6.9,4.3);
+ shape.absellipse(0,4.3,6.9,3.7,Math.PI,0,true);shape.lineTo(6.9,0);shape.lineTo(reach,0);
+ for(let d=reach;d>=-reach;d--)shape.lineTo(d,Math.max(.35,hillHeight(probe,axis+d)+.5));
  shape.closePath();
- const hole=new T.Path();
- hole.moveTo(6.9,0);hole.lineTo(6.9,4.3);hole.absellipse(0,4.3,6.9,3.7,0,Math.PI,false);hole.lineTo(-6.9,0);hole.closePath();
- shape.holes.push(hole);
  const face=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:1.4,bevelEnabled:false}),stone);
  face.rotation.y=-Math.PI/2;face.position.set(west?outer+1.4:outer,0,axis);face.castShadow=face.receiveShadow=true;group.add(face);
  // Dressed voussoir band around the opening and a keystone.
@@ -139,13 +139,10 @@ function tunnel(group,H){
   box(cx,.13,axis+side*5.5,len,.16,1.3,'#9a9d94');
   box(cx,.215,axis+side*4.95,len,.02,.12,'#dbc47a');
   const edge=mesh(new T.PlaneGeometry(len,.14),'#f1ede0',cx,.098,axis+side*4.9);edge.rotation.x=-Math.PI/2;
-  for(const off of [-.16,.16]){const c=mesh(new T.PlaneGeometry(len,.09),'#e0b94a',cx,.099,axis+off);c.rotation.x=-Math.PI/2}
  }
- for(let x=145;x<243;x+=5)for(const side of [-1,1])box(x,.11,axis+side*2.6,.2,.04,.2,'#f6d56a');
- for(let x=146;x<242;x+=14){
-  const arrow=mesh(new T.PlaneGeometry(2.6,.7),'#f1ede0',x,.1,axis+2.6);arrow.rotation.x=-Math.PI/2;
-  const arrow2=mesh(new T.PlaneGeometry(2.6,.7),'#f1ede0',x+7,.1,axis-2.6);arrow2.rotation.x=-Math.PI/2;
- }
+ for(const off of [-.16,.16]){const c=mesh(new T.PlaneGeometry(len,.09),'#e0b94a',cx,.099,axis+off);c.rotation.x=-Math.PI/2}
+ for(let x=145;x<243;x+=5)for(const side of [-1,1])box(x,.11,axis+side*.17,.12,.025,.12,'#f6d56a');
+ // Reflectors mark the centre seam, leaving both travel lanes clear.
  // Emergency exits and fire points.
  const green=new T.MeshBasicMaterial({color:0x6bf09c});
  for(let x=170;x<=218;x+=24)for(const side of [-1,1]){
@@ -155,13 +152,12 @@ function tunnel(group,H){
   box(x+2,1.4,axis+side*6.3,.5,.8,.14,'#b83b32');
  }
  // Overhead sign at the boundary between the two towns.
- const c=document.createElement('canvas');c.width=1024;c.height=200;const g=c.getContext('2d');
- g.fillStyle='#1d4a3a';g.fillRect(0,0,1024,200);g.strokeStyle='#e9dcae';g.lineWidth=8;g.strokeRect(10,10,1004,180);
- g.fillStyle='#fff6d8';g.font='bold 54px Georgia';g.textAlign='center';g.textBaseline='middle';
- g.fillText('← PRESTIGE VILLAGE',265,100,470);g.fillText('WILLOW CREEK →',765,100,470);
- g.fillRect(509,28,6,144);
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
  for(const dir of [-1,1]){
+  const c=document.createElement('canvas');c.width=768;c.height=144;const g=c.getContext('2d');
+  g.fillStyle='#1d4a3a';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#decba1';g.lineWidth=5;g.strokeRect(8,8,752,128);
+  g.fillStyle='#fff8e2';g.textAlign='center';g.font='bold 24px sans-serif';g.fillText('CREEK HIGHWAY   •   STRAIGHT AHEAD',384,46);
+  g.font='bold 53px Georgia';g.fillText(dir<0?'Willow Creek':'Prestige Village',384,107);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
   const board=new T.Mesh(new T.PlaneGeometry(7.2,1.4),new T.MeshBasicMaterial({map:tex,side:T.FrontSide}));
   board.position.set(cx+dir*.12,6.6,axis);board.rotation.y=dir>0?Math.PI/2:-Math.PI/2;group.add(board);
  }

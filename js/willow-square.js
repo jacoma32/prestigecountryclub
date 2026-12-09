@@ -103,8 +103,15 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  // Open belfry with a bell, then the spire.
  for(const sx of [-1,1])for(const sz of [-1,1])box(cx+sx*2.2,18.1,cz+sz*2.2,.5,2.5,.5,stoneHex);
  box(cx,19.4,cz,5.6,.35,5.6,stoneHex);
- for(const s of [-1,1]){box(cx+s*2.24,18.1,cz,.08,2.1,3.4,'#1f2a27');box(cx,18.1,cz+s*2.24,3.4,2.1,.08,'#1f2a27')}
- column(cx,17.9,cz,.5,.9,'#b8995b',.78);
+ // An open lantern lets the bronze bell silhouette read from the street.
+ box(cx,16.82,cz,5.25,.28,5.25,'#453d34');
+ box(cx,18.98,cz,3.8,.26,.34,'oak');
+ const yoke=new T.Group();yoke.position.set(cx,18.92,cz);area.group.add(yoke);
+ const profile=[[.01,-1.7],[.94,-1.7],[.97,-1.57],[.75,-1.39],[.53,-.98],[.45,-.48],[.28,-.34],[.12,-.29]];
+ const bell=mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32),'#ad8448',0,0,0);yoke.add(bell);
+ const clapper=mesh(new T.SphereGeometry(.18,12,8),'#43382e',0,-1.78,0);yoke.add(clapper);
+ let strike=-10;town.ringBell=()=>{strike=town.time};
+ (town.hooks??=[]).push(()=>{const elapsed=town.time-strike;if(elapsed<3)yoke.rotation.z=.52*Math.sin(elapsed*10)*Math.exp(-elapsed*1.8);else yoke.rotation.z=0});
  const spire=mesh(new T.ConeGeometry(1,1,4),'slate',cx,22.2,cz);spire.rotation.y=Math.PI/4;spire.scale.set(3.9,5.4,3.9);
  column(cx,25.4,cz,.05,1.6,'#b8995b');mesh(new T.SphereGeometry(.2,10,8),'#b8995b',cx,26.3,cz);box(cx+.5,26,cz,.9,.35,.04,'#213e31');
 

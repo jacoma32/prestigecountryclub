@@ -4,9 +4,9 @@ import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=circle4';
 import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
 import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
-import {buildClockSquare,sideBench} from './willow-square.js?v=circle4';
-import {buildHighway} from './willow-terrain.js?v=wc3';
-import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=wc3';
+import {buildClockSquare,sideBench} from './willow-square.js?v=creekpolish1';
+import {buildHighway} from './willow-terrain.js?v=creekpolish1';
+import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=creekpolish1';
 import {furnishHotel} from './willow-hotel.js?v=wc3';
 import {dressShop} from './willow-interiors.js?v=wc3';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
@@ -128,6 +128,9 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  function storefront(id,name,x,z,i,civic){
   const hotel=id==='willowInn',w=civic?19:16,d=civic?14:10,h=hotel?7.1:civic?5:3.9,front=z+d/2;
   const wall=finishes[i%4],ink=inks[i%4];
+  const stock=brandedGear.filter(item=>item.brand===name);
+  const department=civic?id:boardFor(stock);
+  const specialty={club:'Club fitting',polo:'Golf apparel',bag:'Tour bags',balls:'Golf balls',willowDining:'Seasonal dining',willowInn:'Guest reception',riverGear:'Trail supplies',millGoods:'Village goods'}[department];
   (area.mapBuildings??=[]).push({id,x,z,w,d});
   box(x,h/2,z-d/2,w,h,.20,wall);
   for(const side of [-1,1]){
@@ -148,9 +151,25 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
     box(wx+dir*ww/2,1.88,front+.03,.12,2.08,.31,ink);
     box(wx,1.88+dir*.98,front+.03,ww,.10,.31,ink);
    }
-   for(const frac of [-.26,.08,.29]){
-    box(wx+ww*frac,1.55,front-.28,.37,.68,.23,civic?'#c1af90':ink);
-    box(wx+ww*frac,1.95,front-.28,.22,.15,.22,'#d7cdb6');
+   // Stage each display between its painted backdrop and the glazing.
+   const shelf=front-.19;
+   box(wx,1.17,shelf,ww-.26,.09,.34,'oak');
+   for(const [j,frac] of [-.28,0,.28].entries()){
+    const px=wx+ww*frac,col=civic?ink:palette(name)[j];
+    if(department==='club'){
+     column(px,1.75,shelf,.024,1.1,'#c7cbcc').rotation.z=-.15;
+     box(px+.14,1.22,shelf,.31,.15,.17,ink).rotation.z=.15;
+    }else if(department==='balls'){
+     for(let k=0;k<3;k++)mesh(new T.SphereGeometry(.095,12,8),k===2?'#e4da71':'#fff9e6',px+k*.11,1.32+(k===1?.14:0),shelf);
+    }else if(department==='polo'){
+     box(px,1.72,shelf,.45,.66,.12,col);
+     for(const side of [-1,1])box(px+side*.26,1.93,shelf,.2,.22,.12,col).rotation.z=side*.38;
+    }else if(department==='bag'){
+     column(px,1.63,shelf,.17,.78,col,.22).rotation.z=-.1;
+     for(let k=0;k<3;k++)column(px+(k-1)*.09,2.1,shelf,.022,.3+k*.06,'#c4c8c2');
+    }else{
+     box(px,1.43,shelf,.42,.42,.19,col);box(px,1.66,shelf,.44,.05,.2,'#cba770');
+    }
    }
    const glass=mesh(new T.PlaneGeometry(ww-.06,1.94),ink,wx,1.88,front+.14);
    glass.material=windowGlass;
@@ -161,8 +180,8 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
    // Lit shop interior behind the glass, gilt lettering on the pane, shutters and a flower box.
    const back=mesh(new T.PlaneGeometry(ww-.1,1.9),'#ffffff',wx,1.88,front-.40);
    back.material=new T.MeshBasicMaterial({map:windowBackdrop(id,civic?['#526746','#854737','#8abfc9','#d9c28a']:palette(name),ink),toneMapped:false});
-   const gild=mesh(new T.PlaneGeometry(ww*.78,ww*.39),'#ffffff',wx,2.0,front+.17);
-   gild.material=new T.MeshBasicMaterial({map:glassLettering(civic&&!hotel?name:name,side<0?(civic?'Welcome':'Pro Shop'):(civic?'Open daily':'Est. 1926')),transparent:true,depthWrite:false,toneMapped:false});
+   if(side<0||civic){const gild=mesh(new T.PlaneGeometry(ww*.78,ww*.39),'#ffffff',wx,2.0,front+.17);
+   gild.material=new T.MeshBasicMaterial({map:glassLettering(name,side<0?specialty:'Open daily'),transparent:true,depthWrite:false,toneMapped:false});}
    for(const dir of [-1,1]){
     box(wx+dir*(ww/2+.38),1.9,front+.08,.56,2.1,.1,ink);
     for(let slat=0;slat<9;slat++)box(wx+dir*(ww/2+.38),.95+slat*.23,front+.15,.5,.035,.04,'#e9e1cf');
@@ -177,6 +196,10 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
     mesh(new T.CircleGeometry(stripeW/2,10,Math.PI,Math.PI),col,sx,2.97,front+1.36);
    }
    if(hotel)for(let dx=0;dx<3;dx++)box(x+side*(1.6+dx*2.8),5.62,front+.10,1.65,1.55,.16,'#739298');
+  }
+  box(x,h-.16,front+.17,w+.32,.16,.4,ink);
+  for(const side of [-1,1]){
+   const px=x+side*1.3;box(px,2.18,front+.26,.19,.40,.18,'#f6d8a1');box(px,2.42,front+.26,.28,.08,.25,ink);
   }
   if(!civic){
    const badge=mesh(new T.PlaneGeometry(3.2,1),ink,x+w*.30,1.9,front+.21);
