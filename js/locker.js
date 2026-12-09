@@ -1,5 +1,5 @@
 import {creekGear} from './willow-directory.js';
-import {mealRefund,meals,menus} from './meals.js?v=creekstreets2';
+import {mealRefund,meals,menus} from './meals.js?v=wc2';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
@@ -237,7 +237,9 @@ export function saveDesign(id){
 }
 
 export const deliveryFee=5;
-export const phoneGear=catalog.filter(i=>i.brand&&i.brand!=='PCC'&&i.brand!=='Member Studio'&&!/-(yellow|pink)$/.test(i.id)&&i.price>0);
+// Willow Creek stock is listed on the phone but can only be bought in town.
+export const phoneCreek=catalog.filter(i=>i.store&&i.brand&&i.price>0);
+export const phoneGear=catalog.filter(i=>!i.store&&i.brand&&i.brand!=='PCC'&&i.brand!=='Member Studio'&&!/-(yellow|pink)$/.test(i.id)&&i.price>0);
 export function buyPhone(){return update(w=>{
  if(w.phone)return false;
  if(w.credits<5000)throw Error('The phone costs 5,000 coins.');

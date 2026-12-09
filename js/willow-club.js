@@ -108,11 +108,11 @@ export function furnishClub(town,H,v){
  for(const [x,rot] of [[-17.8,Math.PI/2],[17.8,-Math.PI/2]])crestPlane(g,2.5,x,2.3,-1,{y:rot});
  paintedSign(g,'club',0,2.45,-14.2,8.4,'Willow Creek Country Club');
  // Starter desk.
- counter(0,-7,'Willow Creek Country Club','start a Willow Creek round',()=>town.action('willowCourses'));
- person(2.6,-8.6,'Morgan',['River Bends has the most water. Heron Bluffs has the strongest wind. Mill Meadow rewards a careful approach.','The tee-off bay is behind the right-hand arch whenever you are ready.']);
+ counter(0,-7,'Start your round','start a Willow Creek round',()=>town.action('willowCourses'));
+ person(2.6,-8.6,'Morgan',['River Bends has the most water. Heron Bluffs has the strongest wind. Mill Meadow rewards a careful approach.','Pick your course at the desk and your round begins right there.']);
  // Driving range: three hitting bays facing a painted fairway.
  canvasPlane(g,12.6,2.6,1024,210,(c,w,h)=>fairwayView(c,w,h,'range'),-11,1.95,-14.24);
- sign('DRIVING RANGE',-11,3.42,-14.2,3.6);
+ sign('PRACTICE RANGE',-11,3.42,-14.2,3.6);
  for(const x of [-14.5,-11,-7.5]){
   box(x,.06,-11.4,2.5,.12,2.9,'#2f6a45');box(x,.13,-11.6,.5,.02,.5,'#fff7df');
  }
@@ -120,27 +120,27 @@ export function furnishClub(town,H,v){
  box(-11,.55,-9.2,10.9,1.1,.12,'#c9bd9f');box(-11,1.18,-9.2,11.1,.07,.2,'oak');
  addRangeDecor(g,[-4.5,0,-6.3],[-16.3,0,-6.2]);
  a.blocks.push([-5.55,-3.2,-7.1,-5.5]);
- point(-11,-7.9,'hit balls at the driving range',()=>town.action('range'));
+ sign('PRACTICE RANGE',-11,1.75,-9.1,2.9);
+ for(const x of [-14.5,-11,-7.5])point(x,-8.1,'visit the practice range',()=>town.action('range'));
  point(-16.2,-4.4,'drive the range ball picker',()=>town.action('picker'));
- person(-4.4,-9.8,'Dale',['Three bays are open. Hit a few before you head to the first tee.']);
+ person(-4.4,-9.8,'Dale',['Three bays are open. Stand at any mat and press Space to start hitting balls.']);
  // Creek Café.
- counter(-12,-1.6,'CREEK CAFÉ','order from the café',()=>town.action('market:food'));
+ counter(-12,-1.6,'CREEK CAFÉ','see the café menu',()=>town.action('dine:creekCafe'));
  box(-12,1.25,-2.9,2.8,.18,.45,'#b79f78');box(-12.6,1.45,-2.9,.5,.4,.4,'#43484a');box(-11.5,1.4,-2.9,.9,.3,.5,'#a8aeab');
  box(-10.2,1.48,-1.6,1.1,.52,.56,'#8e9a98');box(-10.2,1.74,-1.6,1.2,.05,.62,'#e5dfc9');
  for(const x of [-14.3,-9.7]){column(x,.52,-0.55,.2,.07,'#53473d');column(x,.26,-0.55,.04,.52,'#53473d')}
  table(-15,3.6);table(-9,3.6);table(-12,8.2);
- person(-12,-3.6,'Jules',['Fresh lemonade, iced tea and sandwiches are at the counter. A snack can power up your next round.']);
+ person(-12,-3.6,'Jules',['Fresh coffee, donuts and pastries are at the counter. Coffee, donuts and little treats are all on the menu, and each one gives you a boost on your next round.']);
  // Lounge on the right-hand side, clear of the stairs.
  couch(6,-2);couch(6,3.5);box(6,.3,.7,1.6,.6,1.1,'oak',true);
- // Tee-off departures: archway, carts and a painted first-tee view.
- canvasPlane(g,8.4,2.7,1024,330,(c,w,h)=>fairwayView(c,w,h,'tee'),12,1.8,-14.24);
- for(const x of [8,16]){box(x,1.8,-12.8,.7,3.6,.7,stoneHex,true);box(x,3.55,-12.8,.9,.2,.9,brassHex)}
- box(12,3.62,-12.8,8.9,.5,.7,'#1f4a3a');sign('TEE-OFF DEPARTURES',12,3.62,-12.4,4.8);
- cart(box,column,10,-10.4);cart(box,column,13.6,-10.4,'#d8e5d3');
- point(11.8,-8.7,'depart for the first tee',()=>town.action('willowCourses'));
+ // WCCC outfitter, the club's own shirts and bags.
+ counter(9,-10.6,'WCCC OUTFITTER','shop WCCC shirts and bags',()=>town.action('brand:willowClub'));
+ for(let i=0;i<4;i++){const c=['#2f5b46','#e8dcc3','#27394f','#8da38a'][i];box(5.6+i*1.05,2.2,-13.5,.9,.95,.12,c);box(5.6+i*1.05,2.75,-13.5,.14,.2,.14,'#b8995b')}
+ for(let i=0;i<3;i++){column(12.4+i*.85,1.1,-13.3,.24,1.4,['#2f5b46','#27394f','#d9cfb4'][i],.28);box(12.4+i*.85,1.45,-13.0,.2,.5,.3,'#b8995b')}
+ box(9,.1,-13.35,8.6,.2,.9,'#c9bd9f',true);
  // Staircase to the second floor.
  staircase('UPSTAIRS TERRACE',()=>town.moveTo(town.areas.willowClubUpper,0,4,Math.PI));
- person(2,-4.8,'Lee',['Welcome to Willow Creek. The café is on the left and the range bays are behind it.']);
+ person(2,-4.8,'Lee',['Welcome to Willow Creek. The café is on the left and the range bays are behind it. The WCCC outfitter is on the right.']);
  // Second floor: terrace lounge.
  room('willowClubUpper','Willow Creek · Upper Terrace',[-9,9,-7,7]);
  const up=town.areas.willowClubUpper,ug=up.group;
@@ -157,7 +157,7 @@ export function furnishClub(town,H,v){
   box(s*8.7,.55,3,.7,1.1,3.2,'oak',true);box(s*8.7,1.6,3,.5,1.2,3,'#7fa09f');
   for(let k=0;k<3;k++){column(s*8.7,1.25,1.9+k*1.1,.16,.34,'#d6b04f',.1);mesh(new T.SphereGeometry(.13,10,8),'#d6b04f',s*8.7,1.5,1.9+k*1.1)}
  }
- person(-2,-4.4,'Quinn',['The terrace overlooks the whole round. Downstairs, the tee-off arch leads to your cart.']);
+ person(-2,-4.4,'Quinn',['The terrace overlooks the whole round. Downstairs, the starter desk is ready when you are.']);
  point(0,5,'return to the staircase',()=>town.moveTo(town.areas.willowClub,15,3.7,0));
  point(-5,2.2,'sit on the terrace',()=>{town.heading=0;town.seat=new T.Vector3(-4.35,.62,1)});
 }

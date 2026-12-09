@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js?v=willowCentre1';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=wc2';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -532,11 +532,11 @@ export function buildTown(town){
  guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
  buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp});
  const outdoors=area;
- function interior(id,label,w,d,floor){
+ function interior(id,label,w,d,floor,bare=false){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);
   box(0,-.09,0,w,.18,d,floor);box(0,1.8,-d/2,w,3.6,.18,stone);
   for(const s of [-1,1]){box(s*w/2,1.8,0,.16,3.6,d,stone);box(s*w/2,1,0,.24,.12,d,wood)}
-  for(let x=-w/2+2;x<w/2;x+=4){
+  for(let x=-w/2+2;x<w/2&&!bare;x+=4){
    box(x,2.1,-d/2+.13,2.75,1.75,.12,'#829c9c');box(x,2.1,-d/2+.22,.09,1.78,.08,linen);
   }
   area.door=door(0,d/2-.12);

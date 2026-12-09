@@ -35,7 +35,7 @@ const tavern=[
  ['brulee','Vanilla bean crème brûlée',68,{bonus:28}],
  ['pavlova','Summer berry pavlova',65,{read:true,tempo:.38,bonus:10}]
 ];
-export const restaurants={willowDining:'The Mill Kitchen',grille:'Village Grille',tavern:'Prestige Tavern'};
+export const restaurants={creekCafe:'Creek Café',willowDining:'The Mill Kitchen',grille:'Village Grille',tavern:'Prestige Tavern'};
 const dish=([id,name,price,effect])=>{
  const perks=[];
  if(effect.cut)perks.push('Take '+effect.cut+' off your hole score (minimum 1)');
@@ -47,7 +47,17 @@ const dish=([id,name,price,effect])=>{
  return {id:'meal-'+id,name,price,...effect,description:description[0].toUpperCase()+description.slice(1)+'.'};
 };
 const house=shared.map(dish);
-export const menus={willowDining:[...house,...[
+const cafe=[
+ ['Coffee','espresso','Double espresso',14,{tempo:.30}],['Coffee','flatWhite','Flat white',18,{tempo:.34}],['Coffee','cappuccino','Cappuccino with cocoa dust',19,{tempo:.36,bonus:4}],
+ ['Coffee','icedLatte','Vanilla iced latte',22,{tempo:.38,wind:.85}],['Coffee','coldBrew','Slow-steeped cold brew',20,{tempo:.32}],['Coffee','chai','Spiced chai latte',21,{wind:.6}],
+ ['Coffee','cocoa','Hot chocolate with whipped cream',20,{bonus:8,wind:.8}],
+ ['Donuts','glazed','Classic glazed donut',10,{bonus:6}],['Donuts','mapleDonut','Maple glazed donut',12,{bonus:8}],['Donuts','cinnamonDonut','Cinnamon sugar donut',11,{bonus:7}],
+ ['Donuts','jamDonut','Raspberry jam donut',13,{bonus:9,tempo:.5}],['Donuts','sprinkleDonut','Chocolate sprinkle donut',12,{bonus:8}],
+ ['Cafe treats','croissant','Almond croissant',17,{tempo:.42}],['Cafe treats','muffin','Blueberry muffin',15,{wind:.7}],['Cafe treats','lemonLoaf','Iced lemon loaf',16,{read:true}],
+ ['Cafe treats','cinnamonRoll','Warm cinnamon roll',19,{bonus:12}],['Cafe treats','cookie','Brown butter chocolate chip cookie',12,{bonus:8,wind:.9}],['Cafe treats','scone','Cream scone with strawberry jam',18,{tempo:.4,bonus:5}],
+ ['Cafe treats','macarons','Box of three macarons',24,{read:true,bonus:6}],['Cafe treats','bananaBread','Toasted banana bread',15,{wind:.65}]
+].map(([section,...rest])=>({...dish(rest),section}));
+export const menus={creekCafe:cafe,willowDining:[...house,...[
  ['riverTrout','Herb-crusted river trout',84,{read:true}],['millBread','Warm mill bread with honey butter',42,{tempo:.45}],['creekPie','Orchard berry pie',65,{bonus:18}],['creekSoup','Roasted squash soup',54,{wind:.35}],
  ['millPolenta','Stone-ground polenta with wild mushrooms',68,{tempo:.42,bonus:6}],['millSalmon','Maple-glazed salmon',96,{wind:.25,read:true}],['millGnocchi','Brown butter sweet potato gnocchi',79,{cut:1}],['millRibs','Cider-braised short ribs',116,{cut:1,bonus:12}],['millCorncake','Sweet corn cakes with pepper relish',58,{tempo:.50,read:true}],['millPudding','Warm maple bread pudding',63,{wind:.6,bonus:14}]
  ].map(dish)],grille:[...house.map(m=>({...m,price:m.price+25})),...grille.map(dish)],tavern:[...house,...tavern.map(dish)]};

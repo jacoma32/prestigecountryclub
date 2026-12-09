@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {paintedSign} from './willow-signs.js?v=signs1';
-import {creekSquare,creekRing} from './willow-directory.js?v=willowCentre1';
+import {creekSquare,creekRing} from './willow-directory.js?v=wc2';
 const stoneHex='#d9ccb2',trimHex='#213e31';
 function disc(mesh,r,color,y,inner=0){
  const m=mesh(inner?new T.RingGeometry(inner,r,96):new T.CircleGeometry(r,96),color,creekSquare[0],y,creekSquare[1]);

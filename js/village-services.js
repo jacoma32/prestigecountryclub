@@ -1,5 +1,5 @@
 import {patterns,shapes,customItem,customShirtPrice,crestURL} from './club-design.js?v=shirt300';
-import {saveDesign} from './locker.js?v=shirt300';
+import {saveDesign} from './locker.js?v=wc2';
 const $=id=>document.getElementById(id);
 function button(text,fn){
  const b=document.createElement('button');b.type='button';b.className='glass';b.textContent=text;b.onclick=fn;return b;

@@ -1,5 +1,5 @@
-import {mealRefund,menus,restaurants,meals} from './meals.js?v=creekstreets2';
-import {wallet,orderMeal,reservedSnack} from './locker.js?v=creekstreets2';
+import {mealRefund,menus,restaurants,meals} from './meals.js?v=wc2';
+import {wallet,orderMeal,reservedSnack} from './locker.js?v=wc2';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
 
 export function openDining(town,venue,refresh){
@@ -15,7 +15,8 @@ export function openDining(town,venue,refresh){
   selected=null;order.hidden=back.hidden=true;list.hidden=false;list.replaceChildren();
   message('Choose a dish. Its power can be used once, on one solo hole.');
   entries.forEach((dish,i)=>{
-   if(i===0||i===10){
+   if(dish.section){if(i===0||entries[i-1].section!==dish.section){const heading=document.createElement('h3');heading.textContent=dish.section;list.append(heading)}}
+   else if(i===0||i===10){
     const heading=document.createElement('h3');heading.textContent=i?'House specialties':'Club favorites';list.append(heading);
    }
    const card=document.createElement('button'),title=document.createElement('strong'),price=document.createElement('b'),detail=document.createElement('small');

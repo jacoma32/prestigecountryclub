@@ -78,6 +78,26 @@ export function bindDeveloperTools(onModeChange){
     });
   };
   off.onclick=()=>run(off,async()=>{await developerRequest('disable');show(false);onModeChange(false);status.textContent='Developer mode is off.';});
+  // Sends every shop item in batches of 50, the most one request may carry.
+  byId('giftAllItems').onclick=event=>{
+    const name=gift.elements.username;
+    if(!name.reportValidity())return;
+    run(event.currentTarget,async()=>{
+      const ids=brandedGear.map(item=>item.id),coins=Number(gift.elements.coins.value)||100;
+      let sent=0;
+      try{
+        for(let i=0;i<ids.length;i+=50){
+          status.textContent='Sending items '+(i+1)+' to '+Math.min(i+50,ids.length)+' of '+ids.length+'…';
+          await developerRequest('gift',{username:name.value,kind:'item',coins,items:ids.slice(i,i+50),id:crypto.randomUUID()});
+          sent=Math.min(i+50,ids.length);
+        }
+      }catch(error){
+        if(sent)error.message='Sent '+sent+' of '+ids.length+' items, then: '+error.message;
+        throw error;
+      }
+      status.textContent='Gifted all '+ids.length+' items to '+name.value+'.';
+    });
+  };
   let pendingGift;
   gift.onsubmit=event=>{
     event.preventDefault();

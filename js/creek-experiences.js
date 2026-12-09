@@ -1,4 +1,4 @@
-import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=marker1';
+import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=wc2';
 export function creekExperience(town,action,refresh){
  const dialog=document.getElementById('villageDialog'),body=document.getElementById('villageBody');
  function open(title,copy){town.speak(title,copy)}
@@ -56,7 +56,7 @@ export function creekExperience(town,action,refresh){
   body.append(note);return;
  }
  if(action==='hotel'){
-  open('Riverstone Hotel',info.booked?'Room 201 is yours. Its door is behind reception.':'A private suite costs 35 coins for one stay. Keep your key until checkout.');
+  open('Riverstone Hotel',info.booked?'Room 201 is yours. Take the staircase to the second floor.':'A private suite costs 35 coins for one stay. Keep your key until checkout.');
   choice(info.booked?'Check out':'Book room 201 · 35 coins',async()=>{await save(info.booked?'checkout':'book');dialog.close();open('Reception',info.booked?'Thank you for staying.':'Your suite is ready. Look for room 201.')});
  }else if(action==='suite'){
   if(!info.booked)return open('Room 201','Pick up your room key at reception.');

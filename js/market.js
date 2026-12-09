@@ -1,6 +1,6 @@
 import {foodPower,powers} from './food-powers.js';
 import {marketGoods,marketStock,shelves,foodShape,courseOf} from './market-catalog.js?v=greenwalk1';
-import {wallet,changeMarket} from './locker.js?v=phone1';
+import {wallet,changeMarket} from './locker.js?v=wc2';
 import {productPicture} from './market-pictures.js';
 export function openMarket(town,section,refresh,inline){
  const shelf=section==='pouch'?'Market purchases':section==='home'?'Postcard display':section==='picnic'?'Picnic bag':(shelves[section]||'Village Market');

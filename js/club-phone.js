@@ -2,7 +2,7 @@ import {clubhouseFeed} from './clubhouse-feed.js?v=starterreplays2';
 import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
-import {phoneGear,deliveryFee,deliverItem,buyPhone} from './locker.js?v=phone1';
+import {phoneGear,phoneCreek,deliveryFee,deliverItem,buyPhone} from './locker.js?v=wc2';
 import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
 import {postcard} from './market-visuals.js?v=phone1';
 import {foodPower,powers} from './food-powers.js';
@@ -67,15 +67,15 @@ export function setupPhone({town,game,renderer,page,save,username,refresh}){
   if(app==='Scorebook')scores(false);if(app==='Camera')await camera();
  }
  function shop(){
-  const store=ui.select([['market','Village Market'],['gear','Prestige Pro Shop']]),items=ui.select([]),summary=ui.text('');
+  const store=ui.select([['market','Village Market'],['gear','Prestige Pro Shop'],['creek','Willow Creek']]),items=ui.select([]),summary=ui.text('');
   store.setAttribute('aria-label','Choose a shop');items.setAttribute('aria-label','Choose an item');
-  const goods=()=>store.value==='gear'?phoneGear:marketGoods;
+  const goods=()=>store.value==='gear'?phoneGear:store.value==='creek'?phoneCreek:marketGoods;
   const stock=()=>save.state.wallet||{};
-  function available(i){return store.value==='gear'?!stock().owned?.includes(i.id):(!stock().market?.counts?.[i.id]||i.slot==='food')&&(i.slot!=='card'||stock().market?.finished?.includes(i.id))}
-  function fill(){items.replaceChildren();for(const i of goods().filter(available))items.add(new Option((store.value==='gear'?i.brand+' ':'')+i.name+' · '+i.price+' coins',i.id));price()}
-  function price(){const i=goods().find(x=>x.id===items.value);summary.textContent=i?i.price+' coins + '+deliveryFee+' delivery = '+(i.price+deliveryFee)+' coins. Balance: '+(stock().credits||0)+(i.slot==='food'?' · '+powers[foodPower(i.id)].description:''):'No available products.';order.disabled=!i||busy}
+  function available(i){if(store.value==='creek')return true;return store.value==='gear'?!stock().owned?.includes(i.id):(!stock().market?.counts?.[i.id]||i.slot==='food')&&(i.slot!=='card'||stock().market?.finished?.includes(i.id))}
+  function fill(){items.replaceChildren();for(const i of goods().filter(available))items.add(new Option((store.value==='gear'||store.value==='creek'?i.brand+' ':'')+i.name+' · '+i.price+' coins',i.id));price()}
+  function price(){const i=goods().find(x=>x.id===items.value);if(typeof order!=='undefined'){order.disabled=store.value==='creek'||!i;order.textContent=store.value==='creek'?'Buy in Willow Creek':'Order for locker delivery'}if(store.value==='creek'){summary.textContent=i?'Buy in Willow Creek. '+i.name+' is sold in town for '+i.price+' coins.':'';return}summary.textContent=i?i.price+' coins + '+deliveryFee+' delivery = '+(i.price+deliveryFee)+' coins. Balance: '+(stock().credits||0)+(i.slot==='food'?' · '+powers[foodPower(i.id)].description:''):'No available products.';order.disabled=!i||busy}
   const order=ui.button('Order for locker delivery',async()=>{
-   if(busy||driving())return;busy=true;order.disabled=true;
+   if(busy||driving()||store.value==='creek')return;busy=true;order.disabled=true;
    try{await deliverItem(store.value,items.value);refresh();notice.textContent='Delivered to your locker.'}finally{busy=false;fill()}
   });store.onchange=fill;items.onchange=price;fill();
  }
