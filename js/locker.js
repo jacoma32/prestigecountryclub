@@ -136,14 +136,14 @@ export function saveCustomMarker(art,name){
 export function useCustomMarker(on){
  return update(w=>{const m=marketStock(w);if(!m.custom)throw Error('Draw a marker first.');m.selected.marker=on?'custom':null});
 }
-function update(change){
+function update(change,label){
  const cloud = playerSave();
  if (cloud) return cloud.update(save => {
   const state = normalizeWallet(save.wallet, () => undefined);
   const result = change(state);
   save.wallet = state;
   return result;
- });
+ },label);
  const commit=()=>{
   const state=wallet(),result=change(state);
   localStorage.setItem(walletKey,JSON.stringify(state));
@@ -171,7 +171,7 @@ export function award(round,hole,shots,finishedCourse,scorecard,par,mini=false){
   if(scorecard){state.scorebook??={};state.scorebook[round]=scorecard}
   state.credits+=credits;
   return credits;
- });
+ },mini?"Mini putting payout":"Golf hole payout");
 }
 export function buy(id){
  return update(state=>{
@@ -179,7 +179,7 @@ export function buy(id){
   if(!item||state.owned.includes(id))return false;
   if(state.credits<item.price)throw Error('Earn more coins on the course.');
   state.credits-=item.price;state.owned.push(id);return true;
- });
+ },"Purchased "+(itemById(id)?.name||"gear"));
 }
 export function wear(id){
  const item=itemById(id);
@@ -273,5 +273,5 @@ export function changeCreekStay(op){
   else if(op==='chime'){const now=Date.now();if(now-(c.lastChime||0)<60000)throw Error('The bell is still ringing. Come back in a minute.');c.lastChime=now;c.chimes=(c.chimes||0)+1;w.credits+=6}
   else if(op==='fish'){c.catchCount=(c.catchCount||0)+1;w.credits+=4}
   else throw Error('Your assignment or booking has changed. Check at the desk.');
- });
+ },({fish:'Fishing payout',pay:'Housekeeping pay',sighting:'Heron survey payout',book:'Hotel stay'})[op]);
 }

@@ -155,6 +155,17 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   bench(cx+side*15,cz-3);bench(cx+side*16,cz+7);
   picnic(cx+side*12,cz+13);picnic(cx+side*13,cz-13);
  }
+ // Open-front banking pavilion on the north lawn. Players approach from the path.
+ const bx=cx+7,bz=cz-19;
+ box(bx,.08,bz,5.8,.16,3.9,stoneHex);
+ box(bx,1.52,bz-1.65,5.6,2.88,.18,'brick');
+ for(const side of [-1,1])column(bx+side*2.55,1.52,bz+1.47,.2,2.88,stoneHex);
+ box(bx,3.02,bz,6.1,.26,4.2,trimHex);box(bx,3.24,bz,5.8,.18,4,'#b8995b');
+ box(bx,.61,bz+.55,4.8,1.06,.78,'oak');box(bx,1.18,bz+.55,5,.12,.96,'marble');
+ sign('WILLOW CREEK BANK',bx,2.83,bz+2.11,5.25);
+ area.blocks.push([bx-2.7,bx+2.7,bz-1.8,bz+1]);
+ person(bx-1.4,bz-.55,'Morgan, the teller',['Welcome to Willow Creek Bank. Step up to the counter to open your account.']);
+ point(bx,bz+1.85,'visit the bank teller',()=>town.action('bank'));
  // Marker Studio pop-up stall on the south side of the island, open to the tower.
  const sz=cz+island-2.4,stall=new T.Group();stall.position.set(cx,0,sz);stall.rotation.y=Math.PI;area.group.add(stall);
  const part=(geo,color,x,y,z)=>{const m=mesh(geo,color,x,y,z);stall.add(m);return m};

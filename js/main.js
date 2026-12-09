@@ -1,3 +1,4 @@
+import {bankPanel,pinGoal} from './creek-bank.js';
 import {merchants,creekGoods} from './willow-directory.js?v=lookout1';
 import {creekExperience} from './creek-experiences.js?v=lookout1';
 import {setupCaddie} from './caddie-job.js';
@@ -109,6 +110,9 @@ const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel)
 let boutique=false,ballsOnly=false,creekStore=null;
 const town=new Town(game.golfer,action=>{
  creekStore=null;
+ if(action==='bank'){
+  town.speak('Willow Creek Bank','');bankPanel($('villageBody'),playerSave(),true,renderGear);return;
+ }
  if(action.startsWith('creek:'))return creekExperience(town,action.slice(6),renderGear,sound);
  if(action.startsWith('brand:')){
   const id=action.slice(6),brand=merchants.find(m=>m.id===id)?.brand||creekGoods.find(i=>i.store===id)?.brand;
@@ -579,7 +583,13 @@ function renderGear(){
     name.append(line);
    }
    card.append(preview,name,action);
-  }list.append(card);gearPreviews.observe(preview);
+  }
+  if(view==='store'&&!owned&&item.price>0){
+   const pin=document.createElement('button');pin.className='glass';pin.textContent='Pin savings goal';
+   pin.onclick=async()=>{pin.disabled=true;try{await pinGoal(playerSave(),{id:item.id,name:[item.brand,item.name].filter(Boolean).join(' '),price:item.price},preview.querySelector('img'));pin.textContent='Goal saved'}catch(e){pin.textContent=e.message}finally{pin.disabled=false}};
+   card.append(pin);
+  }
+  list.append(card);gearPreviews.observe(preview);
  }
 }
 game.onShotSettled=()=>{

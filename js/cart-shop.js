@@ -1,3 +1,4 @@
+import {pinGoal} from './creek-bank.js';
 import * as T from 'three';
 import {buildCart} from './cart-trip.js?v=cartshop1';
 
@@ -26,6 +27,14 @@ function owns(state,key){return key===starter||!!state.garage?.owned?.[key]}
 export function setupGarage(town,game,save,refresh){
  const dialog=document.getElementById('garageDialog'),select=document.getElementById('garageModel'),paint=document.getElementById('garageColor'),button=document.getElementById('garageBuy'),status=document.getElementById('garageStatus');
  for(const m of models)select.add(new Option(m.name,m.id));for(const c of Object.keys(colors))paint.add(new Option(c,c));
+ const pin=document.createElement('button');pin.className='glass';pin.type='button';pin.textContent='Pin savings goal';button.after(pin);
+ pin.onclick=async()=>{
+  if(busy)return;
+  const {model,key,price}=selection(),name=model.name+' · '+paint.value;
+  busy=true;render();
+  try{lastPicture='';picture(model,colors[paint.value]);await pinGoal(save,{id:key,name,price},document.getElementById('garagePreview'));status.textContent=name+' saved as your goal.'}
+  catch(e){status.textContent=e.message}finally{busy=false;render()}
+ };
  let busy=false;
  function equip(){
   const [id,c]=(save.state.garage?.equipped||starter).split(':');
@@ -60,6 +69,7 @@ export function setupGarage(town,game,save,refresh){
   document.getElementById('garageStats').textContent='Speed '+model.speed+'/10 · Control '+model.control+'/10';
   document.getElementById('garageBalance').textContent=(save.state.wallet?.credits||0)+' coins available';
   document.getElementById('garageSwatch').style.backgroundColor=colors[paint.value];
+  pin.hidden=!price;pin.disabled=busy||!price;
   button.textContent=price?'Buy · '+price+' coins':'Owned';
   select.disabled=paint.disabled=busy;button.disabled=busy||!price;
  }
@@ -71,7 +81,7 @@ export function setupGarage(town,game,save,refresh){
    const cost=owns(s,key)?0:(model.price||220);if((s.wallet?.credits||0)<cost)throw Error('You need '+cost+' coins for this cart.');
    if(cost)s.wallet.credits-=cost;
    const garage=s.garage??={};(garage.owned??={})[key]=true;
-  });refresh();status.textContent=model.name+' in '+paint.value+' is in your Locker.'}
+  },"Purchased "+model.name+" · "+paint.value);refresh();status.textContent=model.name+' in '+paint.value+' is in your Locker.'}
   catch(e){status.textContent=e.message}finally{busy=false;render()}
  };
  equip();

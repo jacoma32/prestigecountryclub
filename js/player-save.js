@@ -1,3 +1,4 @@
+import {recordActivity} from './creek-bank.js';
 let save;
 let pending = Promise.resolve();
 
@@ -13,13 +14,15 @@ export async function loadPlayerSave() {
   save = {
     developerUntil: Number(current.developerUntil)||0,
     get state() { return current.state; },
-    update(change) {
+    update(change, activityLabel) {
       const request = pending.then(async () => {
         for (let attempt = 0; attempt < 5; attempt++) {
           current = await read();
           save.developerUntil = Number(current.developerUntil)||0;
           const state = structuredClone(current.state);
           const result = change(state);
+          const delta=(state.wallet?.credits||0)-(current.state.wallet?.credits||0);
+          if(state.bank&&delta)recordActivity(state.bank,activityLabel||(delta>0?'Coins earned':'Coins spent'),delta);
           try {
             current = await playerSaveRequest('save', user.id, { state, revision: current.revision });
             return result;
