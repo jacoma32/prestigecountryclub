@@ -7,7 +7,19 @@ const shopRows=[
  [[286,33],[311,33],[334,33],[355,34],[550,33],[380,70],[442,33]],
  [[286,70],[311,70],[336,70],[360,70],[513,70],[416,70],[442,70]]
 ].flat();
-export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:shopRows[i][0],z:shopRows[i][1]}));
+// Group neighboring doors by what a player is shopping for. Coordinates remain
+// shared by the street scene, map, deliveries and shop entrances.
+const tenants=[
+ 'adidas','Nike','PUMA','FootJoy','Bridgestone','TravisMathew','Under Armour',
+ 'Bettinardi','L.A.B. Golf','Odyssey','Scotty Cameron','Jones','Peter Millar','Cleveland Golf',
+ 'TaylorMade','PING','Callaway','Mizuno','Vice Golf','Srixon','Titleist',
+ 'Cobra','Wilson','Tour Edge','RLX Ralph Lauren','VESSEL','Sun Mountain'
+];
+const addresses=new Map(tenants.map((brand,i)=>[brand,shopRows[i]]));
+export const merchants=names.map((brand,i)=>{
+ const [x,z]=addresses.get(brand)||shopRows[i];
+ return {id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x,z};
+});
 export const venues=[
  {id:'willowClub',name:'Willow Creek Country Club',x:325,z:-1,w:32,d:16},
  {id:'willowInn',name:'Riverstone Hotel',x:546,z:-34},

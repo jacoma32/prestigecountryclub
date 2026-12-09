@@ -67,8 +67,8 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  }
  const water=mesh(new T.CircleGeometry(POOL-.5,64,SOUTH*-1+GAP-Math.PI*2*0+0,Math.PI*2-GAP*2),'#609399',cx,.46,cz);water.rotation.x=-Math.PI/2;water.rotation.z=0;
  town.jets??=[];
- for(let k=0;k<24;k++){
-  const a=k*Math.PI/12,c=Math.cos(a),d=Math.sin(a);
+ for(let k=0;k<8;k++){
+  const a=k*Math.PI/4,c=Math.cos(a),d=Math.sin(a);
   if(Math.abs(Math.atan2(Math.sin(a-SOUTH),Math.cos(a-SOUTH)))<.22)continue;
   const path=new T.QuadraticBezierCurve3(new T.Vector3(cx+c*6.2,1.8,cz+d*6.2),new T.Vector3(cx+c*7.2,3.9,cz+d*7.2),new T.Vector3(cx+c*8.0,.5,cz+d*8.0));
   mesh(new T.TubeGeometry(path,18,.034,6,false),'#b5dcdb',0,0,0);
@@ -155,6 +155,8 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   bench(cx+side*15,cz-3);bench(cx+side*16,cz+7);
   picnic(cx+side*12,cz+13);picnic(cx+side*13,cz-13);
  }
+ // A shared stone court joins the two stalls to the north path.
+ box(cx,.084,cz-17,20,.025,5,'#d3c5a8');
  // Open-front banking pavilion on the north lawn. Players approach from the path.
  const bx=cx+7,bz=cz-19;
  box(bx,.08,bz,5.8,.16,3.9,stoneHex);
@@ -167,7 +169,7 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  person(bx-1.4,bz-.55,'Morgan, the teller',['Welcome to Willow Creek Bank. Step up to the counter to open your account.']);
  point(bx,bz+1.85,'visit the bank teller',()=>town.action('bank'));
  // Marker Studio pop-up stall on the south side of the island, open to the tower.
- const sz=cz+island-2.4,stall=new T.Group();stall.position.set(cx,0,sz);stall.rotation.y=Math.PI;area.group.add(stall);
+ const sx=cx-7,sz=cz-19,stall=new T.Group();stall.position.set(sx,0,sz);stall.rotation.y=Math.PI;area.group.add(stall);
  const part=(geo,color,x,y,z)=>{const m=mesh(geo,color,x,y,z);stall.add(m);return m};
  const B=(w,h,d,color,x,y,z)=>part(new T.BoxGeometry(w,h,d),color,x,y,z);
  B(5.4,.14,2.8,'#b79f78',0,.08,0);
@@ -178,10 +180,10 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  for(let i=0;i<7;i++){const dot=part(new T.CylinderGeometry(.19,.19,.04,20),['#2f6b4f','#c3584a','#3d6d8c','#d3a64a','#6d4f8c','#e6e0cd','#2f6b4f'][i],-1.8+i*.6,1.23,-1.2);dot.rotation.x=0}
  for(const y of [1.5,2.1])B(3.6,.07,.4,'#745039',0,y,1.05);
  for(let i=0;i<6;i++)for(const y of [1.56,2.16])part(new T.CylinderGeometry(.14,.14,.03,16),['#d3a64a','#3d6d8c','#c3584a','#2f6b4f'][i%4],-1.45+i*.58,y+.03,1.05);
- area.blocks.push([cx-2.7,cx+2.7,sz-1.6,sz+1.6]);
- const board=paintedSign(area.group,'marker',cx,3.55,sz+1.7,4.4);
- box(cx-2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');box(cx+2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');
- const draw=sign('DRAW YOUR OWN BALL MARKER',cx,1.9,sz+1.5,2.6);
- point(cx,sz+2.3,'design a custom ball marker',()=>town.action('creek:markers'));
- person(cx,sz+.3,'Ivy',['Pick any base color and draw whatever you like. I will press it into a ball marker.','Your drawn marker sits on the green whenever you mark your ball.']);
+ area.blocks.push([sx-2.7,sx+2.7,sz-1.6,sz+1.6]);
+ const board=paintedSign(area.group,'marker',sx,3.55,sz+1.7,4.4);
+ box(sx-2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');box(sx+2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');
+ const draw=sign('DRAW YOUR OWN BALL MARKER',sx,1.9,sz+1.5,2.6);
+ point(sx,sz+2.3,'design a custom ball marker',()=>town.action('creek:markers'));
+ person(sx,sz+.3,'Ivy',['Pick any base color and draw whatever you like. I will press it into a ball marker.','Your drawn marker sits on the green whenever you mark your ball.']);
 }
