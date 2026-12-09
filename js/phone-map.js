@@ -1,4 +1,4 @@
-import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns} from './willow-directory.js?v=wc2';
+import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns} from './willow-directory.js?v=wc3';
 import * as T from 'three';
 const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;

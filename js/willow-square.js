@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {paintedSign} from './willow-signs.js?v=signs1';
-import {creekSquare,creekRing} from './willow-directory.js?v=wc2';
+import {creekSquare,creekRing} from './willow-directory.js?v=wc3';
 const stoneHex='#d9ccb2',trimHex='#213e31';
 function disc(mesh,r,color,y,inner=0){
  const m=mesh(inner?new T.RingGeometry(inner,r,96):new T.CircleGeometry(r,96),color,creekSquare[0],y,creekSquare[1]);
@@ -23,25 +23,66 @@ export function sideBench(town,area,{box,point},x,z,face){
  area.blocks.push([Math.min(x-.19,x+.48*face)-.1,Math.max(x+.48*face,x-.19)+.1,z-1.2,z+1.2]);
  point(x+face*.98,z,'sit on the bench',()=>{town.heading=face*Math.PI/2;town.seat=new T.Vector3(x+face*.22,.62,z)});
 }
-export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp}){
- const [cx,cz]=creekSquare,{island,outer}=creekRing;
+export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp,road,guidepost}){
+ const [cx,cz]=creekSquare,{island,outer}=creekRing,mid=(island+outer)/2,POOL=8.9;
+ // Two spur streets run straight into the ring, so the circle has four approaches like Founders Circle.
+ road(cx,-54,cx,cz-outer+3);road(cx,cz+outer-3,cx,87);
  // Ring road, painted lane, kerb, paved apron and the planted island.
  disc(mesh,outer,'#55575a',.048);
- for(let k=0;k<40;k++){
-  const a=k*Math.PI/20,paint=mesh(new T.PlaneGeometry(.12,2.1),'#ecdfbf',cx+15*Math.cos(a),.056,cz+15*Math.sin(a));
+ for(const r of [outer-.9,island+.9])disc(mesh,r+.07,'#ecdfbf',.053,r-.07);
+ for(let k=0;k<64;k++){
+  const a=k*Math.PI/32,paint=mesh(new T.PlaneGeometry(.12,2.1),'#ecdfbf',cx+mid*Math.cos(a),.056,cz+mid*Math.sin(a));
   paint.rotation.order='YXZ';paint.rotation.x=-Math.PI/2;paint.rotation.y=-a-Math.PI/2;
  }
+ // Zebra crossings, stop lines and yield triangles on each approach, as on the Prestige ring.
+ const linen='#f1ebd8';
+ for(const side of [-1,1])for(const row of [-16,18]){
+  for(let n=-4.8;n<=4.8;n+=1.35)box(cx+side*(outer+4),.065,row+n,2.2,.014,.66,linen);
+  box(cx+side*(outer+1.6),.064,row+(side>0?-1:1)*3,.4,.014,5.8,linen);
+  for(let n=-4.2;n<=4.2;n+=2.1){const tri=mesh(new T.CircleGeometry(.45,3),linen,cx+side*(outer+.6),.062,row+n);tri.rotation.x=-Math.PI/2;tri.rotation.z=side>0?Math.PI/2:-Math.PI/2}
+ }
+ for(const side of [-1,1]){
+  const z0=cz+side*(outer+4);
+  for(let n=-4.8;n<=4.8;n+=1.35)box(cx+n,.065,z0,.66,.014,2.2,linen);
+  box(cx+(side>0?1:-1)*0,.064,cz+side*(outer+1.6),5.8,.014,.4,linen);
+  for(let n=-4.2;n<=4.2;n+=2.1){const tri=mesh(new T.CircleGeometry(.45,3),linen,cx+n,.062,cz+side*(outer+.6));tri.rotation.x=-Math.PI/2;tri.rotation.z=side>0?Math.PI:0}
+ }
  disc(mesh,island+.5,'#e6dcc4',.062);disc(mesh,island,'#c8bc9f',.066);disc(mesh,island-1.3,'#7ea35d',.07);
- disc(mesh,5.6,'#d3c5a8',.074);disc(mesh,5.3,'#b8995b',.077,5.15);
- for(const [dx,dz,w,d] of [[1,0,1,0],[0,1,0,1]])box(cx,.071,cz,dx?island*2:2.6,.012,dz?island*2:2.6,'#d3c5a8');
- for(let k=0;k<30;k++){
-  const a=k*Math.PI/15;if([0,7.5,15,22.5].some(q=>Math.abs(k-q)<1.3))continue;
+ disc(mesh,POOL+1.4,'#d3c5a8',.074);disc(mesh,POOL+1.1,'#b8995b',.077,POOL+.95);
+ // Stone footpath ring through the planting, with four paths to the pool; the south one is the tower causeway.
+ disc(mesh,(island+POOL+1.4)/2+.5,'#d8cdb2',.076,(island+POOL+1.4)/2-.5);
+ for(const [dx,dz] of [[1,0],[0,1]])box(cx,.078,cz,dx?island*2-2.6:3.2,.012,dz?island*2-2.6:3.2,'#d3c5a8');
+ for(let k=0;k<44;k++){
+  const a=k*Math.PI/22,q=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2);if(Math.min(q,Math.PI/2-q)<.19)continue;
   const bush=mesh(new T.SphereGeometry(.52,10,7),k%3?'#4f7a46':'#5f8a4f',cx+Math.cos(a)*(island-.9),.28,cz+Math.sin(a)*(island-.9));bush.scale.y=.7;
   if(k%2===0)mesh(new T.SphereGeometry(.14,8,6),['#e4b94f','#d86b6b','#f1e6d0'][k%3],cx+Math.cos(a)*(island-.9),.62,cz+Math.sin(a)*(island-.9));
  }
  area.vehicleBlocks.push([cx-island,cx+island,cz-7.8,cz+7.8],[cx-7.8,cx+7.8,cz-island,cz+island]);
+ // The fountain basin: a low stone wall with an opening on the south, water, and arching jets.
+ const SOUTH=Math.PI/2,GAP=.2;
+ for(let k=0;k<72;k++){
+  const a=k*Math.PI/36;if(Math.abs(Math.atan2(Math.sin(a-SOUTH),Math.cos(a-SOUTH)))<GAP+.04)continue;
+  const wall=box(cx+Math.cos(a)*(POOL-.2),.27,cz+Math.sin(a)*(POOL-.2),.9,.54,.62,stoneHex);wall.rotation.y=-(a+Math.PI/2);
+ }
+ const water=mesh(new T.CircleGeometry(POOL-.5,64,SOUTH*-1+GAP-Math.PI*2*0+0,Math.PI*2-GAP*2),'#609399',cx,.46,cz);water.rotation.x=-Math.PI/2;water.rotation.z=0;
+ town.jets??=[];
+ for(let k=0;k<24;k++){
+  const a=k*Math.PI/12,c=Math.cos(a),d=Math.sin(a);
+  if(Math.abs(Math.atan2(Math.sin(a-SOUTH),Math.cos(a-SOUTH)))<.22)continue;
+  const path=new T.QuadraticBezierCurve3(new T.Vector3(cx+c*6.2,1.8,cz+d*6.2),new T.Vector3(cx+c*7.2,3.9,cz+d*7.2),new T.Vector3(cx+c*8.0,.5,cz+d*8.0));
+  mesh(new T.TubeGeometry(path,18,.034,6,false),'#b5dcdb',0,0,0);
+  const drop=mesh(new T.SphereGeometry(.07,8,6),'#dfefee',0,0,0);
+  drop.userData.dynamic=true;town.jets.push({drop,path});
+ }
+ // Collision: the basin and tower are solid, with a one-and-a-half-metre-wide path left open on the south.
+ for(let z=-POOL;z<POOL;z+=1.1){
+  const far=Math.max(Math.abs(z),Math.abs(z+1.1)),hw=Math.sqrt(Math.max(0,(POOL-.35)**2-far**2));
+  if(hw<.5)continue;
+  if(z>3.9)area.blocks.push([cx-hw,cx-1.6,cz+z,cz+z+1.1],[cx+1.6,cx+hw,cz+z,cz+z+1.1]);
+  else area.blocks.push([cx-hw,cx+hw,cz+z,cz+z+1.1]);
+ }
  // The clock tower: stepped plinth, brick shaft, four dials, open belfry and slate spire.
- box(cx,.14,cz,8.2,.28,8.2,'#c6b99f');box(cx,.42,cz,6.8,.28,6.8,stoneHex);
+ box(cx,.2,cz,8.2,.4,8.2,'#c6b99f');box(cx,.56,cz,6.8,.32,6.8,stoneHex);
  box(cx,6.6,cz,4.4,11.8,4.4,'brick');
  for(const sx of [-1,1])for(const sz of [-1,1]){box(cx+sx*2.2,6.6,cz+sz*2.2,.5,11.8,.5,stoneHex);box(cx+sx*2.2,.72,cz+sz*2.2,.8,.5,.8,'#bfb293')}
  for(const y of [3.4,8.6])box(cx,y,cz,4.9,.22,4.9,stoneHex);
@@ -65,14 +106,22 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  column(cx,17.9,cz,.5,.9,'#b8995b',.78);
  const spire=mesh(new T.ConeGeometry(1,1,4),'slate',cx,22.2,cz);spire.rotation.y=Math.PI/4;spire.scale.set(3.9,5.4,3.9);
  column(cx,25.4,cz,.05,1.6,'#b8995b');mesh(new T.SphereGeometry(.2,10,8),'#b8995b',cx,26.3,cz);box(cx+.5,26,cz,.9,.35,.04,'#213e31');
- // Eight steps of plaza paving form the base collision.
- area.blocks.push([cx-3.8,cx+3.8,cz-3.8,cz+3.8]);
- sign('WILLOW CLOCK TOWER',cx,1.5,cz+2.28,3.4);
- for(const [dx,dz] of [[-7.2,-5.8],[7.2,-5.8],[-7.2,5.8],[7.2,5.8]])streetLamp(cx+dx,cz+dz);
- // Seating on the island: two benches facing the tower, two facing across it.
- bench(cx-4.2,cz-6.7);bench(cx+4.2,cz-6.7);
+
+ // A panelled door in the south face of the tower, reached over the causeway.
+ box(cx,1.7,cz+2.26,1.7,2.7,.1,'#f0e7cf');box(cx,1.6,cz+2.31,1.4,2.4,.08,'#4a3425');
+ for(const dx of [-.3,.3])box(cx+dx,1.6,cz+2.36,.5,1.9,.03,'#5b3f2b');
+ box(cx+.5,1.55,cz+2.38,.08,.08,.05,'#b8995b');box(cx,3.05,cz+2.3,1.9,.22,.16,stoneHex);
+ sign('CLOCK TOWER · KEEPER',cx,3.5,cz+2.34,2.9);
+ box(cx,.12,cz+(POOL+4.1)/2+.1,3.2,.06,POOL-3.7,'#d9ccb2');
+ point(cx,cz+5.3,'visit the clock tower keeper',()=>town.action('creek:tower'),2.4);
+ person(cx-2.4,cz+5.6,'Tobias, the keeper',['The clock has kept time here since the first brick went down. Come up to the bell room whenever you like.','If you are quick on the rope you can strike the hour bell yourself.']);
+ for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;streetLamp(cx+Math.cos(a)*(island-1.6),cz+Math.sin(a)*(island-1.6))}
+ guidepost(cx-outer-5.5,cz-8.6,Math.PI/2,'Willow Clock Square · Exits',[['Creek Highway to Prestige',[-1,0]],['North Arcade & Foundry Lane',[0,-1]]]);
+ guidepost(cx+outer+5.5,cz+8.6,-Math.PI/2,'Willow Clock Square · Exits',[['River crossing & hotel',[1,0]],['Mill Street & Old Mill Lane',[0,1]]]);
+ // Seating on the island: benches around the basin, facing in, and picnic tables on the south lawn.
+ bench(cx-6.8,cz-9.4);bench(cx+6.8,cz-9.4);
  const bench2=(x,z,face)=>sideBench(town,area,{box,point},x,z,face);
- bench2(cx-8,cz,1);bench2(cx+8,cz,-1);
+ bench2(cx-10.9,cz-1.5,1);bench2(cx+10.9,cz-1.5,-1);bench2(cx-10.9,cz+3,1);bench2(cx+10.9,cz+3,-1);
  function picnic(x,z){
   for(let i=-2;i<=2;i++)box(x,.87,z+i*.2,2.85,.12,.185,'oak');
   for(const side of [-1,1]){
@@ -82,9 +131,9 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   area.blocks.push([x-1.7,x+1.7,z-1.2,z+1.2]);
   point(x,z+1.6,'sit at the picnic table',()=>{town.heading=Math.PI;town.seat=new T.Vector3(x,.58,z+.88)});
  }
- picnic(cx-6.3,cz+3.6);picnic(cx+6.3,cz+3.6);
+ picnic(cx-7.6,cz+8.5);picnic(cx+7.6,cz+8.5);
  // Marker Studio pop-up stall on the south side of the island, open to the tower.
- const sz=cz+7.7,stall=new T.Group();stall.position.set(cx,0,sz);area.group.add(stall);
+ const sz=cz+island-2.4,stall=new T.Group();stall.position.set(cx,0,sz);stall.rotation.y=Math.PI;area.group.add(stall);
  const part=(geo,color,x,y,z)=>{const m=mesh(geo,color,x,y,z);stall.add(m);return m};
  const B=(w,h,d,color,x,y,z)=>part(new T.BoxGeometry(w,h,d),color,x,y,z);
  B(5.4,.14,2.8,'#b79f78',0,.08,0);
@@ -96,9 +145,9 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  for(const y of [1.5,2.1])B(3.6,.07,.4,'#745039',0,y,1.05);
  for(let i=0;i<6;i++)for(const y of [1.56,2.16])part(new T.CylinderGeometry(.14,.14,.03,16),['#d3a64a','#3d6d8c','#c3584a','#2f6b4f'][i%4],-1.45+i*.58,y+.03,1.05);
  area.blocks.push([cx-2.7,cx+2.7,sz-1.6,sz+1.6]);
- const board=paintedSign(area.group,'marker',cx,3.55,sz-1.7,4.4);board.rotation.y=Math.PI;
- box(cx-2.05,3.2,sz-1.55,.1,.8,.1,'#353b36');box(cx+2.05,3.2,sz-1.55,.1,.8,.1,'#353b36');
- const draw=sign('DRAW YOUR OWN BALL MARKER',cx,1.9,sz-1.5,2.6);draw.rotation.y=Math.PI;
- point(cx,sz-2.3,'design a custom ball marker',()=>town.action('creek:markers'));
- person(cx,sz-.3,'Ivy',['Pick any base color and draw whatever you like. I will press it into a ball marker.','Your drawn marker sits on the green whenever you mark your ball.']);
+ const board=paintedSign(area.group,'marker',cx,3.55,sz+1.7,4.4);
+ box(cx-2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');box(cx+2.05,3.2,sz+1.55,.1,.8,.1,'#353b36');
+ const draw=sign('DRAW YOUR OWN BALL MARKER',cx,1.9,sz+1.5,2.6);
+ point(cx,sz+2.3,'design a custom ball marker',()=>town.action('creek:markers'));
+ person(cx,sz+.3,'Ivy',['Pick any base color and draw whatever you like. I will press it into a ball marker.','Your drawn marker sits on the green whenever you mark your ball.']);
 }

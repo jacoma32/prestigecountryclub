@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=wc2';
+import {buildTown} from './town-scene.js?v=wc3';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -293,7 +293,7 @@ export class Town {
    if(this.clear(pos.x+dx/steps,pos.z,r))pos.x+=dx/steps;
    if(this.clear(pos.x,pos.z+dz/steps,r))pos.z+=dz/steps;
   }
-  const floor=a.stair&&pos.x>=13.45&&pos.x<=16.55&&pos.z>=2.59?T.MathUtils.clamp((10.25-pos.z)/6.1,0,1)*3.30:0;
+  const floor=a.floorAt?a.floorAt(pos.x,pos.z):a.stair&&pos.x>=13.45&&pos.x<=16.55&&pos.z>=2.59?T.MathUtils.clamp((10.25-pos.z)/6.1,0,1)*3.30:0;
   const mode=!this.driving&&(transition||Math.abs(this.speed)>.2)?(sprint?'run':'walk'):'idle';
   if(mode!==this.motion){actor.animate(mode,true);this.motion=mode}
   actor.update(dt);actor.root.rotation.y=this.heading;actor.club.visible=false;actor.root.position.set(pos.x,floor,pos.z);
@@ -317,6 +317,7 @@ export class Town {
    }
   }
   if(this.waveClock)this.waveClock.value=this.time;
+  if(this.hooks)for(const hook of this.hooks)hook(dt);
   if(this.clockHands&&a.id==='outside'){const now=new Date(),m=now.getMinutes()+now.getSeconds()/60,h=now.getHours()%12+m/60;for(const c of this.clockHands){c.minute.rotation.z=-m/30*Math.PI;c.hour.rotation.z=-h/6*Math.PI}}
   if(this.millWheel&&a.id==='outside')this.millWheel.rotation.z=this.time*.22;
   for(const npc of this.npcs)if(npc.area===a){

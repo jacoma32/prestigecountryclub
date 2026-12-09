@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {panelWalls,ceiling,frontWall,windowPane,rug,plant,floorLamp} from './willow-interiors.js?v=wc2';
+import {panelWalls,ceiling,frontWall,windowPane,rug,plant,floorLamp} from './willow-interiors.js?v=wc3';
 // Riverstone Hotel: a dressed lobby with six ground-floor rooms, a staircase to a second
 // floor with twelve more, and one shared guest-room interior that takes its label from the door used.
 export function furnishHotel(town,h){

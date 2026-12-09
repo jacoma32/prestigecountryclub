@@ -1,4 +1,4 @@
-import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=wc2';
+import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=wc3';
 export function creekExperience(town,action,refresh){
  const dialog=document.getElementById('villageDialog'),body=document.getElementById('villageBody');
  function open(title,copy){town.speak(title,copy)}
@@ -74,6 +74,26 @@ export function creekExperience(town,action,refresh){
  }else if(action==='sighting'){
   open('Bird hide',info.trail?'A grey heron stands in the reeds, watching the current.':'Check in at the Heron Trail dock to start a survey.');
   if(info.trail)choice('Record sighting · 5 coins',async()=>{await save('sighting');dialog.close()});
+ }else if(action==='tower'){
+  const clockTime=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  open('Willow Clock Tower','Keeper Tobias winds the clockwork every morning. The dials read '+clockTime+'. Strike the bell as the hammer swings through the gold mark and he will pay you 6 coins.'+(info.chimes?' You have rung the bell '+info.chimes+' time'+(info.chimes===1?'':'s')+'.':''));
+  const track=document.createElement('div');Object.assign(track.style,{position:'relative',height:'30px',margin:'14px 0',borderRadius:'15px',background:'linear-gradient(90deg,#27413a,#3d6354,#27413a)',border:'3px solid #c3ab76',overflow:'hidden'});
+  const zone=document.createElement('div');Object.assign(zone.style,{position:'absolute',left:'43%',width:'14%',top:0,bottom:0,background:'#e0b94a',opacity:'.9'});
+  const hammer=document.createElement('div');Object.assign(hammer.style,{position:'absolute',top:'-2px',bottom:'-2px',width:'10px',marginLeft:'-5px',borderRadius:'4px',background:'#f6ecd0',boxShadow:'0 0 8px #fff'});
+  const result=document.createElement('p');result.textContent='🔔';result.style.textAlign='center';
+  track.append(zone,hammer);body.append(track,result);
+  let frame=0,swing=performance.now();
+  const loop=now=>{const u=.5+.5*Math.sin((now-swing)/330);hammer.style.left=(u*100)+'%';hammer.dataset.u=u;frame=requestAnimationFrame(loop)};
+  frame=requestAnimationFrame(loop);dialog.addEventListener('close',()=>cancelAnimationFrame(frame),{once:true});
+  choice('Strike the bell',async()=>{
+   const u=Number(hammer.dataset.u);
+   if(Math.abs(u-.5)>.07){result.textContent='The hammer glanced off the rim. Try again.';return}
+   await save('chime');result.textContent='A clear note rolls over the square. +6 coins';
+  });
+  choice('Ask Tobias about the tower',async()=>{
+   const facts=['The brick shaft is 12 metres tall and every dial is wound by the same brass movement.','The bell was cast from the old mill wheel bearings, which is why it rings a little low.','On calm evenings you can hear the chime from the highway tunnel.','The weather vane on top points toward Prestige Village, so travellers always know the way home.'];
+   result.textContent=facts[Math.floor(Math.random()*facts.length)];
+  });
  }else if(action==='fish'){
   open('Casting dock','Cast into the current. Reel in when the float dips to land a catch for 4 coins.');
   const cast=document.createElement('button');cast.className='glass';cast.textContent='Cast line';body.append(cast);

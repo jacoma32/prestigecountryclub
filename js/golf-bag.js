@@ -1,5 +1,5 @@
 import {gearLogo} from './gear-logos.js?v=shortgame1';
-import {clubChoice} from './locker.js?v=wc2';
+import {clubChoice} from './locker.js?v=wc3';
 import {clubModel,heelSocket,setClubFinish} from './club-model.js?v=proshop1';
 import * as T from 'three';
 

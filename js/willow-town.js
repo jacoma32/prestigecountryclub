@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
-import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing} from './willow-directory.js?v=wc2';
+import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing} from './willow-directory.js?v=wc3';
 import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
-import {buildClubExterior,furnishClub} from './willow-club.js?v=wc2';
-import {buildClockSquare,sideBench} from './willow-square.js?v=square1';
-import {buildHighway} from './willow-terrain.js?v=hills1';
-import {furnishHotel} from './willow-hotel.js?v=wc2';
-import {dressShop} from './willow-interiors.js?v=wc2';
+import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
+import {buildClockSquare,sideBench} from './willow-square.js?v=wc3';
+import {buildHighway} from './willow-terrain.js?v=wc3';
+import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=wc3';
+import {furnishHotel} from './willow-hotel.js?v=wc3';
+import {dressShop} from './willow-interiors.js?v=wc3';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
 const palette=brand=>{const list=brandedGear.filter(i=>i.brand===brand).map(i=>i.color).filter(Boolean);return [...new Set(list)].slice(0,8).concat(['#365f4a','#7a2f2c','#2f4e6e','#d9c28a']).slice(0,10)};
 // A lit shop window: warm back wall, shelves of stock and a hanging lamp, painted once per shop.
@@ -51,6 +52,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   const cuts=[];
   if(half>0)cuts.push([csx-half,csx+half]);
   if(zz>club.z-club.d/2-1.5&&zz<club.z+club.d/2+5)cuts.push([club.x-club.w/2-1,club.x+club.w/2+1]);
+  if((zz>-54&&zz<-22)||(zz>26&&zz<87))cuts.push([csx-6.8,csx+6.8]);
   let segs=[[a,b]];
   for(const [lo,hi] of cuts)segs=segs.flatMap(([st,en])=>en<=lo||st>=hi?[[st,en]]:[[st,Math.min(en,lo)],[Math.max(st,hi),en]]).filter(([st,en])=>en-st>.5);
   for(const [st,en] of segs)box((st+en)/2,.046,zz,en-st,.075,2.15,'#c4b9a5');
@@ -76,8 +78,13 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  }
  for(const side of [-1,1]){ribbon(0,1.15,.065,'#aaae89',side);ribbon(1.15,1.5,.059,'#a89979',side)}
  for(let z=-83,i=0;z<=109;z+=2,i++){
+  if(Math.abs(z-pier.z)<=2.1)continue;
   if(creekBridges.every(row=>Math.abs(z-row)>6.8))area.blocks.push([riverX(z)-8,riverX(z)+8,z-1,z+1]);
  }
+ // The pier crosses the strip the river wall skips, so close both sides of the deck and its end.
+ area.blocks.push([479.4,497,pier.z-2.1,pier.z-1.55],[479.4,497,pier.z+1.55,pier.z+2.1],[pier.x1,497,pier.z-1.55,pier.z+1.55]);
+ area.floorAt=pierFloor;
+ buildFishing(town,area,{box,mesh,column,point,sign});
  const river=ribbon(-8,8,.071,'#507f83');
  river.material.onBeforeCompile=shader=>{
   shader.uniforms.waveClock=town.waveClock;
@@ -107,7 +114,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   guidepost(559,z+7.6,Math.PI/2,streets[i],[crossing?['West bank & shops',west]:['River crossing',bridgeDir],[i<2?'Mill Kitchen':'Riverstone Hotel',i<2?south:north]]);
 
  }
- buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp});
+ buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp,road,guidepost});
  const boardIds={willowInn:'hotel',willowDining:'kitchen',riverGear:'outfitters',millGoods:'mercantile'};
  // A painted board stands off the parapet on two steel arms, as on the Prestige shopfronts.
  function mountSign(id,name,x,h,front,w,ink,board){
@@ -214,7 +221,6 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  const head=mesh(new T.SphereGeometry(.14,10,8),'#d2dad4',480,1.58,65.33);head.scale.z=1.4;
  const bill=mesh(new T.ConeGeometry(.064,.36,6),'#d4a557',480,1.57,65.62);bill.rotation.x=Math.PI/2;
  for(let i=0;i<24;i++)column(478.8+Math.sin(i*5)*.85,.47,63+i*.19,.027,.8+i%4*.14,'#869663');
- point(473,1,'cast a fishing line',()=>town.action('creek:fish'));
  point(473,31,'start the heron trail',()=>town.action('creek:trail'));
  point(473,65,'record a riverside sighting',()=>town.action('creek:sighting'));
  for(const [id,name,z] of [['dock','Casting Dock',1],['trail','Heron Trail',31],['hide','Bird Hide',65]]){

@@ -1,5 +1,5 @@
-import {mealRefund,menus,restaurants,meals} from './meals.js?v=wc2';
-import {wallet,orderMeal,reservedSnack} from './locker.js?v=wc2';
+import {mealRefund,menus,restaurants,meals} from './meals.js?v=wc3';
+import {wallet,orderMeal,reservedSnack} from './locker.js?v=wc3';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
 
 export function openDining(town,venue,refresh){

@@ -17,9 +17,9 @@ export const creekRows=[-54,-16,18,49,87];
 export const creekBridges=[18,87];
 export const creekSquare=[395,1];
 // The clock tower stands on a circular island. Creek Highway and the street north of it feed the ring.
-export const creekRing={island:11,outer:19};
+export const creekRing={island:14,outer:25};
 export function creekStreetRuns(z){
- const [cx]=creekSquare,gap=[cx-8.5,cx+8.5];
+ const [cx]=creekSquare,gap=[cx-9,cx+9];
  if(z===-16)return [[269,gap[0]],[gap[1],462],[510,566]];
  if(z===18)return [[269,gap[0]],[gap[1],566]];
  return creekBridges.includes(z)?[[269,566]]:[[269,462],[510,566]];

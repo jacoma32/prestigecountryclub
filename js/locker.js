@@ -1,5 +1,5 @@
 import {creekGear} from './willow-directory.js';
-import {mealRefund,meals,menus} from './meals.js?v=wc2';
+import {mealRefund,meals,menus} from './meals.js?v=wc3';
 import {rememberScore} from './golf-badges.js';
 import {spendPower} from './food-powers.js';
 import {marketItem,marketStock,marketChange} from './market-catalog.js?v=greenwalk1';
@@ -270,6 +270,7 @@ export function changeCreekStay(op){
   else if(op==='pay'&&c.shift===3){c.shift=0;w.credits+=16}
   else if(op==='trail')c.trail=true;
   else if(op==='sighting'&&c.trail){c.trail=false;c.sightings=(c.sightings||0)+1;w.credits+=5}
+  else if(op==='chime'){const now=Date.now();if(now-(c.lastChime||0)<60000)throw Error('The bell is still ringing. Come back in a minute.');c.lastChime=now;c.chimes=(c.chimes||0)+1;w.credits+=6}
   else if(op==='fish'){c.catchCount=(c.catchCount||0)+1;w.credits+=4}
   else throw Error('Your assignment or booking has changed. Check at the desk.');
  });

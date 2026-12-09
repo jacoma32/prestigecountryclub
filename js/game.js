@@ -2,7 +2,7 @@ import {MiniWalk} from './mini-walk.js?v=lanepieces1';
 import {bankMiniBall,miniCupCapture,bankFeature} from './mini-links.js?v=lanepieces1';
 import {stepGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {CartTrip} from './cart-trip.js?v=cartshop1';
-import {clubChoice} from './locker.js?v=wc2';
+import {clubChoice} from './locker.js?v=wc3';
 import {CLUBS,clubStats} from './club-stats.js';
 import {reachForClub,carryClub} from './club-grip.js?v=curl2';
 import {WaterSplash} from './water.js?v=coast2';

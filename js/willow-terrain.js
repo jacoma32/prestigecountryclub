@@ -80,25 +80,26 @@ function scatter(group){
  for(const mesh of [trunks,lower,upper,rocks]){mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)}
 }
 // A stone portal face with an arched opening. The highway centreline is z=18.
+// Its top edge follows the hill's own profile, so the face reads as a cut into the slope, not a freestanding slab.
 // Extrusions run along local +z, which becomes world -x after the quarter turn used below.
 function portal(group,faceDir){
- const axis=hillRegion.axis,west=faceDir<0,outer=west?140:248,centre=west?141.1:246.9;
+ const axis=hillRegion.axis,west=faceDir<0,outer=west?140:248,centre=west?141.1:246.9,probe=west?141.5:244.5;
  const stone=new T.MeshStandardMaterial({color:0xcfc3a5,roughness:.95}),dressed=new T.MeshStandardMaterial({color:0xe3d9bf,roughness:.9});
- const shape=new T.Shape();
- shape.moveTo(-14,0);shape.lineTo(14,0);shape.lineTo(14,11.4);shape.lineTo(-14,11.4);shape.closePath();
+ const shape=new T.Shape(),reach=21;
+ shape.moveTo(-reach,0);shape.lineTo(reach,0);
+ for(let d=reach;d>=-reach;d-=1)shape.lineTo(d,Math.max(.35,hillHeight(probe,axis+d)+.5));
+ shape.closePath();
  const hole=new T.Path();
  hole.moveTo(6.9,0);hole.lineTo(6.9,4.3);hole.absellipse(0,4.3,6.9,3.7,0,Math.PI,false);hole.lineTo(-6.9,0);hole.closePath();
  shape.holes.push(hole);
- const face=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:2.2,bevelEnabled:false}),stone);
- face.rotation.y=-Math.PI/2;face.position.set(west?outer+2.2:outer,0,axis);face.castShadow=face.receiveShadow=true;group.add(face);
- // Dressed voussoir band around the opening, a keystone, coping and a plinth.
+ const face=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:1.4,bevelEnabled:false}),stone);
+ face.rotation.y=-Math.PI/2;face.position.set(west?outer+1.4:outer,0,axis);face.castShadow=face.receiveShadow=true;group.add(face);
+ // Dressed voussoir band around the opening and a keystone.
  const band=new T.Shape();
  band.moveTo(7.6,4.3);band.absellipse(0,4.3,7.6,4.2,0,Math.PI,false);band.lineTo(-6.9,4.3);band.absellipse(0,4.3,6.9,3.7,Math.PI,0,true);band.closePath();
- const ring=new T.Mesh(new T.ExtrudeGeometry(band,{depth:.5,bevelEnabled:false}),dressed);
- ring.rotation.y=-Math.PI/2;ring.position.set(west?outer:outer+.5,0,axis);group.add(ring);
- const key=new T.Mesh(new T.BoxGeometry(.7,1.2,1.3),dressed);key.position.set(outer+faceDir*.35,8.3,axis);group.add(key);
- const coping=new T.Mesh(new T.BoxGeometry(3,.5,29),dressed);coping.position.set(centre,11.65,axis);group.add(coping);
- const plinth=new T.Mesh(new T.BoxGeometry(2.9,.9,29),new T.MeshStandardMaterial({color:0xbfb496,roughness:1}));plinth.position.set(centre,.45,axis);group.add(plinth);
+ const ring=new T.Mesh(new T.ExtrudeGeometry(band,{depth:.4,bevelEnabled:false}),dressed);
+ ring.rotation.y=-Math.PI/2;ring.position.set(west?outer:outer+.4,0,axis);group.add(ring);
+ const key=new T.Mesh(new T.BoxGeometry(.6,1.1,1.2),dressed);key.position.set(outer+faceDir*.3,8.3,axis);group.add(key);
 }
 // Everything inside the tunnel: arched shell, tiled walls, ribs, ceiling lights, lane markings and signs.
 function tunnel(group,H){
@@ -176,11 +177,6 @@ export function buildHighway(area,H){
  for(const side of [-1,1])box(194,4,axis+side*7.1,104,8,.8,'slate',true);
  tunnel(group,H);
  portal(group,-1);portal(group,1);
- // Wing walls, kerbs and planters flank each portal on its approach.
- for(const x of [142,246])for(const side of [-1,1]){
-  box(x+(x<200?-1.6:1.6),1.6,axis+side*8.5,3.2,3.2,3,'#bdb394');
-  box(x+(x<200?-1.6:1.6),3.28,axis+side*8.5,3.6,.26,3.4,'#e3d9bf');
- }
  // Approach lamps on both sides of each portal.
  for(const x of [134,254])for(const side of [-1,1]){
   box(x,2.1,axis+side*7.4,.12,4.2,.12,'#353b36');
