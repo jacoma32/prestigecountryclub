@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {paintedSign} from './willow-signs.js?v=signs1';
-import {creekSquare,creekRing} from './willow-directory.js?v=wc3';
+import {creekSquare,creekRing,squareStreets,feederX} from './willow-directory.js?v=circle4';
 const stoneHex='#d9ccb2',trimHex='#213e31';
 function disc(mesh,r,color,y,inner=0){
  const m=mesh(inner?new T.RingGeometry(inner,r,96):new T.CircleGeometry(r,96),color,creekSquare[0],y,creekSquare[1]);
@@ -26,17 +26,18 @@ export function sideBench(town,area,{box,point},x,z,face){
 export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp,road,guidepost}){
  const [cx,cz]=creekSquare,{island,outer}=creekRing,mid=(island+outer)/2,POOL=8.9;
  // Two spur streets run straight into the ring, so the circle has four approaches like Founders Circle.
- road(cx,-54,cx,cz-outer+3);road(cx,cz+outer-3,cx,87);
+ for(const segment of squareStreets)road(...segment);
+ for(const x of feederX)for(const z of [-16,cz,18])box(x,.009,z,12,.064,12,'road');
  // Ring road, painted lane, kerb, paved apron and the planted island.
- disc(mesh,outer,'#55575a',.048);
- for(const r of [outer-.9,island+.9])disc(mesh,r+.07,'#ecdfbf',.053,r-.07);
- for(let k=0;k<64;k++){
-  const a=k*Math.PI/32,paint=mesh(new T.PlaneGeometry(.12,2.1),'#ecdfbf',cx+mid*Math.cos(a),.056,cz+mid*Math.sin(a));
-  paint.rotation.order='YXZ';paint.rotation.x=-Math.PI/2;paint.rotation.y=-a-Math.PI/2;
+ disc(mesh,outer,'#54575a',.048,island);
+
+ for(let k=0;k<36;k++){
+  const a=k*Math.PI/18,paint=mesh(new T.PlaneGeometry(.12,2.1),'#ecdfbf',cx+mid*Math.cos(a),.056,cz+mid*Math.sin(a));
+  paint.rotation.order='YXZ';paint.rotation.x=-Math.PI/2;paint.rotation.y=-a;
  }
  // Zebra crossings, stop lines and yield triangles on each approach, as on the Prestige ring.
  const linen='#f1ebd8';
- for(const side of [-1,1])for(const row of [-16,18]){
+ for(const side of [-1,1])for(const row of [cz]){
   for(let n=-4.8;n<=4.8;n+=1.35)box(cx+side*(outer+4),.065,row+n,2.2,.014,.66,linen);
   box(cx+side*(outer+1.6),.064,row+(side>0?-1:1)*3,.4,.014,5.8,linen);
   for(let n=-4.2;n<=4.2;n+=2.1){const tri=mesh(new T.CircleGeometry(.45,3),linen,cx+side*(outer+.6),.062,row+n);tri.rotation.x=-Math.PI/2;tri.rotation.z=side>0?Math.PI/2:-Math.PI/2}
@@ -57,7 +58,7 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   const bush=mesh(new T.SphereGeometry(.52,10,7),k%3?'#4f7a46':'#5f8a4f',cx+Math.cos(a)*(island-.9),.28,cz+Math.sin(a)*(island-.9));bush.scale.y=.7;
   if(k%2===0)mesh(new T.SphereGeometry(.14,8,6),['#e4b94f','#d86b6b','#f1e6d0'][k%3],cx+Math.cos(a)*(island-.9),.62,cz+Math.sin(a)*(island-.9));
  }
- area.vehicleBlocks.push([cx-island,cx+island,cz-7.8,cz+7.8],[cx-7.8,cx+7.8,cz-island,cz+island]);
+ area.creekRoundabout={x:cx,z:cz,island};
  // The fountain basin: a low stone wall with an opening on the south, water, and arching jets.
  const SOUTH=Math.PI/2,GAP=.2;
  for(let k=0;k<72;k++){
@@ -114,7 +115,7 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
  sign('CLOCK TOWER · KEEPER',cx,3.5,cz+2.34,2.9);
  box(cx,.12,cz+(POOL+4.1)/2+.1,3.2,.06,POOL-3.7,'#d9ccb2');
  point(cx,cz+5.3,'visit the clock tower keeper',()=>town.action('creek:tower'),2.4);
- person(cx-2.4,cz+5.6,'Tobias, the keeper',['The clock has kept time here since the first brick went down. Come up to the bell room whenever you like.','If you are quick on the rope you can strike the hour bell yourself.']);
+ person(cx+2.3,cz+POOL+1.1,'Tobias, the keeper',['The clock has kept time here since the first brick went down. Come up to the bell room whenever you like.','If you are quick on the rope you can strike the hour bell yourself.']);
  for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;streetLamp(cx+Math.cos(a)*(island-1.6),cz+Math.sin(a)*(island-1.6))}
  guidepost(cx-outer-5.5,cz-8.6,Math.PI/2,'Willow Clock Square · Exits',[['Creek Highway to Prestige',[-1,0]],['North Arcade & Foundry Lane',[0,-1]]]);
  guidepost(cx+outer+5.5,cz+8.6,-Math.PI/2,'Willow Clock Square · Exits',[['River crossing & hotel',[1,0]],['Mill Street & Old Mill Lane',[0,1]]]);

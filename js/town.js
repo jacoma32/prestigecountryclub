@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=wc3';
+import {buildTown} from './town-scene.js?v=circle4';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -249,6 +249,8 @@ export class Town {
   if(this.driving&&this.area.vehicleBlocks.some(([l,h,t,b])=>x>l-r&&x<h+r&&z>t-r&&z<b+r))return false;
   if(this.area.stair&&x>13.5&&x<16.5&&z<10&&z>2.6&&!(this.location.x>13.4&&this.location.x<16.6)&&z<9.7)return false;
   if(this.area.stair&&this.location.x>13.5&&this.location.x<16.5&&this.location.z<9.7&&this.location.z>2.6&&(x<13.5||x>16.5||z<2.65))return false;
+  const creek=this.area.creekRoundabout;
+  if(this.driving&&creek&&Math.hypot(x-creek.x,z-creek.z)<creek.island+r)return false;
   const ring=this.area.roundabout;
   if(this.driving&&ring&&Math.hypot(x-ring.x,z-ring.z)<ring.island+r)return false;
   return x>=l+r&&x<=h-r&&z>=t+r&&z<=b-r&&!this.area.blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);

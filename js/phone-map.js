@@ -1,11 +1,11 @@
-import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns} from './willow-directory.js?v=wc3';
+import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns,creekRing,squareStreets,squareLane} from './willow-directory.js?v=circle4';
 import * as T from 'three';
 const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;
 const landmarks={
- clockSquare:['Willow Clock Square',...creekSquare],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
+ clockSquare:['Willow Clock Square',creekSquare[0],creekSquare[1]+creekRing.island],markerStudio:['Marker Studio',creekSquare[0],creekSquare[1]+creekRing.island-.1],towerKeeper:['Clock Tower Keeper',creekSquare[0],creekSquare[1]+5.3],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
  park:['Lakeside Walk',80,88],dive:['Lake ball recovery',87,89.57],highway:['Willow Creek Highway',140,18],
- dock:['Casting Dock',473,1],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
+ dock:['Fishing Pier',474.5,1],wcRange:['Willow Driving Range','willowClub'],wcCafe:['Willow Club Café','willowClub'],wcLounge:['Willow Upper Terrace','willowClub'],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
  range:['Driving Range','club'],picker:['Grounds Crew','club'],starter:['Prestige Starter Desk','club'],fitter:['Club Fitter','shop'],caddie:['Caddie Desk','club'],tavern:['Prestige Tavern','club'],outfitter:['PCC Outfitter','club'],
  gallery:['Clubhouse Upper Gallery','club'],museumUpper:['Museum Equipment Gallery','museum'],service:['Grille Serving Desk','grille'],phone:['Phone Counter','market'],
  wcStarter:['Willow Creek Starter Desk','willowClub'],innJob:['Hotel Housekeeping','willowInn'],suite:['Riverstone Guest Suite','willowInn']
@@ -21,7 +21,7 @@ function door(t,id){
 function position(t){
  if(t.driving)return cartPoint(t);
  if(t.area.id==='outside')return [t.location.x,t.location.z];
- return door(t,({willowSuite:'willowInn',gallery:'club',tavern:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
+ return door(t,({willowClubUpper:'willowClub',willowSuite:'willowInn',gallery:'club',tavern:'club',museumUpper:'museum'})[t.area.id]||t.area.id);
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Junctions follow the painted street centrelines, including the four roundabout exits.
@@ -35,9 +35,13 @@ function roadSegments(){
  const circle=Array.from({length:48},(_,i)=>[Math.round(25*Math.cos(i*Math.PI/24)*1000)/1000,18+Math.round(25*Math.sin(i*Math.PI/24)*1000)/1000]);
  street(...circle,circle[0]);street([132,18],[269,18]);
  for(const z of creekRows)for(const [left,right] of creekStreetRuns(z)){
-  street(...[left,...creekAvenues.filter(x=>x>left&&x<right),right].map(x=>[x,z]));
+  const junctions=[...creekAvenues];
+  if([-54,49,87].includes(z))junctions.push(creekSquare[0]);
+  street(...[left,...junctions.filter(x=>x>left&&x<right).sort((a,b)=>a-b),right].map(x=>[x,z]));
  }
  for(const x of creekAvenues)street(...creekRows.map(z=>[x,z]));
+ for(const [x,z,u,v] of squareStreets)street([x,z],[u,v]);
+ street(...squareLane,squareLane[0]);
  return edges;
 }
 const streets=roadSegments();
@@ -108,7 +112,7 @@ export function drawMap(ui,town,onCourse,navigate){
    for(const edge of streets)line(edge,color,w*scale);
   }
   oval(0,18,19,19,'#bad0ab');oval(0,18,5.8,5.8,'#91bbc2');
-  oval(...creekSquare,19.6,19.6,'#bbb8a9');oval(...creekSquare,19,19,'#fffdf3');oval(...creekSquare,11,11,'#bdd2ac');oval(...creekSquare,3.4,3.4,'#d3c5a8');
+  oval(...creekSquare,creekRing.island,creekRing.island,'#bdd2ac');oval(...creekSquare,8.9,8.9,'#91bbc2');rect(...creekSquare,4.4,4.4,'#b7a58d');
   for(const z of creekBridges){const x=488+3*Math.sin(z*.038);for(const dz of [-6,6])line([[x-14,z+dz],[x+14,z+dz]],'#797e75',1.3*scale)}
   for(const b of area.mapBuildings||[]){rect(b.x+.4,b.z+.6,b.w,b.d,'#b9b4a4');rect(b.x,b.z,b.w,b.d,b.id===id?'#caa17c':'#d4c8b5')}
   c.textAlign='center';c.font='italic 13px Georgia';c.fillStyle='#576e75';c.fillText('Prestige Lake',X(80),Y(59));

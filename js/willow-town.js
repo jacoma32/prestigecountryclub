@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
-import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing} from './willow-directory.js?v=wc3';
+import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=circle4';
 import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
 import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
-import {buildClockSquare,sideBench} from './willow-square.js?v=wc3';
+import {buildClockSquare,sideBench} from './willow-square.js?v=circle4';
 import {buildHighway} from './willow-terrain.js?v=wc3';
 import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=wc3';
 import {furnishHotel} from './willow-hotel.js?v=wc3';
@@ -52,7 +52,8 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   const cuts=[];
   if(half>0)cuts.push([csx-half,csx+half]);
   if(zz>club.z-club.d/2-1.5&&zz<club.z+club.d/2+5)cuts.push([club.x-club.w/2-1,club.x+club.w/2+1]);
-  if((zz>-54&&zz<-22)||(zz>26&&zz<87))cuts.push([csx-6.8,csx+6.8]);
+  if(Math.abs(zz-csz)>creekRing.outer-6)cuts.push([csx-6.8,csx+6.8]);
+  if(zz>=-23&&zz<=25)for(const x of feederX)cuts.push([x-6.6,x+6.6]);
   let segs=[[a,b]];
   for(const [lo,hi] of cuts)segs=segs.flatMap(([st,en])=>en<=lo||st>=hi?[[st,en]]:[[st,Math.min(en,lo)],[Math.max(st,hi),en]]).filter(([st,en])=>en-st>.5);
   for(const [st,en] of segs)box((st+en)/2,.046,zz,en-st,.075,2.15,'#c4b9a5');
@@ -237,7 +238,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  }
  for(const z of creekRows)for(const x of [277,330,389,450,513,557]){
   const lz=z+7.5;
-  if(Math.hypot(x-csx,lz-csz)<creekRing.outer+3)continue;
+  if(Math.hypot(x-csx,lz-csz)<creekRing.outer+3||Math.abs(x-csx)<7||feederX.some(f=>Math.abs(x-f)<7&&lz>=-22&&lz<=24))continue;
   if(Math.abs(x-club.x)<club.w/2+3&&lz>club.z-club.d/2-1.5&&lz<club.z+club.d/2+5)continue;
   streetLamp(x,lz);
  }

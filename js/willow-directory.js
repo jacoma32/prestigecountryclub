@@ -1,11 +1,11 @@
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 const names=[...new Set(brandedGear.map(item=>item.brand))].sort((a,b)=>a.localeCompare(b));
-export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:286+i%7*25,z:[-71,-34,33,70][Math.floor(i/7)]}));
+export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:i%7===4?[510,516,550,513][Math.floor(i/7)]:i%7===5?424:286+i%7*25,z:[-71,-34,33,70][Math.floor(i/7)]}));
 export const venues=[
- {id:'willowClub',name:'Willow Creek Country Club',x:343,z:-1,w:32,d:16},
+ {id:'willowClub',name:'Willow Creek Country Club',x:328,z:-1,w:32,d:16},
  {id:'willowInn',name:'Riverstone Hotel',x:546,z:-34},
  {id:'willowDining',name:'The Mill Kitchen',x:525,z:32},
- {id:'riverGear',name:'Heron Trail Outfitters',x:526,z:-71},
+ {id:'riverGear',name:'Heron Trail Outfitters',x:546,z:-71},
  {id:'millGoods',name:'Old Mill Mercantile',x:543,z:69}
 ];
 export const creekCourses=[
@@ -17,9 +17,19 @@ export const creekRows=[-54,-16,18,49,87];
 export const creekBridges=[18,87];
 export const creekSquare=[395,1];
 // The clock tower stands on a circular island. Creek Highway and the street north of it feed the ring.
-export const creekRing={island:14,outer:25};
+export const creekRing={island:19,outer:31};
+const [cx,cz]=creekSquare;
+const mid=(creekRing.island+creekRing.outer)/2;
+export const feederX=[cx-31-7,cx+31+7];
+export const squareStreets=[
+ [feederX[0],-16,feederX[0],cz],[feederX[0],cz,feederX[0],18],
+ [feederX[1],-16,feederX[1],cz],[feederX[1],cz,feederX[1],18],
+ [feederX[0],cz,cx-mid,cz],[cx+mid,cz,feederX[1],cz],
+ [cx,-54,cx,cz-mid],[cx,cz+mid,cx,49],[cx,49,cx,87]
+];
+export const squareLane=Array.from({length:48},(_,i)=>[cx+Math.round(mid*Math.cos(i*Math.PI/24)*1000)/1000,cz+Math.round(mid*Math.sin(i*Math.PI/24)*1000)/1000]);
 export function creekStreetRuns(z){
- const [cx]=creekSquare,gap=[cx-9,cx+9];
+ const gap=feederX;
  if(z===-16)return [[269,gap[0]],[gap[1],462],[510,566]];
  if(z===18)return [[269,gap[0]],[gap[1],566]];
  return creekBridges.includes(z)?[[269,566]]:[[269,462],[510,566]];
