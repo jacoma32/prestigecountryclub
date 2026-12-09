@@ -13,7 +13,7 @@ export function bankChange(state,operation,amount){
   return;
  }
  const account=state.bank;
- if(!account)throw Error('Open an account at Clock Square first.');
+ if(!account)throw Error('Open an account on Heritage Lane first.');
  if(!Number.isSafeInteger(amount)||amount<1)throw Error('Enter a whole number of coins greater than zero.');
  const wallet=state.wallet??={credits:0,owned:[],equipped:{},rounds:{}};
  switch(operation){
@@ -36,7 +36,7 @@ export function bankChange(state,operation,amount){
 }
 
 export async function pinGoal(save,goal,source){
- if(!save.state.bank)throw Error('Visit Willow Creek Bank on Clock Square to open your account first.');
+ if(!save.state.bank)throw Error('Visit Prestige Bank on Heritage Lane to open your account first.');
  let image='';
  if(source?.width){
   try{
@@ -69,16 +69,20 @@ export function bankPanel(host,save,teller,refresh){
     finally{busy=false}
    };return b;
   }
+  const savings=account?.savings||0;
+  add('h3',(coins+savings).toLocaleString()+' total coins');
+  add('p','Wallet · '+coins.toLocaleString()+'   |   Savings · '+savings.toLocaleString());
   if(!account){
-   add('p',teller?'Welcome to Willow Creek Bank. Your free account includes savings goals and one optional coin loan.':'Visit the teller at Willow Creek Clock Square to open your free account.');
+   add('p',teller?'Welcome to Prestige Bank. Your free account includes savings goals and one optional coin loan.':'Visit the teller on Heritage Lane between Home and the Golf History Museum to open your free account.');
    if(teller)action('Open free account','open');return;
   }
-  add('h3','Account balance');
-  add('p','Wallet · '+coins+' coins   |   Savings · '+account.savings+' coins');
   add('h3','Savings goal');const goal=account.goal;
   if(goal){
    if(goal.image){const img=add('img','');img.src=goal.image;img.alt=goal.name;img.width=160;img.height=100}
-   add('p',goal.name+' · '+account.savings+' of '+goal.price+' coins');
+   const remaining=Math.max(0,goal.price-savings),percent=Math.min(100,Math.floor(100*savings/goal.price));
+   add('strong',goal.name);
+   add('p',percent+'% saved · '+Math.min(savings,goal.price).toLocaleString()+' of '+goal.price.toLocaleString()+' coins');
+   add('p',remaining?remaining.toLocaleString()+' more coins to reach your goal.':'Goal reached!');
    const progress=add('progress','');progress.max=goal.price;progress.value=account.savings;progress.setAttribute('aria-label',goal.name);
   }else add('p','Pin an item at the pro shop or cart dealership to start a goal.');
   const field=(label,max)=>{

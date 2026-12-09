@@ -1,22 +1,16 @@
-import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns,creekRing,squareStreets,squareLane} from './willow-directory.js?v=lookout1';
+import {creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns,creekRing,squareStreets,squareLane} from './willow-directory.js?v=lookout1';
 import * as T from 'three';
-const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
-for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;
-const landmarks={
- bank:['Willow Creek Bank',creekSquare[0]+7,creekSquare[1]-17.15],clockSquare:['Willow Clock Square',creekSquare[0],creekSquare[1]+creekRing.island],markerStudio:['Marker Studio',creekSquare[0]-7,creekSquare[1]-16.7],towerKeeper:['Clock Tower Lookout',creekSquare[0],creekSquare[1]+15],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
- park:['Lakeside Walk',80,88],dive:['Lake ball recovery',87,89.57],highway:['Willow Creek Highway',140,18],
- stones:['Stone-skipping Landing',477,56],passport:['Walking Passport',creekSquare[0]-12,creekSquare[1]+19],dock:['Fishing Pier',474.5,1],wcRange:['Willow Driving Range','willowClub'],wcCafe:['Willow Club Café','willowClub'],wcLounge:['Willow Upper Terrace','willowClub'],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
- range:['Driving Range','club'],picker:['Grounds Crew','club'],starter:['Prestige Starter Desk','club'],fitter:['Club Fitter','shop'],caddie:['Caddie Desk','club'],tavern:['Prestige Tavern','club'],outfitter:['PCC Outfitter','club'],
- gallery:['Clubhouse Upper Gallery','club'],museumUpper:['Museum Equipment Gallery','museum'],service:['Grille Serving Desk','grille'],phone:['Phone Counter','market'],
- wcStarter:['Willow Creek Starter Desk','willowClub'],innJob:['Hotel Housekeeping','willowInn'],suite:['Riverstone Guest Suite','willowInn']
-};
-for(const [id,[name]] of Object.entries(landmarks))destinations[id]=name;
+const prestige={home:'Home',bank:'Prestige Bank',square:'Founders Circle',club:'Clubhouse',practice:'Short Game Green',mini:'Mini Putting',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',museum:'Golf History Museum',park:'Lakeside Walk',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home'};
+const willow={clockSquare:'Willow Clock Square',willowClub:'Willow Creek Country Club',arcade:'North Arcade shops',foundry:'Foundry Lane shops',millStreet:'Mill Street shops',willowInn:'Riverstone Hotel',willowDining:'The Mill Kitchen',dock:'Fishing Pier',trail:'Heron Trail'};
+const destinations={...prestige,...willow};
+const landmarks={square:[0,18],park:[80,88],clockSquare:[creekSquare[0],creekSquare[1]+creekRing.island],arcade:[311,-62],foundry:[311,-24],millStreet:[311,41],dock:[474.5,1],trail:[473,31]};
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){
- const a=t.areas.outside,place=landmarks[id];
+ const a=t.areas.outside;
+ if(id==='bank')return a.bankCounter;
  if(id==='practice')return a.practiceGate;
- if(place&&typeof place[1]==='number')return place.slice(1);
- const d=a[(place?.[1]||id)+'Door'];return [d.x,d.z+1.8];
+ if(landmarks[id])return landmarks[id];
+ const d=a[id+'Door'];return [d.x,d.z+1.8];
 }
 function position(t){
  if(t.driving)return cartPoint(t);
@@ -84,7 +78,12 @@ export function routeRibbon(town,path){
 }
 export function drawMap(ui,town,onCourse,navigate){
  const area=town.areas.outside,pos=position(town);
- const select=ui.select(Object.entries({...destinations,cart:'My Cart'}));select.setAttribute('aria-label','Destination');
+ const select=ui.select([]);
+ for(const [label,places] of [['Prestige Village',prestige],['Willow Creek',willow]]){
+  const group=document.createElement('optgroup');group.label=label;
+  for(const [id,name] of Object.entries(places))group.append(new Option(name,id));select.append(group);
+ }
+ select.append(new Option('My Cart','cart'));select.setAttribute('aria-label','Destination');
  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=510;canvas.className='phone-map';canvas.style.touchAction='manipulation';
  canvas.setAttribute('aria-label','Street map. Tap a place or choose a destination from the list.');ui.body.append(canvas);
  const status=ui.text(''),c=canvas.getContext('2d');let planned,pins=[],zoom=1,focus=null;
@@ -118,7 +117,7 @@ export function drawMap(ui,town,onCourse,navigate){
   c.textAlign='center';c.font='italic 13px Georgia';c.fillStyle='#576e75';c.fillText('Prestige Lake',X(80),Y(59));
   if(scale>1.3){c.font='12px sans-serif';for(const [x,z,name] of roadNames){c.fillStyle='#777363';c.fillText(name,X(x),Y(z)+4)}}
   if(path.length){line(path,'#fff4e3',7);line(path,'#ba4938',4)}
-  const indoor=key=>typeof landmarks[key]?.[1]==='string';pins=[];
+  pins=[];
   const occupied=[];
   function marker(key,point,label,color,priority){
    const x=X(point[0]),y=Y(point[1]);if(x<0||x>720||y<0||y>510)return;
@@ -130,11 +129,11 @@ export function drawMap(ui,town,onCourse,navigate){
    if(priority||(!overlaps&&scale>1.55)){occupied.push([left-3,top-1,left+width+3,top+18]);c.textAlign='left';c.lineWidth=3;c.strokeStyle='#faf7eb';c.strokeText(label,left,top+13);c.fillStyle=color;c.fillText(label,left,top+13)}
   }
   marker(id,end,select.selectedOptions[0].textContent,'#883928',true);
-  for(const [key,label] of Object.entries(destinations)){if(key!==id&&!indoor(key))marker(key,get(key),label,landmarks[key]?'#466f52':'#665444',false)}
+  for(const [key,label] of Object.entries(destinations)){if(key!==id)marker(key,get(key),label,landmarks[key]?'#466f52':'#665444',false)}
   if(id!=='cart')marker('cart',cartPoint(town),'Cart','#926a28',false);
   marker(null,pos,'You','#205b83',true);
   c.textAlign='right';c.fillStyle='#304b48';c.font='bold 16px sans-serif';c.fillText('↑ N',704,25);
-  status.textContent=(onCourse?'Village return point':'You are here')+' · '+(distance(pos,end)<5?'At destination.':(town.driving?'Drive':'Walk')+' to '+(indoor(id)?destinations[landmarks[id][1]]+' for ':'')+select.selectedOptions[0].textContent+'.');
+  status.textContent=(onCourse?'Village return point':'You are here')+' · '+(distance(pos,end)<5?'At destination.':(town.driving?'Drive':'Walk')+' to '+select.selectedOptions[0].textContent+'.');
  }
  function choose(id){select.value=id;focus=null;zoom=1;paint()}
  canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*510/r.height;
@@ -143,7 +142,7 @@ export function drawMap(ui,town,onCourse,navigate){
  ui.button('Zoom in',()=>{focus=get(select.value);zoom=Math.min(8,zoom*1.5);paint()});
  ui.button('Zoom out',()=>{zoom=Math.max(.32,zoom/1.5);if(zoom<=1)focus=null;paint()});
  ui.button('Find my cart',()=>choose('cart'));ui.button('Start directions',()=>{if(planned.path.length)navigate(planned)});
- choose(pos[0]>245?'willowClub':'home');
+ choose('home');
 }
 
 export function followRoute(town,route){

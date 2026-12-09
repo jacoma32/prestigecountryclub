@@ -412,6 +412,20 @@ export function buildTown(town){
  for(const x of [111,121]){const shade=box(x,3,-1.4,3.8,.16,1.4,'#bd754b');shade.rotation.x=.14}
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
+ // Open-front banking pavilion on Heritage Lane. Players approach from the path.
+ const bx=-64,bz=0;
+ box(bx,.08,bz,5.8,.16,3.9,stone);
+ box(bx,1.52,bz-1.65,5.6,2.88,.18,'brick');
+ for(const side of [-1,1])column(bx+side*2.55,1.52,bz+1.47,.2,2.88,stone);
+ box(bx,3.02,bz,6.1,.26,4.2,pine);box(bx,3.24,bz,5.8,.18,4,'#b8995b');
+ box(bx,.61,bz+.55,4.8,1.06,.78,'oak');box(bx,1.18,bz+.55,5,.12,.96,'marble');
+ sign('PRESTIGE BANK',bx,2.83,bz+2.11,5.25);
+ area.blocks.push([bx-2.7,bx+2.7,bz-1.8,bz+1]);
+ person(bx-1.4,bz-.55,'Morgan, the teller',['Welcome to Prestige Bank. Step up to the counter to open your account.']);
+ area.bankCounter=[bx,bz+1.85];
+ area.mapBuildings.push({id:'bank',x:bx,z:bz,w:6.1,d:4.2});
+ box(bx,.04,7.1,2.65,.07,10.2,stone);
+ point(bx,bz+1.85,'visit the bank teller',()=>town.action('bank'));
  exterior('museum','Golf History Museum',-85,-7,19,13);
  function streetLamp(x,z){
   area.vehicleBlocks.push([x-.12,x+.12,z-.12,z+.12]);
@@ -442,9 +456,9 @@ export function buildTown(town){
   }
  }
  const cross=Math.PI/2;
- const exits=[['Museum & Prestige Home',west],['Market & Prestige Frames',east],['Clubhouse',north],['Pro Shop & Lakeside Walk',south]];
+ const exits=[['Prestige Bank & Museum',west],['Market & Prestige Frames',east],['Clubhouse',north],['Pro Shop & Lakeside Walk',south]];
  for(const [x,z,a] of [[-36,26,cross],[36,26,cross],[8,-18,0],[-8,54,0]])guidepost(x,z,a,'Founders Circle · Exits',exits);
- guidepost(-61,9,cross,'Heritage Lane',[['Museum & Prestige Home',west],['Your Home & Town Square',east]]);
+ guidepost(-61,9,cross,'Heritage Lane',[['Prestige Bank',north],['Museum & Prestige Home',west],['Your Home & Town Square',east]]);
  guidepost(-121,26,cross,'Heritage Lane',[['Prestige Home & Museum',east],['West Boundary Road',west]]);
  guidepost(52,26,cross,'Market Street',[['Market, Frames & Village Grille',east],['Town Square',west]]);
  guidepost(121,9,cross,'Market Street',[['Frames, Realty & Market',west],['East Shore Drive',east]]);

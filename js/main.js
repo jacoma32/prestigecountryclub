@@ -111,7 +111,7 @@ let boutique=false,ballsOnly=false,creekStore=null;
 const town=new Town(game.golfer,action=>{
  creekStore=null;
  if(action==='bank'){
-  town.speak('Willow Creek Bank','');bankPanel($('villageBody'),playerSave(),true,renderGear);return;
+  town.speak('Prestige Bank','');bankPanel($('villageBody'),playerSave(),true,renderGear);return;
  }
  if(action.startsWith('creek:'))return creekExperience(town,action.slice(6),renderGear,sound);
  if(action.startsWith('brand:')){
