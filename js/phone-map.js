@@ -1,11 +1,11 @@
-import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns,creekRing,squareStreets,squareLane} from './willow-directory.js?v=circle4';
+import {merchants,venues,creekRows,creekAvenues,creekBridges,creekSquare,creekStreetRuns,creekRing,squareStreets,squareLane} from './willow-directory.js?v=lookout1';
 import * as T from 'three';
 const destinations={home:'Home',mini:'Mini Putting',club:'Clubhouse',shop:'Prestige Pro Shop',market:'Village Market',grille:'Village Grille',cartshop:'Prestige Cart Works',realty:'Prestige Realty',frames:'Prestige Frames',furniture:'Prestige Home',museum:'Golf History Museum'};
 for(const place of [...venues,...merchants])destinations[place.id]=place.name||place.brand;
 const landmarks={
- clockSquare:['Willow Clock Square',creekSquare[0],creekSquare[1]+creekRing.island],markerStudio:['Marker Studio',creekSquare[0],creekSquare[1]+creekRing.island-.1],towerKeeper:['Clock Tower Keeper',creekSquare[0],creekSquare[1]+5.3],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
+ clockSquare:['Willow Clock Square',creekSquare[0],creekSquare[1]+creekRing.island],markerStudio:['Marker Studio',creekSquare[0],creekSquare[1]+creekRing.island-.1],towerKeeper:['Clock Tower Lookout',creekSquare[0],creekSquare[1]+15],practice:['Short Game Green'],square:['Founders Circle · Fountain',0,18],studio:['Member Studio',-10,17.55],ballshop:['Ball Shop',10,17.55],
  park:['Lakeside Walk',80,88],dive:['Lake ball recovery',87,89.57],highway:['Willow Creek Highway',140,18],
- dock:['Fishing Pier',474.5,1],wcRange:['Willow Driving Range','willowClub'],wcCafe:['Willow Club Café','willowClub'],wcLounge:['Willow Upper Terrace','willowClub'],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
+ stones:['Stone-skipping Landing',477,56],passport:['Walking Passport',creekSquare[0]-12,creekSquare[1]+19],dock:['Fishing Pier',474.5,1],wcRange:['Willow Driving Range','willowClub'],wcCafe:['Willow Club Café','willowClub'],wcLounge:['Willow Upper Terrace','willowClub'],trail:['Heron Trail',473,31],hide:['Bird Hide',473,65],wheel:['Mill Wheel',501,38],
  range:['Driving Range','club'],picker:['Grounds Crew','club'],starter:['Prestige Starter Desk','club'],fitter:['Club Fitter','shop'],caddie:['Caddie Desk','club'],tavern:['Prestige Tavern','club'],outfitter:['PCC Outfitter','club'],
  gallery:['Clubhouse Upper Gallery','club'],museumUpper:['Museum Equipment Gallery','museum'],service:['Grille Serving Desk','grille'],phone:['Phone Counter','market'],
  wcStarter:['Willow Creek Starter Desk','willowClub'],innJob:['Hotel Housekeeping','willowInn'],suite:['Riverstone Guest Suite','willowInn']
@@ -165,3 +165,4 @@ export function drawHole(ui,game){
   c.beginPath();c.arc(x(p.x),y(p.z),4,0,Math.PI*2);c.fillStyle=color;c.fill();c.font='bold 13px sans-serif';c.fillText(label,x(p.x)+7,y(p.z)+4)
  }
 }
+

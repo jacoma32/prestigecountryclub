@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
-import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=circle4';
+import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=lookout1';
 import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
 import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
-import {buildClockSquare,sideBench} from './willow-square.js?v=creekpolish1';
+import {buildClockSquare,sideBench} from './willow-square.js?v=lookout1';
 import {buildHighway} from './willow-terrain.js?v=creekpolish1';
 import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=creekpolish1';
 import {furnishHotel} from './willow-hotel.js?v=wc3';
@@ -31,11 +31,11 @@ function glassLettering(text,sub){
  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  let size=76;g.font='bold '+size+'px Georgia';while(g.measureText(text.toUpperCase()).width>440&&size>28){size-=3;g.font='bold '+size+'px Georgia'}
  g.lineWidth=7;g.strokeStyle='rgba(40,28,10,.6)';g.strokeText(text.toUpperCase(),256,92);g.fillStyle='#e8c872';g.fillText(text.toUpperCase(),256,92);
- g.font='italic 40px Georgia';g.fillStyle='rgba(240,225,170,.95)';g.fillText(sub,256,160);
+ g.font='italic 40px Georgia';g.fillStyle='rgba(240,225,170,.95)';g.fillText(sub,256,160,455);
  g.strokeStyle='rgba(232,200,114,.9)';g.lineWidth=3;g.beginPath();g.moveTo(96,130);g.lineTo(416,130);g.stroke();
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;lettering.set(key,t);return t;
 }
-export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp}){
+export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,picnic,person,bank,guidepost,streetLamp}){
  area.bounds[1]=575;
  // Only the six-metre shoulders of the highway pass through the old boundary.
  area.blocks.push([140,246,-105,11],[140,246,25,130]);
@@ -84,7 +84,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  }
  // The pier crosses the strip the river wall skips, so close both sides of the deck and its end.
  area.blocks.push([479.4,497,pier.z-2.1,pier.z-1.55],[479.4,497,pier.z+1.55,pier.z+2.1],[pier.x1,497,pier.z-1.55,pier.z+1.55]);
- area.floorAt=pierFloor;
+ area.floorAt=(x,z)=>area.lookoutFloor?.(x,z)||pierFloor(x,z);
  buildFishing(town,area,{box,mesh,column,point,sign});
  const river=ribbon(-8,8,.071,'#507f83');
  river.material.onBeforeCompile=shader=>{
@@ -115,7 +115,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   guidepost(559,z+7.6,Math.PI/2,streets[i],[crossing?['West bank & shops',west]:['River crossing',bridgeDir],[i<2?'Mill Kitchen':'Riverstone Hotel',i<2?south:north]]);
 
  }
- buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp,road,guidepost});
+ buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,picnic,streetLamp,road,guidepost});
  const boardIds={willowInn:'hotel',willowDining:'kitchen',riverGear:'outfitters',millGoods:'mercantile'};
  // A painted board stands off the parapet on two steel arms, as on the Prestige shopfronts.
  function mountSign(id,name,x,h,front,w,ink,board){
@@ -127,10 +127,16 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  const windowGlass=new T.MeshStandardMaterial({color:0xa5c9d2,roughness:.15,metalness:.12,transparent:true,opacity:.36,depthWrite:false});
  function storefront(id,name,x,z,i,civic){
   const hotel=id==='willowInn',w=civic?19:16,d=civic?14:10,h=hotel?7.1:civic?5:3.9,front=z+d/2;
-  const wall=finishes[i%4],ink=inks[i%4];
-  const stock=brandedGear.filter(item=>item.brand===name);
-  const department=civic?id:boardFor(stock);
-  const specialty={club:'Club fitting',polo:'Golf apparel',bag:'Tour bags',balls:'Golf balls',willowDining:'Seasonal dining',willowInn:'Guest reception',riverGear:'Trail supplies',millGoods:'Village goods'}[department];
+  const stock=civic?creekGoods.filter(item=>item.store===id):brandedGear.filter(item=>item.brand===name);
+  const slots=[...new Set(stock.map(item=>item.slot))];
+  const feature=(slot)=>stock.find(item=>item.slot===slot);
+  const dress=slots.includes('shirt')&&!slots.some(slot=>['irons','driver','clubs'].includes(slot));
+  const workshop=slots.some(slot=>['putter','irons','driver','wedges','clubs'].includes(slot));
+  const lodge=id==='riverGear'||id==='millGoods'||slots.length===1&&slots[0]==='bag';
+  const wall=lodge?'oak':workshop?(i%2?'brick':'slate'):dress?(i%2?'siding':'stucco'):finishes[i%4];
+  const ink=({Nike:'#222726',adidas:'#29384e',PUMA:'#85453c',Titleist:'#76403c',TaylorMade:'#324553',PING:'#3f4940','L.A.B. Golf':'#45563d','Vice Golf':'#596b3b',Bettinardi:'#796047'})[name]||inks[i%4];
+  const style=hotel?'hotel':id==='willowDining'?'bistro':lodge?'timber':workshop?'workshop':dress?'tailor':'gallery';
+  const displaySlots=slots.length?[slots[0],slots[slots.length-1]]:[null,null];
   (area.mapBuildings??=[]).push({id,x,z,w,d});
   box(x,h/2,z-d/2,w,h,.20,wall);
   for(const side of [-1,1]){
@@ -152,15 +158,25 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
     box(wx,1.88+dir*.98,front+.03,ww,.10,.31,ink);
    }
    // Stage each display between its painted backdrop and the glazing.
+   const slot=displaySlots[side<0?0:1],item=feature(slot);
+   const department=({ball:'balls',hat:'hat',shirt:'polo',bag:'bag'})[slot]||(item?'club':id);
+   const specialty=item?.name||(hotel?'Guest reception':'Seasonal dining');
    const shelf=front-.19;
    box(wx,1.17,shelf,ww-.26,.09,.34,'oak');
    for(const [j,frac] of [-.28,0,.28].entries()){
-    const px=wx+ww*frac,col=civic?ink:palette(name)[j];
+    const px=wx+ww*frac,col=item?.color||ink;
     if(department==='club'){
      column(px,1.75,shelf,.024,1.1,'#c7cbcc').rotation.z=-.15;
      box(px+.14,1.22,shelf,.31,.15,.17,ink).rotation.z=.15;
     }else if(department==='balls'){
      for(let k=0;k<3;k++)mesh(new T.SphereGeometry(.095,12,8),k===2?'#e4da71':'#fff9e6',px+k*.11,1.32+(k===1?.14:0),shelf);
+    }else if(department==='hat'){
+     const cap=mesh(new T.SphereGeometry(.2,12,8,0,Math.PI*2,0,Math.PI/2),col,px,1.25,shelf);cap.scale.y=.7;
+     box(px,1.25,shelf+.07,.31,.035,.2,col);
+    }else if(department==='willowDining'){
+     column(px,1.26,shelf,.22,.04,'#efe7cf');mesh(new T.SphereGeometry(.11,10,6),'#a9653a',px,1.34,shelf);
+    }else if(department==='willowInn'){
+     column(px,1.46,shelf,.035,.44,'#b99c59');column(px,1.75,shelf,.15,.24,'#f6dda2',.22);
     }else if(department==='polo'){
      box(px,1.72,shelf,.45,.66,.12,col);
      for(const side of [-1,1])box(px+side*.26,1.93,shelf,.2,.22,.12,col).rotation.z=side*.38;
@@ -176,12 +192,13 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
    for(const frac of [-.28,0,.28])box(wx+ww*frac,1.88,front+.30,.055,1.81,.095,'#ddd8c6');
    box(wx,2.30,front+.31,ww,.065,.095,ink);
    box(wx,.82,front+.21,ww+.39,.14,.46,'#d7cab3');
-   for(const frac of [-.35,.22])box(wx+ww*frac,1.81,front+.28,.09,1.23,.025,'#b4c9c8').rotation.z=-.33;
+   for(const frac of [.39])box(wx+ww*frac,1.81,front+.28,.09,1.23,.025,'#b4c9c8').rotation.z=-.33;
    // Lit shop interior behind the glass, gilt lettering on the pane, shutters and a flower box.
    const back=mesh(new T.PlaneGeometry(ww-.1,1.9),'#ffffff',wx,1.88,front-.40);
    back.material=new T.MeshBasicMaterial({map:windowBackdrop(id,civic?['#526746','#854737','#8abfc9','#d9c28a']:palette(name),ink),toneMapped:false});
    if(side<0||civic){const gild=mesh(new T.PlaneGeometry(ww*.78,ww*.39),'#ffffff',wx,2.0,front+.17);
-   gild.material=new T.MeshBasicMaterial({map:glassLettering(name,side<0?specialty:'Open daily'),transparent:true,depthWrite:false,toneMapped:false});}
+   gild.material=new T.MeshBasicMaterial({map:glassLettering(name,specialty),transparent:true,depthWrite:false,toneMapped:false});}
+   if(style==='tailor'||style==='bistro'){
    for(const dir of [-1,1]){
     box(wx+dir*(ww/2+.38),1.9,front+.08,.56,2.1,.1,ink);
     for(let slat=0;slat<9;slat++)box(wx+dir*(ww/2+.38),.95+slat*.23,front+.15,.5,.035,.04,'#e9e1cf');
@@ -195,6 +212,16 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
     const sl=box(sx,3.05,front+.63,stripeW,.14,1.45,col);sl.rotation.x=.12;
     mesh(new T.CircleGeometry(stripeW/2,10,Math.PI,Math.PI),col,sx,2.97,front+1.36);
    }
+   }else if(style==='workshop'){
+    box(wx,3.08,front+.62,ww+.65,.12,1.38,ink);
+    for(const edge of [-1,1]){box(wx+edge*(ww/2+.22),3.34,front+.63,.05,.05,1.36,'#a6a59a').rotation.x=.4}
+    for(let j=0;j<3;j++)box(wx-ww*.4+j*.25,2.99,front+1.32,.12,.16,.08,'#c3b78e');
+   }else if(style==='timber'){
+    const roof=box(wx,3.27,front+.75,ww+.6,.18,1.75,'slate');roof.rotation.x=.24;
+    for(const edge of [-1,1])box(wx+edge*ww*.48,1.48,front+1.36,.12,2.96,.13,'oak');
+   }else{
+    box(wx,2.96,front+.4,ww+.35,.13,.94,hotel?'#b99964':'#b3c6c6');
+   }
    if(hotel)for(let dx=0;dx<3;dx++)box(x+side*(1.6+dx*2.8),5.62,front+.10,1.65,1.55,.16,'#739298');
   }
   box(x,h-.16,front+.17,w+.32,.16,.4,ink);
@@ -205,10 +232,19 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
    const badge=mesh(new T.PlaneGeometry(3.2,1),ink,x+w*.30,1.9,front+.21);
    badge.material=new T.MeshBasicMaterial({map:gearLogo(name),transparent:true,depthWrite:false});
   }
-  if(id==='willowClub'){
-   for(const dx of [-6.3,-3.8,3.8,6.3])column(x+dx,1.95,front+2,.27,3.9,'#e8d9b9');
-   box(x,3.94,front+1.3,15,.28,3.4,'#d6cbb4');
-   const top=mesh(new T.ConeGeometry(1,2,4),'slate',x,h+1,z);top.rotation.y=Math.PI/4;top.scale.set(w*.76,1,d*.76);
+  if(style==='workshop'){
+   // Raised clerestory and a stepped brick parapet distinguish club makers.
+   box(x,h+.48,z-.9,w*.70,.78,d*.65,wall);
+   for(let j=-2;j<=2;j++)box(x+j*w*.12,h+.5,z-.9+d*.325,.92,.44,.08,'#91a5a6');
+  }else if(style==='timber'||style==='bistro'){
+   const pitch=.28;
+   for(const side of [-1,1])box(x,h+.71,z+side*d*.25,w+.65,.19,d*.53,style==='timber'?'slate':'#995e46').rotation.x=side*pitch;
+  }else if(style==='hotel'){
+   box(x,h+.45,z,w+.9,.45,d+.9,'#cfbf9a');
+   box(x,3.32,front+1.2,4.5,.25,2.5,'#504c41');
+   for(const side of [-1,1])column(x+side*2,1.63,front+2.1,.12,3.26,'#aa8956');
+  }else if(style==='tailor'){
+   for(const side of [-1,1])box(x+side*w*.475,h*.5,front+.17,.28,h,.32,'#ece2cc');
   }
   const entry=door(x,front+.22);area[id+'Door']=entry;
   point(x,front+1.75,'enter '+name,()=>town.crossDoor(id)).door=true;
@@ -220,6 +256,36 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  for(const [from,to] of [[-79,-61],[-47,-23],[-9,11],[25,42],[56,80],[94,105]]){
   box(473,.055,(from+to)/2,2.7,.10,to-from,'#c8b89a');
  }
+ // Reeds and shoreline stones follow the bends; they stay clear of the bridges and docks.
+ for(const z of [-69,-59,-35,-25,8,36,54,75,99]){
+  const edge=riverX(z)+8;
+  for(let j=0;j<7;j++){
+   const stem=column(edge+.18*Math.sin(j*3),.28+(j%3)*.06,z+j*.18,.026,.58+j%3*.12,'#778958');stem.rotation.z=.12*Math.sin(j);
+   if(j%3===0)column(edge,.61+(j%3)*.12,z+j*.18,.047,.16,'#70583f');
+  }
+  const rock=mesh(new T.DodecahedronGeometry(.5), '#9d9983',edge+.3,.08,z-.8);rock.scale.set(1.3,.62,.86);
+ }
+ for(const [name,x,z] of [['Clock Square',csx-12,csz+19],['Mill Wheel',502,38],['Bird Hide',474,68]]){
+  column(x,.63,z,.11,1.26,'oak');sign('WALKING PASSPORT',x,1.45,z,2.2);
+  point(x,z+.8,'stamp the walking passport',()=>town.action('creek:stamp-'+name));
+ }
+ const throwZ=56;
+ box(476,.1,throwZ,4,.18,2.8,'oak');sign('SKIPPING STONES',475.3,1.5,throwZ+1.25,2.5);
+ const stoneLanding=point(477,throwZ,'skip a river stone',()=>{town.heading=Math.PI/2;town.action('creek:skip-stone')});
+ const stone=mesh(new T.DodecahedronGeometry(.14),'#8f8673',0,0,0);
+ const wake=mesh(new T.RingGeometry(.79,.86,32),'#d6e9db',0,0,0);
+ for(const object of [stone,wake]){object.visible=false;object.userData.dynamic=true}
+ wake.rotation.x=-Math.PI/2;let flight=null;
+ town.skipStone=count=>{flight={count,age:0};stone.visible=true;stoneLanding.notice='Stone in flight…'};
+ (town.hooks??=[]).push(dt=>{
+  if(!flight)return;
+  flight.age+=dt;const hops=flight.age/.46,idx=Math.floor(hops),u=hops-idx;
+  const bank=riverX(throwZ)-7.5;
+  stone.position.set(bank-2+2.1*hops,.13+Math.sin(Math.PI*u)*1.1/(1+idx*.35),throwZ-.28*hops);
+  stone.visible=idx<flight.count;wake.visible=idx>0;
+  wake.position.set(bank-2+2.1*idx,.103,throwZ-.28*idx);wake.scale.setScalar(.15+u*.75);
+  if(idx>flight.count){stoneLanding.notice=flight.count+(flight.count===1?' skip':' skips')+' · '+(town.touch?'Tap':'Space')+' to throw again';stone.visible=wake.visible=false;flight=null}
+ });
  // Moored skiffs and a working mill wheel mark the east bank.
  for(const z of [-5,30]){
   const boat=mesh(new T.SphereGeometry(1,16,8),'#684938',498,.27,z);

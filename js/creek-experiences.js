@@ -74,34 +74,20 @@ export function creekExperience(town,action,refresh,sound){
  }else if(action==='sighting'){
   open('Bird hide',info.trail?'A grey heron stands in the reeds, watching the current.':'Check in at the Heron Trail dock to start a survey.');
   if(info.trail)choice('Record sighting · 5 coins',async()=>{await save('sighting');dialog.close()});
- }else if(action==='tower'){
-  const clockTime=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  open('Willow Clock Tower','The clock reads '+clockTime+'. Help Tobias play the three-note quarter chime. Strike when the white hammer crosses each gold band. The complete chime earns 6 coins.');
-  const notes=[{name:'Low bell',center:.32,hz:392},{name:'Middle bell',center:.68,hz:494},{name:'High bell',center:.5,hz:587}];
-  const track=document.createElement('div'),zone=document.createElement('div'),hammer=document.createElement('div'),result=document.createElement('p');
-  Object.assign(track.style,{position:'relative',height:'28px',margin:'14px 0',borderRadius:'14px',overflow:'hidden',background:'#294e43'});
-  Object.assign(zone.style,{position:'absolute',height:'100%',width:'20%',background:'#dab868'});
-  Object.assign(hammer.style,{position:'absolute',height:'100%',width:'6px',marginLeft:'-3px',background:'#fff'});
-  result.setAttribute('role','status');track.append(zone,hammer);body.append(track,result);
-  let step=0,frame,start=performance.now(),complete=false;
-  const position=now=>.5-.46*Math.cos((now-start)/460);
-  const prompt=()=>{const n=notes[step];zone.style.left=(n.center-.10)*100+'%';result.textContent=(step+1)+' of 3 · '+n.name};
-  const loop=now=>{hammer.style.left=position(now)*100+'%';frame=requestAnimationFrame(loop)};
-  prompt();frame=requestAnimationFrame(loop);dialog.addEventListener('close',()=>cancelAnimationFrame(frame),{once:true});
-  const strike=choice('Strike the bell',async()=>{
-   if(complete)return;
-   if(step<notes.length){
-    const note=notes[step];if(Math.abs(position(performance.now())-note.center)>.10){result.textContent=note.name+' · Missed the band. Try again.';return}
-    town.ringBell?.();sound?.tone(note.hz,1.3,'sine',.07);sound?.tone(note.hz*2.4,.45,'sine',.024);
-    if(++step<notes.length){prompt();return}
-    cancelAnimationFrame(frame);strike.textContent='Collect chime reward';
-   }
-   await save('chime');complete=true;strike.hidden=true;result.textContent='Quarter chime complete · +6 coins';
-  });
-  choice('Ask Tobias about the tower',async()=>{
-   const facts=['The brick shaft is 12 metres tall and every dial is wound by the same brass movement.','The bell was cast from the old mill wheel bearings, which is why it rings a little low.','On calm evenings you can hear the chime from the highway tunnel.','The weather vane on top points toward Prestige Village, so travellers always know the way home.'];
-   result.textContent=facts[Math.floor(Math.random()*facts.length)];
-  });
+ }else if(action.startsWith('stamp-')){
+  const stamps=town.walkStamps??=new Set(),name=action.slice(6);
+  open('Willow Creek walking passport','Collect a stamp at Clock Square, the Mill Wheel and Bird Hide during your visit.');
+  const card=document.createElement('p');body.append(card);
+  const draw=()=>{card.textContent=['Clock Square','Mill Wheel','Bird Hide'].map(n=>(stamps.has(n)?'✓ ':'○ ')+n).join('   ·   ')};
+  draw();if(!stamps.has(name))choice('Stamp my passport',()=>{stamps.add(name);draw();if(stamps.size===3)card.append(' — Walk complete!');body.querySelector('button').hidden=true});
+ }else if(action==='skip-stone'){
+  open('Skipping stones','Release near the middle of the meter for a low throw. A flatter throw skips farther.');
+  const meter=document.createElement('progress'),note=document.createElement('p');meter.max=1;meter.style.width='100%';body.append(meter,note);
+  note.textContent='Aim for 50% power.';let frame,start=performance.now();
+  const power=t=>.5-.5*Math.cos((t-start)/430);
+  const move=t=>{meter.value=power(t);frame=requestAnimationFrame(move)};frame=requestAnimationFrame(move);
+  dialog.addEventListener('close',()=>cancelAnimationFrame(frame),{once:true});
+  choice('Throw stone',()=>{const skips=Math.max(1,5-Math.floor(Math.abs(power(performance.now())-.5)*10));dialog.close();town.skipStone(skips)});
  }else if(action==='fish'){
   open('Casting dock','Cast into the current. Reel in when the float dips to land a catch for 4 coins.');
   const cast=document.createElement('button');cast.className='glass';cast.textContent='Cast line';body.append(cast);

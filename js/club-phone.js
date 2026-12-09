@@ -2,13 +2,13 @@ import {clubhouseFeed} from './clubhouse-feed.js?v=starterreplays2';
 import {achievementRows,rememberCard} from './club-achievements.js';
 import {framingDesk,frameStyles,framedPrint} from './frame-studio.js';
 import * as T from 'three';
-import {merchants,venues} from './willow-directory.js?v=circle4';
+import {merchants,venues} from './willow-directory.js?v=lookout1';
 import {phoneGear,phoneCreek,deliveryFee,deliverItem,buyPhone} from './locker.js?v=wc3';
 import {marketGoods,marketItem} from './market-catalog.js?v=greenwalk1';
 import {postcard} from './market-visuals.js?v=phone1';
 import {foodPower,powers} from './food-powers.js';
 import {mediaStore} from './phone-media.js';
-import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=circle4';
+import {drawMap,followRoute,drawHole,routeRibbon} from './phone-map.js?v=lookout1';
 
 export function setupPhone({town,game,renderer,page,save,username,refresh}){
  const $=id=>document.getElementById(id),dialog=$('clubPhone'),body=$('phoneBody'),heading=$('phoneHeading'),notice=$('phoneNotice');

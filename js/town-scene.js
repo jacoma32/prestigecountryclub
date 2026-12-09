@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js?v=creekpolish1';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=lookout1';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -382,6 +382,16 @@ export function buildTown(town){
   const a=k*.89,r=.83*Math.sqrt(random()),w=lake.shape(a);
   box(lake.x+lake.rx*w*r*Math.cos(a),.08,lake.z+lake.rz*w*r*Math.sin(a),1+random()*1.8,.008,.025,'#80a5a3');
  }
+ // Low shoreline planting stays inside the walking loop, leaving the recovery stand clear.
+ for(const a of [.18,.91,2.14,2.85,3.43,4.24,4.83,5.65]){
+  for(let j=0;j<8;j++){
+   const t=a+j*.012,w=lake.shape(t),x=lake.x+(lake.rx*w+.55)*Math.cos(t),z=lake.z+(lake.rz*w+.55)*Math.sin(t);
+   column(x,.36,z,.025,.68+(j%3)*.13,'#758d51').rotation.z=.15*Math.sin(j);
+   if(j%3===0)column(x,.73,z,.052,.18,'#7f6545');
+  }
+  const w=lake.shape(a),rock=mesh(new T.DodecahedronGeometry(.6),'#989285',lake.x+(lake.rx*w+1.6)*Math.cos(a),.14,lake.z+(lake.rz*w+1.6)*Math.sin(a));
+  rock.scale.set(1.3,.52,.87);
+ }
  // Recovery stand on the outer side of the lakeside path.
  box(87,.49,88,3.4,.98,1.4,'oak',true);box(87,1.02,88,3.6,.10,1.55,stone);
  for(const x of [85.45,88.55])column(x,1.64,87.42,.075,3.28,wood);
@@ -530,7 +540,7 @@ export function buildTown(town){
  person(-34,4,'Alex',['The pro shop is down the road. The fitter works in the simulator bay at the back.','Your round starts at the desk inside the clubhouse.']);
  person(19,3,'Coach Timmy',['White arrows on the green point downhill.','Check the wind before choosing your club.']);
  guidepost(-40,7,0,'Heritage Lane',[['Museum & Prestige Home',west],['Town Square',east],['Short-game green',south]]);
- buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp});
+ buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,picnic,person,bank,guidepost,streetLamp});
  const outdoors=area;
  function interior(id,label,w,d,floor,bare=false){
   room(id,label,[-w/2+.55,w/2-.55,-d/2+.55,d/2-.55]);

@@ -1,8 +1,15 @@
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 const names=[...new Set(brandedGear.map(item=>item.brand))].sort((a,b)=>a.localeCompare(b));
-export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:i%7===4?[510,516,550,513][Math.floor(i/7)]:i%7===5?424:286+i%7*25,z:[-71,-34,33,70][Math.floor(i/7)]}));
+// Keep the central blocks open around the promenade and leave a gap between shop roofs.
+const shopRows=[
+ [[286,-71],[311,-71],[336,-71],[360,-71],[510,-71],[416,-71],[442,-71]],
+ [[286,-34],[311,-34],[334,-34],[355,-35],[516,-34],[382,-71],[442,-34]],
+ [[286,33],[311,33],[334,33],[355,34],[550,33],[380,70],[442,33]],
+ [[286,70],[311,70],[336,70],[360,70],[513,70],[416,70],[442,70]]
+].flat();
+export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:shopRows[i][0],z:shopRows[i][1]}));
 export const venues=[
- {id:'willowClub',name:'Willow Creek Country Club',x:328,z:-1,w:32,d:16},
+ {id:'willowClub',name:'Willow Creek Country Club',x:325,z:-1,w:32,d:16},
  {id:'willowInn',name:'Riverstone Hotel',x:546,z:-34},
  {id:'willowDining',name:'The Mill Kitchen',x:525,z:32},
  {id:'riverGear',name:'Heron Trail Outfitters',x:546,z:-71},
@@ -17,10 +24,10 @@ export const creekRows=[-54,-16,18,49,87];
 export const creekBridges=[18,87];
 export const creekSquare=[395,1];
 // The clock tower stands on a circular island. Creek Highway and the street north of it feed the ring.
-export const creekRing={island:19,outer:31};
+export const creekRing={island:27,outer:39};
 const [cx,cz]=creekSquare;
 const mid=(creekRing.island+creekRing.outer)/2;
-export const feederX=[cx-31-7,cx+31+7];
+export const feederX=[cx-creekRing.outer-7,cx+creekRing.outer+7];
 export const squareStreets=[
  [feederX[0],-16,feederX[0],cz],[feederX[0],cz,feederX[0],18],
  [feederX[1],-16,feederX[1],cz],[feederX[1],cz,feederX[1],18],
