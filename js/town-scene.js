@@ -1,4 +1,4 @@
-import {buildCreekOutside,furnishCreek} from './willow-town.js?v=clockSquare1';
+import {buildCreekOutside,furnishCreek} from './willow-town.js?v=willowCentre1';
 import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -571,7 +571,7 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
- furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh});
+ furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh,room,staircase});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);
  staircase('EQUIPMENT GALLERY',()=>town.moveTo(town.areas.museumUpper,0,6,Math.PI));

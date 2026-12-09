@@ -1,7 +1,10 @@
 import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
-import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare} from './willow-directory.js?v=clockSquare1';
+import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing} from './willow-directory.js?v=willowCentre1';
+import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
+import {buildClubExterior,furnishClub} from './willow-club.js?v=club1';
+import {buildClockSquare,sideBench} from './willow-square.js?v=square1';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
 export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,point,bench,person,bank,guidepost,streetLamp}){
  area.bounds[1]=575;
@@ -35,14 +38,23 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
    box(x,4.5,18+side*6.19,2.4,.09,.10,'#f7e1b2');
   }
  }
- const gateway=sign('WILLOW CREEK  →',132,3.1,9,6);gateway.rotation.y=-Math.PI*.37;
- sign('Willow Creek Highway',251,3.1,10,6);
+ const gateway=paintedSign(area.group,'club',132,3.2,9,6.4,'Willow Creek');gateway.rotation.y=-Math.PI*.37;
+ paintedSign(area.group,'club',251,3.2,10,6.4,'Willow Creek Highway');
  const returnSign=sign('Prestige Village',251,3,24,5);returnSign.rotation.y=Math.PI/2;
+ const [csx,csz]=creekSquare,club=venues.find(v=>v.id==='willowClub');
+ // Pavements stop at the roundabout and the club frontage, and never reach the river.
+ function walk(a,b,zz){
+  const half=Math.sqrt(Math.max(0,(creekRing.outer+1.4)**2-(zz-csz)**2));
+  const cuts=[];
+  if(half>0)cuts.push([csx-half,csx+half]);
+  if(zz>club.z-club.d/2-1.5&&zz<club.z+club.d/2+5)cuts.push([club.x-club.w/2-1,club.x+club.w/2+1]);
+  let segs=[[a,b]];
+  for(const [lo,hi] of cuts)segs=segs.flatMap(([st,en])=>en<=lo||st>=hi?[[st,en]]:[[st,Math.min(en,lo)],[Math.max(st,hi),en]]).filter(([st,en])=>en-st>.5);
+  for(const [st,en] of segs)box((st+en)/2,.046,zz,en-st,.075,2.15,'#c4b9a5');
+ }
  for(const z of creekRows){
   for(const [from,to] of creekStreetRuns(z))road(from,z,to,z);
-  for(const x of [366,526])for(const side of [-1,1]){
-   box(x,.046,z+side*7.45,x===366?185:72,.075,2.15,'#c4b9a5');
-  }
+  for(const side of [-1,1]){walk(273.5,458.5,z+side*7.45);walk(502,562,z+side*7.45)}
  }
  for(const x of creekAvenues)road(x,-54,x,87);
  for(const x of creekAvenues)for(const z of creekRows)box(x,.018,z,12,.06,12,'road');
@@ -51,21 +63,35 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  for(const side of [-1,1]){
   const slope=box(194,3.8,18+side*12,99,1.2,14,'#79895f');slope.rotation.x=side*.64;
  }
- // The five streets cross a continuous channel with a moving current.
+ // The five streets cross a continuous channel. It uses the Prestige Lake's colour, shoreline and wave pattern.
  const riverX=z=>488+3*Math.sin(z*.038);
- const vertices=[],indices=[];
- for(let z=-83,i=0;z<=109;z+=2,i++){
-  const x=riverX(z);vertices.push(x-8,.066,z,x+8,.066,z);
-  if(i)indices.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1);
-  if(creekBridges.every(row=>Math.abs(z-row)>6.8))area.blocks.push([x-8,x+8,z-1,z+1]);
+ function ribbon(offsetA,offsetB,y,color,side=0){
+  const vertices=[],indices=[];
+  for(let z=-83,i=0;z<=109;z+=2,i++){
+   const x=riverX(z);
+   if(side===0)vertices.push(x+offsetA,y,z,x+offsetB,y,z);
+   else vertices.push(x+side*(8+offsetA),y,z,x+side*(8+offsetB),y,z);
+   if(i)indices.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const strip=mesh(geo,color,0,0,0);strip.material.side=T.DoubleSide;return strip;
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
- const river=mesh(g,'#48878c',0,0,0);river.material.side=T.DoubleSide;
+ for(const side of [-1,1]){ribbon(0,1.15,.065,'#aaae89',side);ribbon(1.15,1.5,.059,'#a89979',side)}
+ for(let z=-83,i=0;z<=109;z+=2,i++){
+  if(creekBridges.every(row=>Math.abs(z-row)>6.8))area.blocks.push([riverX(z)-8,riverX(z)+8,z-1,z+1]);
+ }
+ const river=ribbon(-8,8,.071,'#507f83');
  river.material.onBeforeCompile=shader=>{
-  shader.uniforms.streamTime=town.waveClock;
-  shader.vertexShader='varying vec2 streamPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreamPos=position.xz;');
-  shader.fragmentShader='varying vec2 streamPos; uniform float streamTime;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb+=vec3(.07,.12,.12)*smoothstep(.68,1.,sin(streamPos.y*1.55-streamTime*1.65+sin(streamPos.x*1.2)));');
+  shader.uniforms.waveClock=town.waveClock;
+  shader.vertexShader='varying vec2 lakePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lakePos=position.xz;');
+  shader.fragmentShader='uniform float waveClock;varying vec2 lakePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float wave=sin(lakePos.y*2.4+lakePos.x*.66-waveClock*1.9+sin(lakePos.x*.43+waveClock*.6));
+   diffuseColor.rgb+=vec3(.10,.16,.15)*smoothstep(.78,1.,wave)*(.54+.45*sin(lakePos.x*.63+lakePos.y*.29));`);
  };
+ for(let k=0;k<90;k++){
+  const z=-81+k*2.1,u=Math.abs(Math.sin(k*12.9898)*43758.5453)%1;
+  box(riverX(z)+(u-.5)*13,.08,z,1+u*1.8,.008,.025,'#80a5a3');
+ }
  for(const z of creekBridges){
   const x=riverX(z);box(x,.09,z,29,.08,12,'slate');
   for(const side of [-1,1]){
@@ -83,36 +109,14 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   guidepost(559,z+7.6,Math.PI/2,streets[i],[crossing?['West bank & shops',west]:['River crossing',bridgeDir],[i<2?'Mill Kitchen':'Riverstone Hotel',i<2?south:north]]);
 
  }
- const [sx,sz]=creekSquare;
- box(sx,.065,sz,22,.12,19,'#a9967d');
- box(sx,.143,sz,20.8,.045,17.8,'#d3c5a8');
- column(sx,.30,sz,2.12,.40,'#9b9782');column(sx,.63,sz,1.72,.32,'#c0ac8e');
- column(sx,2.52,sz,.32,3.55,'#405c51');
- const clock=mesh(new T.CylinderGeometry(.88,.88,.36,32),'#52695e',sx,4.71,sz);clock.rotation.x=Math.PI/2;
- for(const side of [-1,1]){
-  const dial=mesh(new T.CircleGeometry(.74,32),'#fff1cd',sx,4.71,sz+side*.19);dial.rotation.y=side>0?0:Math.PI;
-  box(sx,4.94,sz+side*.22,.045,.46,.04,'#303e34');
-  box(sx+.17,4.77,sz+side*.22,.38,.055,.04,'#303e34').rotation.z=.32;
- }
- area.blocks.push([sx-1.8,sx+1.8,sz-1.8,sz+1.8]);
- area.vehicleBlocks.push([sx-11,sx+11,sz-9.5,sz+9.5]);
- for(const dx of [-7,7]){bench(sx+dx,sz-4);streetLamp(sx+dx,sz+6)}
- sign('Willow Clock Square',sx,1.36,sz+2.12,3.3);
- function marquee(id,name,x,y,z,w,ink,civic){
-  const c=document.createElement('canvas');c.width=1024;c.height=224;const g=c.getContext('2d');
-  const accents={willowClub:'#e3c276',willowInn:'#edd2a5',willowDining:'#e7bb84',riverGear:'#aece99',millGoods:'#f2c4a0'};
-  const accent=accents[id]||'#dfd7b8',bg=civic?({willowClub:'#213e31',willowInn:'#374958',willowDining:'#66392e',riverGear:'#324d48',millGoods:'#574237'})[id]||ink:ink;
-  g.fillStyle=bg;g.fillRect(0,0,1024,224);g.strokeStyle=accent;g.lineWidth=4;g.strokeRect(12,12,1000,200);
-  if(civic){
-   const art={dock:'M12 61Q40 68 75 17L83 24Q54 75 15 70Z M76 24Q94 45 80 57Q70 64 73 51',trail:'M16 75Q76 69 46 54Q25 42 65 28 M55 36Q46 15 76 12Q80 33 55 36Z',hide:'M13 69L34 48Q47 33 61 46L73 29L82 31L89 35L78 38L70 55Q58 70 43 66 M45 66L41 81 M53 65L54 81',willowClub:'M15 78Q44 71 87 78 M46 74V18L79 28L46 42',willowInn:'M12 77H89 M19 77V38H81V77 M12 38L50 14L88 38Z M33 46V60 M66 46V60 M45 77V58H55V77',willowDining:'M12 52Q17 83 56 80Q77 77 79 52Z M78 55L95 44 M32 43Q44 33 32 21 M56 43Q67 32 56 18',riverGear:'M12 76L39 29L62 66L72 44L89 76Z M30 45L39 52L45 42',millGoods:'M12 80V36L48 17L84 36V80Z M43 78V52H60V78 M26 41H35V49H26Z'};
-   g.save();g.translate(45,30);g.scale(1.7,1.7);g.strokeStyle=accent;g.lineWidth=3;g.lineJoin='round';g.stroke(new Path2D(art[id]));g.restore();
-  }else g.drawImage(gearLogo(name).image,22,68,214,76);
-  g.fillStyle=accent;g.fillRect(248,44,3,136);g.fillStyle='#fff8e8';g.textBaseline='middle';
-  const font=civic?'bold 77px Georgia':'bold 87px Arial';g.font=font;g.fillText(name,281,112,705);
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
-  box(x,y,z,w+.09,w*.22+.09,.17,bg);
-  const plate=mesh(new T.PlaneGeometry(w,w*.219),ink,x,y,z+.10);
-  plate.material=new T.MeshBasicMaterial({map:tex,toneMapped:false});
+ buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,streetLamp});
+ const boardIds={willowInn:'hotel',willowDining:'kitchen',riverGear:'outfitters',millGoods:'mercantile'};
+ // A painted board stands off the parapet on two steel arms, as on the Prestige shopfronts.
+ function mountSign(id,name,x,h,front,w,ink,board){
+  const height=w*signRatio,y=h+.95,z=front+1.15;
+  for(const side of [-1,1])box(x+side*w*.32,y-height*.3,front+.58,.12,.14,1.2,'#353b36');
+  box(x,y,z,w+.14,height+.14,.14,ink);
+  paintedSign(area.group,board,x,y,z+.09,w,name);
  }
  const windowGlass=new T.MeshStandardMaterial({color:0xa5c9d2,roughness:.15,metalness:.12,transparent:true,opacity:.36,depthWrite:false});
  function storefront(id,name,x,z,i,civic){
@@ -163,10 +167,10 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
   const entry=door(x,front+.22);area[id+'Door']=entry;
   point(x,front+1.75,'enter '+name,()=>town.crossDoor(id)).door=true;
   box(x,.04,front+1.8,w+.8,.10,3.5,'#c6bdaa');
-  marquee(id,name,x,h+.17,front+.52,civic?8.4:6.8,ink,civic);
+  mountSign(id,name,x,h,front,civic?8.4:7,ink,civic?boardIds[id]:boardFor(brandedGear.filter(item=>item.brand===name)));
  }
  merchants.forEach(({id,brand,x,z},i)=>storefront(id,brand,x,z,i,false));
- venues.forEach(({id,name,x,z},i)=>storefront(id,name,x,z,i+2,true));
+ venues.forEach((v,i)=>v.id==='willowClub'?buildClubExterior(town,area,{box,mesh,column,door,point,group:()=>area.group},v):storefront(v.id,v.name,v.x,v.z,i+2,true));
  for(const [from,to] of [[-79,-61],[-47,-23],[-9,11],[25,42],[56,80],[94,105]]){
   box(473,.055,(from+to)/2,2.7,.10,to-from,'#c8b89a');
  }
@@ -199,22 +203,29 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  point(473,31,'start the heron trail',()=>town.action('creek:trail'));
  point(473,65,'record a riverside sighting',()=>town.action('creek:sighting'));
  for(const [id,name,z] of [['dock','Casting Dock',1],['trail','Heron Trail',31],['hide','Bird Hide',65]]){
-  column(471.7,1.02,z-2,.10,2.04,'oak');marquee(id,name,471.7,2.15,z-2,3.9,'#334f49',true);
+  column(471.7,1.02,z-2,.10,2.04,'oak');box(471.7,2.2,z-2,4.0,.9,.12,'#334f49');paintedSign(area.group,id,471.7,2.2,z-1.92,3.9,name);
  }
+ // Benches along both banks look out over the water; the east bank gets its own paved promenade.
+ for(const [from,to] of [[-79,-61],[-47,-23],[-9,11],[25,42],[56,80],[94,105]])box(500.9,.055,(from+to)/2,2.6,.10,to-from,'#c8b89a');
+ for(const z of [-70,-31.5,-6,33.5,73,100])sideBench(town,area,{box,point},475.4,z,1);
+ for(const z of [-70,-31.5,8,70,100])sideBench(town,area,{box,point},501.5,z,-1);
  for(const x of [258,475,506,570])for(let z=-77;z<103;z+=13){
   if(creekRows.some(row=>Math.abs(row-z)<8)||[1,31,65].some(row=>Math.abs(row-z)<4))continue;
   column(x,1.72,z,.24,3.44,'#66503d');const crown=mesh(new T.IcosahedronGeometry(2.35,1),'#68835e',x,4.0,z);crown.scale.y=1.22;
   area.blocks.push([x-.4,x+.4,z-.4,z+.4]);
  }
  for(const z of creekRows)for(const x of [277,330,389,450,513,557]){
-  streetLamp(x,z+7.5);
+  const lz=z+7.5;
+  if(Math.hypot(x-csx,lz-csz)<creekRing.outer+3)continue;
+  if(Math.abs(x-club.x)<club.w/2+3&&lz>club.z-club.d/2-1.5&&lz<club.z+club.d/2+5)continue;
+  streetLamp(x,lz);
  }
- person(275,25,'Rowan',['Welcome to Willow Creek. Follow the shopfronts east to the river. The country club faces Clock Square on the west bank.']);
+ person(275,25,'Rowan',['Welcome to Willow Creek. Follow the shopfronts east to the river. The country club faces the roundabout and clock tower on the west bank.']);
  person(472,35,'Reed',['Look for the heron at the quiet hide past the next bridge.']);
  bank(246,-83,246,11,-1,0);bank(246,25,246,108,-1,0);
  bank(245,-83,590,-83,0,-1);bank(590,108,245,108,0,1);bank(575,-90,575,116,1,0);
 }
-export function furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh}){
+export function furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh,room,staircase}){
  function displayStock(stock,offset){
   const types=[...new Set(stock.map(i=>i.slot))];
   for(const [index,side] of [-1,1].entries()){
@@ -250,11 +261,9 @@ export function furnishCreek(town,{interior,box,column,counter,table,couch,sign,
   displayStock(brandedGear.filter(item=>item.brand===brand),4.7);
  }
  for(const v of venues.filter(v=>v.id!=='willowDining')){
-  interior(v.id,v.name,20,16,v.id==='willowClub'?'marble':'oak');
-  if(v.id==='willowClub'){
-   counter(0,-5,'Willow Creek CC','start a Willow Creek round',()=>town.action('willowCourses'));
-   couch(-5,0);couch(5,0);person(2.6,-5.8,'Morgan',['River Bends has the most water. Heron Bluffs has the strongest wind. Mill Meadow rewards a careful approach.']);
-  }else if(v.id==='willowInn'){
+  if(v.id==='willowClub'){furnishClub(town,{interior,room,staircase,box,column,counter,table,couch,sign,point,person,mesh},v);continue}
+  interior(v.id,v.name,20,16,'oak');
+  if(v.id==='willowInn'){
    counter(-4,-4.8,'Reception','visit hotel reception',()=>town.action('creek:hotel'));
    counter(4,-4.8,'Housekeeping','visit housekeeping',()=>town.action('creek:shift'));
    couch(-5,2);person(-6.2,-5.6,'Avery',['Welcome to Riverstone. Your room key is available at reception.']);

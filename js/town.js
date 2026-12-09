@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {fitPalm,reachForClub} from './club-grip.js?v=curl2';
 import {buildCart,holdWheel} from './cart-trip.js?v=cartshop1';
-import {buildTown} from './town-scene.js?v=clockSquare1';
+import {buildTown} from './town-scene.js?v=willowCentre1';
 const $=id=>document.getElementById(id);
 const keys={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -317,6 +317,7 @@ export class Town {
    }
   }
   if(this.waveClock)this.waveClock.value=this.time;
+  if(this.clockHands&&a.id==='outside'){const now=new Date(),m=now.getMinutes()+now.getSeconds()/60,h=now.getHours()%12+m/60;for(const c of this.clockHands){c.minute.rotation.z=-m/30*Math.PI;c.hour.rotation.z=-h/6*Math.PI}}
   if(this.millWheel&&a.id==='outside')this.millWheel.rotation.z=this.time*.22;
   for(const npc of this.npcs)if(npc.area===a){
    if(npc.person.host){

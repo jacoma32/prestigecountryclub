@@ -2,7 +2,7 @@ import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 const names=[...new Set(brandedGear.map(item=>item.brand))].sort((a,b)=>a.localeCompare(b));
 export const merchants=names.map((brand,i)=>({id:'wc-'+brand.toLowerCase().replace(/[^a-z0-9]+/g,'-'),brand,x:286+i%7*25,z:[-71,-34,33,70][Math.floor(i/7)]}));
 export const venues=[
- {id:'willowClub',name:'Willow Creek Country Club',x:367,z:-1},
+ {id:'willowClub',name:'Willow Creek Country Club',x:343,z:-1,w:32,d:16},
  {id:'willowInn',name:'Riverstone Hotel',x:546,z:-34},
  {id:'willowDining',name:'The Mill Kitchen',x:525,z:32},
  {id:'riverGear',name:'Heron Trail Outfitters',x:526,z:-71},
@@ -15,8 +15,13 @@ export const creekCourses=[
 ];
 export const creekRows=[-54,-16,18,49,87];
 export const creekBridges=[18,87];
-export const creekSquare=[390,0];
+export const creekSquare=[395,1];
+// The clock tower stands on a circular island. Creek Highway and the street north of it feed the ring.
+export const creekRing={island:11,outer:19};
 export function creekStreetRuns(z){
+ const [cx]=creekSquare,gap=[cx-8.5,cx+8.5];
+ if(z===-16)return [[269,gap[0]],[gap[1],462],[510,566]];
+ if(z===18)return [[269,gap[0]],[gap[1],566]];
  return creekBridges.includes(z)?[[269,566]]:[[269,462],[510,566]];
 }
 export const creekAvenues=[269,462,566];

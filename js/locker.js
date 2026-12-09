@@ -123,6 +123,19 @@ export function orderMeal(venue,id,previous,previousSnack,quotedRefund){
 }
 export function activateFoodPower(round,hole,kind){return update(w=>spendPower(marketStock(w),round,hole,kind))}
 export function changeMarket(id,action){return update(w=>marketChange(w,id,action))}
+// The Marker Studio pop-up in Willow Creek square keeps one hand-drawn marker per player.
+export const customMarkerPrice=75;
+export function saveCustomMarker(art,name){
+ if(typeof art!=='string'||!art.startsWith('data:image/')||art.length>60000)throw Error('That drawing could not be saved.');
+ return update(w=>{
+  const m=marketStock(w);
+  if(w.credits<customMarkerPrice)throw Error('You need '+customMarkerPrice+' coins.');
+  w.credits-=customMarkerPrice;m.custom={art,name:String(name||'Custom marker').slice(0,24)};m.selected.marker='custom';
+ });
+}
+export function useCustomMarker(on){
+ return update(w=>{const m=marketStock(w);if(!m.custom)throw Error('Draw a marker first.');m.selected.marker=on?'custom':null});
+}
 function update(change){
  const cloud = playerSave();
  if (cloud) return cloud.update(save => {

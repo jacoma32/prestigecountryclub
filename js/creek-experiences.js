@@ -1,4 +1,4 @@
-import {changeCreekStay,wallet} from './locker.js?v=willow1';
+import {changeCreekStay,wallet,saveCustomMarker,useCustomMarker,customMarkerPrice} from './locker.js?v=marker1';
 export function creekExperience(town,action,refresh){
  const dialog=document.getElementById('villageDialog'),body=document.getElementById('villageBody');
  function open(title,copy){town.speak(title,copy)}
@@ -6,8 +6,55 @@ export function creekExperience(town,action,refresh){
   const b=document.createElement('button');b.className='glass';b.textContent=label;body.append(b);
   b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){const p=document.createElement('p');p.textContent=e.message;body.append(p)}finally{b.disabled=false}};
  }
- async function save(op){const result=await changeCreekStay(op);refresh();return result}
+ async function save(op,fn){const result=await (fn?fn():changeCreekStay(op));refresh();return result}
  const info=wallet().creek||{};
+
+ if(action==='markers'){
+  const market=wallet().market||{},owned=market.custom;
+  open('Marker Studio',owned?'Your drawn marker is ready. Pick a base color and draw a new one for '+customMarkerPrice+' coins, or switch your current marker on or off.':'Pick a base color, draw anything you like on it, then we press it into a ball marker for '+customMarkerPrice+' coins.');
+  const make=(tag,text,props)=>{const el=document.createElement(tag);if(text)el.textContent=text;Object.assign(el,props);return el};
+  const row=make('div');Object.assign(row.style,{display:'flex',gap:'10px',flexWrap:'wrap',alignItems:'center',margin:'8px 0'});
+  const base=make('input','',{type:'color',value:'#2f6b4f',title:'Base color'}),ink=make('input','',{type:'color',value:'#fff6cb',title:'Pen color'});
+  const size=make('input','',{type:'range',min:2,max:24,value:7,title:'Pen size'});
+  const label=(t,el)=>{const l=make('label',t+' ');Object.assign(l.style,{display:'inline-flex',gap:'6px',alignItems:'center'});l.append(el);return l};
+  row.append(label('Base',base),label('Pen',ink),label('Size',size));
+  const eraser=make('button','Eraser',{type:'button',className:'glass'}),clear=make('button','Clear',{type:'button',className:'glass'}),undo=make('button','Undo',{type:'button',className:'glass'});
+  row.append(undo,eraser,clear);
+  const wrap=make('div');Object.assign(wrap.style,{display:'flex',justifyContent:'center',margin:'6px 0'});
+  const canvas=make('canvas','',{width:256,height:256,ariaLabel:'Ball marker drawing area'});
+  Object.assign(canvas.style,{width:'min(256px,72vw)',height:'min(256px,72vw)',borderRadius:'50%',border:'4px solid #c3ab76',touchAction:'none',cursor:'crosshair',boxShadow:'0 4px 14px rgba(0,0,0,.35)'});
+  wrap.append(canvas);body.append(row,wrap);
+  const g=canvas.getContext('2d');let strokes=[],drawing=null,erasing=false;
+  const paint=()=>{
+   g.clearRect(0,0,256,256);g.fillStyle=base.value;g.fillRect(0,0,256,256);
+   g.lineCap=g.lineJoin='round';
+   for(const st of strokes){
+    g.strokeStyle=st.erase?base.value:st.color;g.fillStyle=g.strokeStyle;g.lineWidth=st.size;
+    g.beginPath();g.moveTo(st.pts[0][0],st.pts[0][1]);for(const p of st.pts.slice(1))g.lineTo(p[0],p[1]);
+    if(st.pts.length===1)g.arc(st.pts[0][0],st.pts[0][1],st.size/2,0,Math.PI*2),g.fill();else g.stroke();
+   }
+   g.strokeStyle='rgba(255,246,203,.9)';g.lineWidth=5;g.beginPath();g.arc(128,128,119,0,Math.PI*2);g.stroke();
+  };
+  const at=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width*256,(e.clientY-r.top)/r.height*256]};
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drawing={pts:[at(e)],color:ink.value,size:+size.value,erase:erasing};strokes.push(drawing);paint()};
+  canvas.onpointermove=e=>{if(!drawing)return;drawing.pts.push(at(e));paint()};
+  canvas.onpointerup=canvas.onpointercancel=()=>{drawing=null};
+  base.oninput=paint;undo.onclick=()=>{strokes.pop();paint()};clear.onclick=()=>{strokes=[];paint()};
+  eraser.onclick=()=>{erasing=!erasing;eraser.textContent=erasing?'Pen':'Eraser'};
+  const nameBox=make('input','',{type:'text',maxLength:24,placeholder:'Name your marker',value:''});Object.assign(nameBox.style,{width:'100%',margin:'6px 0',padding:'8px',borderRadius:'8px'});body.append(nameBox);
+  const note=make('p','');note.setAttribute('role','status');
+  paint();
+  choice('Press my marker · '+customMarkerPrice+' coins',async()=>{
+   if(!strokes.length)throw Error('Draw something on your marker first.');
+   const out=document.createElement('canvas');out.width=out.height=128;const o=out.getContext('2d');
+   o.save();o.beginPath();o.arc(64,64,64,0,Math.PI*2);o.clip();o.drawImage(canvas,0,0,128,128);o.restore();
+   const art=out.toDataURL('image/webp',.82);
+   await save(null,()=>saveCustomMarker(art,nameBox.value.trim()||'Custom marker'));
+   dialog.close();open('Marker Studio','Your marker is pressed and ready. It is equipped now and will mark your ball on the green.');
+  });
+  if(owned)choice(market.selected?.marker==='custom'?'Stop using my drawn marker':'Use my drawn marker',async()=>{await save(null,()=>useCustomMarker(market.selected?.marker!=='custom'));dialog.close()});
+  body.append(note);return;
+ }
  if(action==='hotel'){
   open('Riverstone Hotel',info.booked?'Room 201 is yours. Its door is behind reception.':'A private suite costs 35 coins for one stay. Keep your key until checkout.');
   choice(info.booked?'Check out':'Book room 201 · 35 coins',async()=>{await save(info.booked?'checkout':'book');dialog.close();open('Reception',info.booked?'Thank you for staying.':'Your suite is ready. Look for room 201.')});

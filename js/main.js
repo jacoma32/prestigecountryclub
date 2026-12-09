@@ -1,5 +1,5 @@
 import {merchants,creekGoods} from './willow-directory.js';
-import {creekExperience} from './creek-experiences.js';
+import {creekExperience} from './creek-experiences.js?v=marker1';
 import {setupCaddie} from './caddie-job.js';
 import {setupService} from './grille-service.js';
 import {meals} from './meals.js?v=creekstreets2';
@@ -9,17 +9,17 @@ import {setupRangePicker} from './village-activities.js?v=rangecrew1';
 import {setupGarage} from './cart-shop.js?v=locker1';
 import {setupRealty} from './realty.js';
 import {setupDecor} from './home-decor.js?v=playerMirror1';
-import {setupPhone} from './club-phone.js?v=clockSquare1';
+import {setupPhone} from './club-phone.js?v=willowCentre1';
 import {beginGreenWalk,endGreenWalk,greenAction} from './green-walk.js?v=landmarks1';
 import {updateControls} from './round-controls.js?v=phone1';
 import {powers} from './food-powers.js';
 import {updatePuttGuide} from './putt-guide.js';
 import {openMarket} from './market.js?v=phone1';
-import {syncMarketGear} from './market-visuals.js?v=phone1';
+import {syncMarketGear} from './market-visuals.js?v=marker1';
 import {bindDeveloperTools} from './developer-panel.js';
 import {memberFinish} from './club-design.js?v=shirt300';
 import {openStudio,placePracticeBall} from './village-services.js?v=shirt300';
-import {Town} from './town.js?v=clockSquare1';
+import {Town} from './town.js?v=willowCentre1';
 import {CLUBS,clubStats,equipmentTypes} from './club-stats.js';
 import {setHatFinish} from './gear-logos.js?v=shortgame1';
 import {gearImage} from './gear-preview.js?v=shortgame1';
@@ -240,7 +240,7 @@ function filterClubCourses(){
   const visible=courseKind(card.dataset.course)===kind;card.hidden=!visible;card.style.display=visible?'':'none';
  }
  const description=document.querySelector('#courses .course-grid')?.previousElementSibling?.querySelector('p:last-child');
- if(description)description.textContent=kind==='willow'?'Willow Creek Country Club · Three courses · 9 or 18 holes.':'Prestige Country Club · Ten courses · 9 or 18 holes.';
+ if(description)description.textContent=kind==='willow'?'A winding river, clifftop wind and staggered bunkers · Three courses · 9 or 18 holes.':'Prestige Country Club · Ten courses · 9 or 18 holes.';
 }
 function openPlayGolf(){
  if(playMode.open)return;
@@ -359,7 +359,7 @@ document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>game.setShape
 const saved=playerSave() ? (playerSave().state.golfer || {}) : (()=>{try{return JSON.parse(localStorage.getItem('prestiege-golfer'))||{}}catch{return {}}})();$('golferName').value=saved.name||'ROOKIE';$('golferFrame').value=saved.frame||'male';$('shirtColor').value=saved.shirt||'#e9f0e9';$('hairColor').value=saved.hair||'#36261f';$('eyeColor').value=saved.eyes||'#4c8069';$('skinColor').value=saved.skin||'#ba8c70';$('pantsColor').value=saved.pants||'#1d3535';
 const palette=()=>({shirt:$('shirtColor').value,pants:$('pantsColor').value,hair:$('hairColor').value,eyes:$('eyeColor').value,skin:$('skinColor').value});
 function applyGear(){
- syncMarketGear(game,town,wallet().market?.selected||{});
+ syncMarketGear(game,town,wallet().market?.selected||{},wallet().market?.custom);
  const {equipped,fittings={}}=wallet();
  setBallFinish(game.ball,itemById(equipped.ball));
  game.equipment={...clubLoadout(equipped),bag:equipped.bag,ball:equipped.ball};
