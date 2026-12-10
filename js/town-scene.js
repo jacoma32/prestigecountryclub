@@ -219,7 +219,7 @@ export function buildTown(town){
    for(let k=0;k<4;k++)box(x+side*(w*.28+k*.49),.44,front+.64,.57,.58,.75,'#506344');
   }
   box(x,4.1,z,w+.7,.25,d+.7,stone);
-  const roof=mesh(new T.ConeGeometry(1,2,4),'slate',x,5.12,z);roof.rotation.y=Math.PI/4;roof.scale.set(w*.76,1,d*.78);
+  const roofGeo=new T.ConeGeometry(1,2,4).rotateY(Math.PI/4);const roof=mesh(roofGeo,'slate',x,5.12,z);roof.scale.set(w*.76,1,d*.78);
   box(x,.16,front+1,w*.73,.32,2,stone);
   const entry=door(x,front+.16);
   if(id==='shop'){

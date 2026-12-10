@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {merchants,venues} from './willow-directory.js?v=wc3';
-import {sideBench} from './willow-square.js?v=merge1';
+import {sideBench} from './willow-square.js?v=clean1';
 // Planting and pocket parks that tie Willow Creek's blocks together: three small greens in the lots
 // that used to stand empty, an ornamental tree between neighbouring shops, and clipped hedges at each front path.
 const hedge='#4f7a46',leaf=['#68835e','#5f8a4f','#74905f'],stone='#d3c5a8';
@@ -54,20 +54,13 @@ export function buildLandscape(town,area,{box,mesh,column,bench,streetLamp,point
   feature(cx,cz,w,d);
  }
  // West green: a bandstand on the plaza.
- park(279,325,-6.4,8.4,'HERON GREEN',(cx,cz)=>{
+ park(279,304,-6.4,8.4,'HERON GREEN',(cx,cz)=>{
   const r=2.6;
   const floor=mesh(new T.CylinderGeometry(r,r+.1,.32,16),'#c6b99f',cx,.16,cz);floor.receiveShadow=true;
   for(let i=0;i<8;i++){const a=i*Math.PI/4;column(cx+Math.cos(a)*(r-.25),1.7,cz+Math.sin(a)*(r-.25),.09,3.1,'#f0e7cf')}
   const roof=mesh(new T.ConeGeometry(r+.6,1.5,8),'#2f5b46',cx,3.95,cz);roof.castShadow=true;
   column(cx,4.9,cz,.05,.6,'#b8995b');
   area.blocks.push([cx-r,cx+r,cz-r,cz+r]);
- });
- // East green beside the roundabout: a stone-rimmed pond.
- park(426,458,-6.4,8.4,'MILL POND GREEN',(cx,cz)=>{
-  const rim=mesh(new T.CylinderGeometry(3.6,3.7,.45,28),'#d3c5a8',cx,.22,cz);
-  const water=mesh(new T.CircleGeometry(3.25,28),'#609399',cx,.46,cz);water.rotation.x=-Math.PI/2;
-  for(const [dx,dz] of [[-1.2,.6],[1.1,-.8],[.2,1.5]]){const pad=mesh(new T.CircleGeometry(.4,10),'#4f7a46',cx+dx,.47,cz+dz);pad.rotation.x=-Math.PI/2}
-  area.blocks.push([cx-3.7,cx+3.7,cz-3.7,cz+3.7]);
  });
  // Riverside green on the east bank: picnic lawn with a few tables.
  park(506,560,-6.4,8.4,'RIVERSIDE GREEN',(cx,cz,w)=>{

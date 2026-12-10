@@ -55,7 +55,7 @@ export function buildClubExterior(town,area,H,v){
  // Second storey, belt cornice, eaves and hip roof.
  box(x,5.95,z,w-.7,3.5,d-.8,cream);
  box(x,4.26,z,w+.7,.28,d+.7,stoneHex);box(x,7.82,z,w+1,.3,d+1,stoneHex);
- const roof=mesh(new T.ConeGeometry(1,2,4),'slate',x,9.6,z);roof.rotation.y=Math.PI/4;roof.scale.set(w*.76,1.6,d*.8);
+ const roofGeo=new T.ConeGeometry(1,2,4).rotateY(Math.PI/4);const roof=mesh(roofGeo,'slate',x,9.6,z);roof.scale.set(w*.76,1.6,d*.8);
  box(x,10.1,z,3.8,2,3.8,cream);
  const cupola=mesh(new T.ConeGeometry(3.3,2.2,4),'#1d4b3a',x,11.95,z);cupola.rotation.y=Math.PI/4;
  column(x,13.9,z,.05,2.6,'#cfc7af');

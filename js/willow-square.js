@@ -48,11 +48,11 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   box(cx+(side>0?1:-1)*0,.064,cz+side*(outer+1.6),5.8,.014,.4,linen);
   for(let n=-4.2;n<=4.2;n+=2.1){const tri=mesh(new T.CircleGeometry(.45,3),linen,cx+n,.062,cz+side*(outer+.6));tri.rotation.x=-Math.PI/2;tri.rotation.z=side>0?Math.PI:0}
  }
- disc(mesh,island+.5,'#e6dcc4',.062);disc(mesh,island,'#c8bc9f',.066);disc(mesh,island-1.3,'#7ea35d',.07);
- disc(mesh,POOL+1.4,'#d3c5a8',.074);disc(mesh,POOL+1.1,'#b8995b',.077,POOL+.95);
+ disc(mesh,island+.5,'#e6dcc4',.064);disc(mesh,island,'#c8bc9f',.076);disc(mesh,island-1.3,'#7ea35d',.088);
+ disc(mesh,POOL+1.4,'#d3c5a8',.1);disc(mesh,POOL+1.1,'#b8995b',.112,POOL+.95);
  // Stone footpath ring through the planting, with four paths to the pool; the south one is the tower causeway.
- disc(mesh,(island+POOL+1.4)/2+.5,'#d8cdb2',.076,(island+POOL+1.4)/2-.5);
- for(const [dx,dz] of [[1,0],[0,1]])box(cx,.078,cz,dx?island*2-2.6:3.2,.012,dz?island*2-2.6:3.2,'#d3c5a8');
+ disc(mesh,(island+POOL+1.4)/2+.5,'#d8cdb2',.124,(island+POOL+1.4)/2-.5);
+ for(const [dx,dz] of [[1,0],[0,1]])box(cx,.118,cz,dx?island*2-2.6:3.2,.012,dz?island*2-2.6:3.2,'#d3c5a8');
  for(let k=0;k<44;k++){
   const a=k*Math.PI/22,q=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2);if(Math.min(q,Math.PI/2-q)<.19)continue;
   const bush=mesh(new T.SphereGeometry(.52,10,7),k%3?'#4f7a46':'#5f8a4f',cx+Math.cos(a)*(island-.9),.28,cz+Math.sin(a)*(island-.9));bush.scale.y=.7;
@@ -156,7 +156,7 @@ export function buildClockSquare(town,area,{box,mesh,column,sign,point,person,be
   picnic(cx+side*12,cz+13);picnic(cx+side*13,cz-13);
  }
  // A shared stone court joins the two stalls to the north path.
- box(cx,.084,cz-17,20,.025,5,'#d3c5a8');
+ box(cx,.1,cz-17,20,.025,5,'#d3c5a8');
  // Marker Studio pop-up stall on the south side of the island, open to the tower.
  const sx=cx-7,sz=cz-19,stall=new T.Group();stall.position.set(sx,0,sz);stall.rotation.y=Math.PI;area.group.add(stall);
  const part=(geo,color,x,y,z)=>{const m=mesh(geo,color,x,y,z);stall.add(m);return m};
