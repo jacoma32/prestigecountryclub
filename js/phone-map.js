@@ -7,7 +7,6 @@ const landmarks={square:[0,18],park:[80,88],clockSquare:[creekSquare[0],creekSqu
 const cartPoint=t=>[t.car.position.x,t.car.position.z];
 function door(t,id){
  const a=t.areas.outside;
- if(id==='bank')return a.bankCounter;
  if(id==='practice')return a.practiceGate;
  if(landmarks[id])return landmarks[id];
  const d=a[id+'Door'];return [d.x,d.z+1.8];

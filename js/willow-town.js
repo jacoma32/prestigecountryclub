@@ -246,8 +246,15 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
    box(x,h+.48,z-.9,w*.70,.78,d*.65,wall);
    for(let j=-2;j<=2;j++)box(x+j*w*.12,h+.5,z-.9+d*.325,.92,.44,.08,'#91a5a6');
   }else if(style==='timber'||style==='bistro'){
-   const pitch=.28;
-   for(const side of [-1,1])box(x,h+.71,z+side*d*.25,w+.65,.19,d*.53,style==='timber'?'slate':'#995e46').rotation.x=side*pitch;
+   const pitch=.28,run=d/2+.24,rise=run*Math.tan(pitch),eave=h+.22;
+   // A closed gable prism spans both end walls. The two roof panels follow its slopes.
+   const profile=new T.Shape();profile.moveTo(-run,0);profile.lineTo(run,0);profile.lineTo(0,rise);profile.closePath();
+   const gable=mesh(new T.ExtrudeGeometry(profile,{depth:w,bevelEnabled:false}),wall,x-w/2,eave,z);
+   gable.rotation.y=Math.PI/2;
+   const panelLength=Math.hypot(run,rise);
+   for(const side of [-1,1]){
+    box(x,eave+rise/2+.08,z+side*run/2,w+.65,.18,panelLength+.10,style==='timber'?'slate':'#995e46').rotation.x=side*pitch;
+   }
   }else if(style==='hotel'){
    box(x,h+.45,z,w+.9,.45,d+.9,'#cfbf9a');
    box(x,3.32,front+1.2,4.5,.25,2.5,'#504c41');

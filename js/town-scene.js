@@ -125,6 +125,7 @@ export function buildTown(town){
   const m=mesh(new T.RingGeometry(inner,1,96),color,x,height,z);m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);
  }
  const fronts={
+  bank:['brick','#c8a995','#254537'],
   shop:['siding','#94aa93','#173d32'],
   club:['stucco','#fff5d8','#17372e'],
   market:['siding','#d3a360','#622f26'],
@@ -155,6 +156,17 @@ export function buildTown(town){
   const face=sign(label,x,y,z+depth*.5+.012,span);
   face.scale.y=height/(span*120/640);
   const material=face.material;material.toneMapped=false;
+  if(id==='bank'){
+   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=224;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=trim;ctx.fillRect(0,0,1024,224);
+   ctx.strokeStyle='#c4a566';ctx.lineWidth=6;ctx.strokeRect(12,12,1000,200);
+   ctx.lineWidth=2;ctx.strokeRect(22,22,980,180);
+   ctx.beginPath();ctx.arc(125,112,66,0,2*Math.PI);ctx.stroke();
+   ctx.fillStyle='#dfc78c';ctx.font='bold 59px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PB',125,115);
+   ctx.fillStyle='#fff3d6';ctx.font='bold 83px Georgia';ctx.fillText('PRESTIGE BANK',595,112,741);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+   material.map.dispose();material.map=map;material.needsUpdate=true;return;
+  }
   signLoader.load(new URL('../assets/village-signs/'+id+'.webp?v=porch2',import.meta.url).href,art=>{
    if(id!=='club'){
     // Print the dark ink in the storefront trim color while retaining painted highlights and lettering.
@@ -412,20 +424,7 @@ export function buildTown(town){
  for(const x of [111,121]){const shade=box(x,3,-1.4,3.8,.16,1.4,'#bd754b');shade.rotation.x=.14}
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
- // Open-front banking pavilion on Heritage Lane. Players approach from the path.
- const bx=-64,bz=0;
- box(bx,.08,bz,5.8,.16,3.9,stone);
- box(bx,1.52,bz-1.65,5.6,2.88,.18,'brick');
- for(const side of [-1,1])column(bx+side*2.55,1.52,bz+1.47,.2,2.88,stone);
- box(bx,3.02,bz,6.1,.26,4.2,pine);box(bx,3.24,bz,5.8,.18,4,'#b8995b');
- box(bx,.61,bz+.55,4.8,1.06,.78,'oak');box(bx,1.18,bz+.55,5,.12,.96,'marble');
- sign('PRESTIGE BANK',bx,2.83,bz+2.11,5.25);
- area.blocks.push([bx-2.7,bx+2.7,bz-1.8,bz+1]);
- person(bx-1.4,bz-.55,'Morgan, the teller',['Welcome to Prestige Bank. Step up to the counter to open your account.']);
- area.bankCounter=[bx,bz+1.85];
- area.mapBuildings.push({id:'bank',x:bx,z:bz,w:6.1,d:4.2});
- box(bx,.04,7.1,2.65,.07,10.2,stone);
- point(bx,bz+1.85,'visit the bank teller',()=>town.action('bank'));
+ exterior('bank','Prestige Bank',-64,-5,13,10);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  function streetLamp(x,z){
   area.vehicleBlocks.push([x-.12,x+.12,z-.12,z+.12]);
@@ -595,6 +594,13 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
+ interior('bank','Prestige Bank',13,10,'marble',true);
+ box(0,1.64,-4.83,9.2,3.15,.12,pine);
+ for(const x of [-4.3,4.3])box(x,1.64,-4.73,.09,3.08,.08,brass);
+ sign('PRESTIGE BANK',0,2.75,-4.66,4.9);
+ counter(0,-2.45,'MEMBER SERVICES','visit the bank teller',()=>town.action('bank'));
+ person(-.85,-3.55,'Morgan, the teller',['Welcome to Prestige Bank. Use the counter to manage your savings or loan.']);
+ bench(-3.7,-.9);bench(3.7,-.9);
  furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh,room,staircase});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);
