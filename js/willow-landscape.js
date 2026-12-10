@@ -62,6 +62,20 @@ export function buildLandscape(town,area,{box,mesh,column,bench,streetLamp,point
   column(cx,4.9,cz,.05,.6,'#b8995b');
   area.blocks.push([cx-r,cx+r,cz-r,cz+r]);
  });
+ // The narrow lot between the east spur and the avenue: a lily pond with a hedged walk.
+ {
+  const x0=448.4,x1=455.6,z0=-11,z1=13,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  wall(x0,z0,x1,z0);wall(x0,z1,x1,z1);wall(x0,z0,x0,z1,[[cz-z0-1.7,cz-z0+1.7]]);wall(x1,z0,x1,z1,[[cz-z0-1.7,cz-z0+1.7]]);
+  box(cx,.05,cz,1.8,.03,z1-z0-1,stone);box(cx,.05,cz,x1-x0-1,.03,1.8,stone);
+  const rim=mesh(new T.CylinderGeometry(2.7,2.8,.4,28),stone,cx,.2,cz);rim.receiveShadow=true;
+  const water=mesh(new T.CircleGeometry(2.4,28),'#609399',cx,.42,cz);water.rotation.x=-Math.PI/2;
+  for(const [dx,dz] of [[-.9,.5],[.8,-.7],[.1,1.2]]){const pad=mesh(new T.CircleGeometry(.36,10),'#4f7a46',cx+dx,.43,cz+dz);pad.rotation.x=-Math.PI/2}
+  area.blocks.push([cx-2.8,cx+2.8,cz-2.8,cz+2.8]);
+  for(const dz of [-8,8])for(const sx of [-1,1])tree(cx+sx*2.3,cz+dz,.85);
+  for(const dz of [-5,5])bed(cx,cz+dz,2.2,1,['#e4b94f','#d86b6b','#f1e6d0','#a98bd6']);
+  streetLamp(x0+1,cz-6);streetLamp(x1-1,cz+6);
+  sign('MILL POND',cx,2.2,z1+.3,3.2);
+ }
  // Riverside green on the east bank: picnic lawn with a few tables.
  park(506,560,-6.4,8.4,'RIVERSIDE GREEN',(cx,cz,w)=>{
   for(const dx of [-12,12]){

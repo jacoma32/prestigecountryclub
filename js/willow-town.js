@@ -7,7 +7,7 @@ import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
 import {buildClockSquare,sideBench} from './willow-square.js?v=clean1';
 import {buildHighway} from './willow-terrain.js?v=merge1';
 import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=merge1';
-import {buildLandscape} from './willow-landscape.js?v=clean1';
+import {buildLandscape} from './willow-landscape.js?v=clean2';
 import {furnishHotel} from './willow-hotel.js?v=wc3';
 import {dressShop} from './willow-interiors.js?v=wc3';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
