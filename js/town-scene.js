@@ -3,6 +3,7 @@ import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {furnishings,furnitureModel,footprint} from './furniture.js';
+import {lettering} from './willow-signs.js?v=merge1';
 import {frameStyles,framedPrint} from './frame-studio.js';
 import {postcard} from './market-visuals.js?v=phone1';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
@@ -143,7 +144,7 @@ export function buildTown(town){
  function shopSign(id,label,x,y,z,width){
   const kiosk=id==='studio'||id==='ballshop';
   const span=width;
-  const height=span*(id==='club'?330/1400:.22),depth=kiosk?.08:.14;
+  const height=span*((id==='club'||id==='bank')?217/1024:.22),depth=kiosk?.08:.14;
   const trim=id==='studio'?'#715240':id==='ballshop'?pine:fronts[id][2];
   const frameColor=id==='club'?brass:trim;
   // Two steel arms bridge the gap to the canopy. The rails cast a real shadow on the board.
@@ -156,19 +157,13 @@ export function buildTown(town){
   const face=sign(label,x,y,z+depth*.5+.012,span);
   face.scale.y=height/(span*120/640);
   const material=face.material;material.toneMapped=false;
-  if(id==='bank'){
-   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=224;
-   const ctx=canvas.getContext('2d');ctx.fillStyle=trim;ctx.fillRect(0,0,1024,224);
-   ctx.strokeStyle='#c4a566';ctx.lineWidth=6;ctx.strokeRect(12,12,1000,200);
-   ctx.lineWidth=2;ctx.strokeRect(22,22,980,180);
-   ctx.beginPath();ctx.arc(125,112,66,0,2*Math.PI);ctx.stroke();
-   ctx.fillStyle='#dfc78c';ctx.font='bold 59px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PB',125,115);
-   ctx.fillStyle='#fff3d6';ctx.font='bold 83px Georgia';ctx.fillText('PRESTIGE BANK',595,112,741);
-   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
-   material.map.dispose();material.map=map;material.needsUpdate=true;return;
-  }
-  signLoader.load(new URL('../assets/village-signs/'+id+'.webp?v=porch2',import.meta.url).href,art=>{
-   if(id!=='club'){
+  // The clubhouse and ball shop wear the same painted boards as Willow Creek, with the name printed on.
+  const board={club:['club','Prestige Clubhouse'],ballshop:['balls','Ball Shop'],bank:['club','Prestige Bank']}[id];
+  signLoader.load(new URL(board?'../assets/willow-signs/'+board[0]+'.webp?v=signs1':'../assets/village-signs/'+id+'.webp?v=porch2',import.meta.url).href,art=>{
+   if(board){
+    const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);lettering(ctx,canvas.width,canvas.height,board[1]);art.image=canvas;
+   }else if(id!=='club'){
     // Print the dark ink in the storefront trim color while retaining painted highlights and lettering.
     const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
     const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);
@@ -417,7 +412,6 @@ export function buildTown(town){
  exterior('club','Prestige Clubhouse',54,-54,46,24,-32);exterior('market','Market',65,-8,9,9);
  exterior('cartshop','Prestige Cart Works',-72,81,19,12,99);
  exterior('mini','Champions Mini Putting',92.5,-52,18,13,-32);
- sign('MINI PUTTING',92.5,3.25,-43.7,5);
  for(const side of [-1,1]){const x=92.5+side*6;box(x,3.05,-44.85,4.5,.15,1.5,'#638882');column(x,.85,-43.6,.34,1.7,'#cc8270');}
  exterior('realty','Prestige Realty',81,-8,13,10);
  exterior('grille','Village Grille',116,-8,15,12);

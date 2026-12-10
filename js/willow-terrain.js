@@ -169,8 +169,8 @@ export function buildHighway(area,H){
  box(193,-.17,(hillRegion.z0+hillRegion.z1)/2,hillRegion.x1-hillRegion.x0,.3,hillRegion.z1-hillRegion.z0,'lawn');
  hillMesh(group);scatter(group);
  // The structural roof the hill sits on, and the thick outer walls.
- box(194,8.15,axis,104,.6,14.4,'slate');
- for(const side of [-1,1])box(194,4,axis+side*7.1,104,8,.8,'slate',true);
+ // The tunnel walls are solid to the player but need no visible slab: the hill covers them.
+ for(const side of [-1,1])area.blocks.push([142,246,axis+side*7.1-.4,axis+side*7.1+.4]);
  tunnel(group,H);
  portal(group,-1);portal(group,1);
  // Approach lamps on both sides of each portal.

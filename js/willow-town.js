@@ -2,11 +2,12 @@ import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=lookout1';
-import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=signs1';
+import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=merge1';
 import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
-import {buildClockSquare,sideBench} from './willow-square.js?v=lookout1';
-import {buildHighway} from './willow-terrain.js?v=creekpolish1';
-import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=creekpolish1';
+import {buildClockSquare,sideBench} from './willow-square.js?v=merge1';
+import {buildHighway} from './willow-terrain.js?v=merge1';
+import {pier,pierFloor,buildFishing} from './willow-fishing.js?v=merge1';
+import {buildLandscape} from './willow-landscape.js?v=merge1';
 import {furnishHotel} from './willow-hotel.js?v=wc3';
 import {dressShop} from './willow-interiors.js?v=wc3';
 const finishes=['brick','siding','stucco','oak'],inks=['#274837','#623b34','#354856','#574438'];
@@ -125,6 +126,7 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
 
  }
  buildClockSquare(town,area,{box,mesh,column,sign,point,person,bench,picnic,streetLamp,road,guidepost});
+ buildLandscape(town,area,{box,mesh,column,bench,streetLamp,point,sign});
  const boardIds={willowInn:'hotel',willowDining:'kitchen',riverGear:'outfitters',millGoods:'mercantile'};
  // A painted board stands off the parapet on two steel arms, as on the Prestige shopfronts.
  function mountSign(id,name,x,h,front,w,ink,board){

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {paintedSign} from './willow-signs.js?v=signs1';
+import {paintedSign} from './willow-signs.js?v=merge1';
 import {creekSquare,creekRing,squareStreets,feederX} from './willow-directory.js?v=lookout1';
 const stoneHex='#d9ccb2',trimHex='#213e31';
 function disc(mesh,r,color,y,inner=0){

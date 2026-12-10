@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {paintedSign} from './willow-signs.js?v=signs1';
+import {paintedSign} from './willow-signs.js?v=merge1';
 import {addRangeDecor} from './range-decor.js';
 const crestHref=new URL('../assets/willow-crest.webp?v=crest1',import.meta.url).href;
 const crestLoader=new T.TextureLoader();

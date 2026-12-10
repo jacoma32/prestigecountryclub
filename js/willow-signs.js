@@ -4,7 +4,7 @@ const loader=new T.TextureLoader();
 const href=id=>new URL('../assets/willow-signs/'+id+'.webp?v=signs1',import.meta.url).href;
 export const signRatio=217/1024;
 const blank=new Set(['club','polo','balls','bag']);
-function lettering(g,w,h,text){
+export function lettering(g,w,h,text){
  const words=String(text).toUpperCase().split(' ');
  const lines=words.length>2&&text.length>14?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[words.join(' ')];
  const x0=370,x1=w-70,cx=(x0+x1)/2,maxW=x1-x0;
