@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {paintedSign} from './willow-signs.js?v=merge1';
+import {paintedSign} from './willow-signs.js?v=emb1';
 import {addRangeDecor} from './range-decor.js';
 const crestHref=new URL('../assets/willow-crest.webp?v=crest1',import.meta.url).href;
 const crestLoader=new T.TextureLoader();
@@ -87,7 +87,7 @@ export function buildClubExterior(town,area,H,v){
  box(x,.16,front+4.85,w*.5,.32,.9,stoneHex);
  for(const dx of [-5.6,5.6])box(x+dx,5.05,front+4.55,.14,2.2,.14,'#353b36');
  box(x,5.3,front+4.45,10.9,2.46,.14,brassHex);
- paintedSign(H.group(),'club',x,5.3,front+4.54,10.7,'Willow Creek Country Club');
+ paintedSign(H.group(),'club',x,5.3,front+4.54,10.7,'Willow Creek Country Club','flag');
  for(const s of [-1,1])for(let k=0;k<5;k++)box(x+s*(w*.34+k*.52),.44,front+.7,.58,.58,.75,'#506344');
  area.vehicleBlocks.push([x-w/2,x+w/2,z-d/2,front+5.6]);
  const entry=door(x,front+.16);area[id+'Door']=entry;
@@ -106,7 +106,7 @@ export function furnishClub(town,H,v){
  for(const x of [-12,-6,0,6,12])for(const z of [-9,-3,3,9])box(x,.009,z,5.97,.012,5.97,'marble');
  // Club crest banners on both side walls and a painted board behind the starter.
  for(const [x,rot] of [[-17.8,Math.PI/2],[17.8,-Math.PI/2]])crestPlane(g,2.5,x,2.3,-1,{y:rot});
- paintedSign(g,'club',0,2.45,-14.2,8.4,'Willow Creek Country Club');
+ paintedSign(g,'club',0,2.45,-14.2,8.4,'Willow Creek Country Club','flag');
  // Starter desk.
  counter(0,-7,'Start your round','start a Willow Creek round',()=>town.action('willowCourses'));
  person(2.6,-8.6,'Morgan',['River Bends has the most water. Heron Bluffs has the strongest wind. Mill Meadow rewards a careful approach.','Pick your course at the desk and your round begins right there.']);

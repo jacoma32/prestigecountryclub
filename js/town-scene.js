@@ -3,7 +3,7 @@ import {displayCarts} from './cart-shop.js';
 import {homes,houseModel,listingPicture,parquetTexture} from './realty.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {furnishings,furnitureModel,footprint} from './furniture.js';
-import {lettering} from './willow-signs.js?v=merge1';
+import {emblemBoard,lettering} from './willow-signs.js?v=emb1';
 import {frameStyles,framedPrint} from './frame-studio.js';
 import {postcard} from './market-visuals.js?v=phone1';
 import {marketItem} from './market-catalog.js?v=greenwalk1';
@@ -158,12 +158,20 @@ export function buildTown(town){
   face.scale.y=height/(span*120/640);
   const material=face.material;material.toneMapped=false;
   // The clubhouse and ball shop wear the same painted boards as Willow Creek, with the name printed on.
-  const board={club:['club','Prestige Clubhouse'],ballshop:['balls','Ball Shop'],bank:['club','Prestige Bank']}[id];
+  const board={club:['club','Prestige Clubhouse','logo'],ballshop:['balls','Ball Shop'],bank:['bag','Prestige Bank','coins']}[id];
   signLoader.load(new URL(board?'../assets/willow-signs/'+board[0]+'.webp?v=signs1':'../assets/village-signs/'+id+'.webp?v=porch2',import.meta.url).href,art=>{
+   const finish=()=>{
+    art.colorSpace=T.SRGBColorSpace;art.anisotropy=8;art.needsUpdate=true;
+    const placeholder=material.map;material.map=art;material.needsUpdate=true;placeholder.dispose();
+   };
    if(board){
     const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
-    const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);lettering(ctx,canvas.width,canvas.height,board[1]);art.image=canvas;
-   }else if(id!=='club'){
+    const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);
+    const done=()=>{lettering(ctx,canvas.width,canvas.height,board[1]);art.image=canvas;finish()};
+    board[2]?emblemBoard(ctx,canvas.width,canvas.height,board[2],done):done();
+    return;
+   }
+   if(id!=='club'){
     // Print the dark ink in the storefront trim color while retaining painted highlights and lettering.
     const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
     const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);
@@ -179,8 +187,7 @@ export function buildTown(town){
     }
     ctx.putImageData(pixels,0,0);art.image=canvas;
    }
-   art.colorSpace=T.SRGBColorSpace;art.anisotropy=8;art.needsUpdate=true;
-   const placeholder=material.map;material.map=art;material.needsUpdate=true;placeholder.dispose();
+   finish();
   });
  }
  function exterior(id,label,x,z,w,d,street=18){
@@ -236,7 +243,7 @@ export function buildTown(town){
     const awning=box(x+side*6,3.12,front+.72,6.6,.12,1.55,pine);awning.rotation.x=.16;
    }
   }
-  if(id==='museum'){
+  if(id==='museum'||id==='bank'){
    // A recessed upper gallery leaves the original cornice visible between storeys.
    const glass='#496571',trim='#eedcc4',upperFront=front-.36,sideWall=w/2-.36;
    box(x,5.95,z,w-.72,3.58,d-.72,wall);
@@ -244,7 +251,7 @@ export function buildTown(town){
    box(x,7.74,z,w+.25,.25,d+.25,stone);
    box(x,7.94,z,w+.64,.16,d+.60,trim);
    roof.position.y=8.98;
-   for(const dx of [-7,-3.5,0,3.5,7]){
+   for(const dx of id==='bank'?[-6,-2,2,6]:[-7,-3.5,0,3.5,7]){
     const wx=x+dx;
     box(wx,6.08,upperFront+.09,2.12,2.36,.20,trim);
     box(wx,6.08,upperFront+.21,1.82,2.04,.10,glass);
@@ -418,7 +425,7 @@ export function buildTown(town){
  for(const x of [111,121]){const shade=box(x,3,-1.4,3.8,.16,1.4,'#bd754b');shade.rotation.x=.14}
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
- exterior('bank','Prestige Bank',-64,-5,13,10);
+ exterior('bank','Prestige Bank',-63,-6.5,19,13);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  function streetLamp(x,z){
   area.vehicleBlocks.push([x-.12,x+.12,z-.12,z+.12]);
@@ -588,13 +595,13 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
- interior('bank','Prestige Bank',13,10,'marble',true);
- box(0,1.64,-4.83,9.2,3.15,.12,pine);
- for(const x of [-4.3,4.3])box(x,1.64,-4.73,.09,3.08,.08,brass);
- sign('PRESTIGE BANK',0,2.75,-4.66,4.9);
- counter(0,-2.45,'MEMBER SERVICES','visit the bank teller',()=>town.action('bank'));
- person(-.85,-3.55,'Morgan, the teller',['Welcome to Prestige Bank. Use the counter to manage your savings or loan.']);
- bench(-3.7,-.9);bench(3.7,-.9);
+ interior('bank','Prestige Bank',22,16,'marble',true);
+ box(0,1.64,-7.83,14,3.15,.12,pine);
+ for(const x of [-6.9,6.9])box(x,1.64,-7.73,.09,3.08,.08,brass);
+ sign('PRESTIGE BANK',0,2.75,-7.66,6);
+ counter(0,-5.3,'MEMBER SERVICES','visit the bank teller',()=>town.action('bank'));
+ person(-.85,-6.5,'Morgan, the teller',['Welcome to Prestige Bank. Use the counter to manage your savings or loan.']);
+ bench(-6,-1.5);bench(6,-1.5);bench(-6,2.5);bench(6,2.5);
  furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh,room,staircase});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);

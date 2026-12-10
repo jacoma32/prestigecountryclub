@@ -2,7 +2,7 @@ import * as T from 'three';
 import {gearLogo} from './gear-logos.js?v=shortgame1';
 import {brandedGear} from './pro-shop-catalog.js?v=brandgear1';
 import {creekGoods,merchants,venues,creekRows,creekAvenues,creekStreetRuns,creekBridges,creekSquare,creekRing,feederX} from './willow-directory.js?v=lookout1';
-import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=merge1';
+import {paintedSign,boardFor,signRatio} from './willow-signs.js?v=emb1';
 import {buildClubExterior,furnishClub} from './willow-club.js?v=wc3';
 import {buildClockSquare,sideBench} from './willow-square.js?v=merge1';
 import {buildHighway} from './willow-terrain.js?v=merge1';
@@ -43,8 +43,8 @@ export function buildCreekOutside(town,area,{box,mesh,column,road,sign,door,poin
  box(410,-.17,12,330,.30,198,'lawn');
  road(132,18,269,18);
  buildHighway(area,{box,mesh});
- const gateway=paintedSign(area.group,'club',132,3.2,9,6.4,'Willow Creek');gateway.rotation.y=-Math.PI*.37;
- paintedSign(area.group,'club',251,3.2,10,6.4,'Willow Creek Highway');
+ const gateway=paintedSign(area.group,'club',132,3.2,9,6.4,'Willow Creek','flag');gateway.rotation.y=-Math.PI*.37;
+ paintedSign(area.group,'club',251,3.2,10,6.4,'Willow Creek Highway','flag');
  const returnSign=sign('Prestige Village',251,3,24,5);returnSign.rotation.y=Math.PI/2;
  const [csx,csz]=creekSquare,club=venues.find(v=>v.id==='willowClub');
  // Pavements stop at the roundabout and the club frontage, and never reach the river.
