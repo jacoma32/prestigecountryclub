@@ -167,7 +167,13 @@ export function buildTown(town){
    if(board){
     const canvas=document.createElement('canvas');canvas.width=art.image.width;canvas.height=art.image.height;
     const ctx=canvas.getContext('2d');ctx.drawImage(art.image,0,0);
-    const done=()=>{lettering(ctx,canvas.width,canvas.height,board[1]);art.image=canvas;finish()};
+    const done=()=>{
+     if(id==='bank'){
+      ctx.save();ctx.globalCompositeOperation='color';ctx.fillStyle=trim;
+      ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
+     }
+     lettering(ctx,canvas.width,canvas.height,board[1]);art.image=canvas;finish();
+    };
     board[2]?emblemBoard(ctx,canvas.width,canvas.height,board[2],done):done();
     return;
    }
@@ -308,7 +314,7 @@ export function buildTown(town){
    for(let j=0;j<9;j++)box(wx,.32+j*.29,front+.38,3.9,.04,.06,'#44565d');
   }
   for(const dx of [-1.9,1.9])box(x+dx,3.65,front+1.03,.10,.13,2.08,wood);
-  box(x,3.31,front+.88,5.1,.27,2.45,stone);shopSign(id,label,x,id==='club'?4.15:4.05,front+(id==='club'?3.84:2.16),id==='club'?9.8:4.85);
+  box(x,3.31,front+.88,id==='bank'?8.5:5.1,.27,2.45,stone);shopSign(id,label,x,id==='club'?4.15:4.05,front+(id==='club'?3.84:2.16),id==='club'?9.8:id==='bank'?8:4.85);
   box(x,.025,(front+street-6)/2,3,.05,Math.abs(street-6-front),'#b7aa92');
   area.vehicleBlocks.push([x-w*.365,x+w*.365,front,front+2]);
   area[id+'Door']=entry;point(x,front+1.8,'enter '+label,()=>town.crossDoor(id)).door=true;
@@ -425,7 +431,7 @@ export function buildTown(town){
  for(const x of [111,121]){const shade=box(x,3,-1.4,3.8,.16,1.4,'#bd754b');shade.rotation.x=.14}
  exterior('frames','Prestige Frames',98,-10,13,10);
  exterior('furniture','Prestige Home',-112,-7,17,13);
- exterior('bank','Prestige Bank',-63,-6.5,19,13);
+ exterior('bank','Prestige Bank',-63,-7.5,21,15);
  exterior('museum','Golf History Museum',-85,-7,19,13);
  function streetLamp(x,z){
   area.vehicleBlocks.push([x-.12,x+.12,z-.12,z+.12]);
@@ -595,13 +601,36 @@ export function buildTown(town){
    point(x,z+1.40,'inspect '+entry[0],()=>inspectReplica(town,entry));
   });
  }
- interior('bank','Prestige Bank',22,16,'marble',true);
+ interior('bank','Prestige Bank',24,18,'marble',true);
  box(0,1.64,-7.83,14,3.15,.12,pine);
  for(const x of [-6.9,6.9])box(x,1.64,-7.73,.09,3.08,.08,brass);
  sign('PRESTIGE BANK',0,2.75,-7.66,6);
  counter(0,-5.3,'MEMBER SERVICES','visit the bank teller',()=>town.action('bank'));
  person(-.85,-6.5,'Morgan, the teller',['Welcome to Prestige Bank. Use the counter to manage your savings or loan.']);
- bench(-6,-1.5);bench(6,-1.5);bench(-6,2.5);bench(6,2.5);
+ // The cash machine faces the entrance with a clear approach beside the waiting area.
+ const atmX=-8,atmZ=-5;
+ box(atmX,1.02,atmZ,1.48,2.04,.88,'#34433f',true);
+ box(atmX,1.52,atmZ+.46,1.12,.69,.07,'#c0c8bd');
+ box(atmX,1.51,atmZ+.51,.91,.48,.04,'#86c8c0');
+ box(atmX,.96,atmZ+.56,1.14,.12,.39,'#afb4ab');
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++)
+  box(atmX-.15+col*.105,1.035,atmZ+.45+row*.075,.078,.028,.051,'#405352');
+ box(atmX,.73,atmZ+.46,.68,.09,.06,'#172320');
+ sign('ATM',atmX,2.23,atmZ+.46,1.45);
+ point(atmX,atmZ+1.22,'use the ATM',()=>town.action('bankATM'));
+ // A brass wheel and inset deposit boxes line the secure wall behind the teller.
+ box(7.8,1.57,-8.76,3.45,3.14,.3,'#535e59');
+ mesh(new T.TorusGeometry(.48,.058,8,28),brass,7.8,1.49,-8.5);
+ for(let spoke=0;spoke<3;spoke++)box(7.8,1.49,-8.49,.065,.91,.07,brass).rotation.z=spoke*Math.PI/3;
+ for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+  const x=-9.6+col*.66,y=.87+row*.42;
+  box(x,y,-8.78,.61,.38,.1,'#918c78');box(x,y,-8.71,.14,.05,.04,brass);
+ }
+ bench(-5.2,1.8);bench(5.2,1.8);
+ box(8.1,.57,4.2,2.4,1.14,.95,'oak',true);
+ box(8.1,1.17,4.2,2.58,.1,1.08,'marble');
+ for(const x of [7.6,8.27])box(x,1.24,4.24,.42,.04,.49,linen);
+ column(8.94,1.36,4.1,.1,.28,pine);
  furnishCreek(town,{interior,box,column,counter,table,couch,sign,point,person,mesh,room,staircase});
  interior('museum','Golf History Museum',36,25,'marble');collection(0);
  person(-8,6,'Cameron',['Ten championship artifacts are on this floor. Take the staircase for ten exhibits on equipment and space exploration.']);

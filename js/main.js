@@ -110,6 +110,9 @@ const stage=$('lobbyStage'),lobby=new Clubhouse(game.golfer,stage,finishApparel)
 let boutique=false,ballsOnly=false,creekStore=null;
 const town=new Town(game.golfer,action=>{
  creekStore=null;
+ if(action==='bankATM'){
+  town.speak('Prestige Bank ATM','');bankPanel($('villageBody'),playerSave(),false,renderGear,true);return;
+ }
  if(action==='bank'){
   town.speak('Prestige Bank','');bankPanel($('villageBody'),playerSave(),true,renderGear);return;
  }

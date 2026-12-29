@@ -49,7 +49,7 @@ export async function pinGoal(save,goal,source){
  await save.update(s=>{if(!s.bank)throw Error('Open a bank account first.');s.bank.goal={...goal,image}});
 }
 
-export function bankPanel(host,save,teller,refresh){
+export function bankPanel(host,save,teller,refresh,atm=false){
  // Keep asynchronous redraws within this panel if the player navigates away.
  const panel=document.createElement('section');host.append(panel);
  const add=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;panel.append(node);return node};
@@ -73,7 +73,7 @@ export function bankPanel(host,save,teller,refresh){
   add('h3',(coins+savings).toLocaleString()+' total coins');
   add('p','Wallet · '+coins.toLocaleString()+'   |   Savings · '+savings.toLocaleString());
   if(!account){
-   add('p',teller?'Welcome to Prestige Bank. Your free account includes savings goals and one optional coin loan.':'Visit the teller on Heritage Lane between Home and the Golf History Museum to open your free account.');
+   add('p',teller?'Welcome to Prestige Bank. Your free account includes savings goals and one optional coin loan.':atm?'Visit Morgan at the member services counter to open your account.':'Visit the teller on Heritage Lane between Home and the Golf History Museum to open your free account.');
    if(teller)action('Open free account','open');return;
   }
   add('h3','Savings goal');const goal=account.goal;
@@ -90,6 +90,7 @@ export function bankPanel(host,save,teller,refresh){
   };
   const transfer=field('Coins to move',Math.max(coins,account.savings));
   action('Deposit','deposit',()=>transfer.valueAsNumber);action('Withdraw','withdraw',()=>transfer.valueAsNumber);
+  if(atm)return;
   add('h3','Coin loan');
   if(account.debt){
    add('p','Remaining balance · '+account.debt+' coins. Repay any amount up to the balance.');
